@@ -10,7 +10,7 @@
 | Brique | Choix proposé | Raison | Limites gratuites relevées (unité, modèle) | Poids mesuré (Mo) | Source (URL) | Date de lecture |
 |---|---|---|---|---|---|---|
 | LLM agent | xAI `grok-4.3` (provisoire ; rôles à trancher, voir section 3) | Prix d'entrée et de sortie les plus bas relevés : 1,25 $ et 2,50 $ par million de tokens (moins de 200 000 tokens par requête) ; fenêtre 1 000 000 tokens. Les variantes `grok-4.20-*` ont le même prix | Pas de palier gratuit : crédit prépayé de 5 $. Palier T0 par défaut (dépense cumulée < 50 $) : `grok-4.3` = 37 requêtes/s et 10 M tokens/min. RPM et RPD : **non publiés** | n/a | https://docs.x.ai/docs/models ; https://docs.x.ai/docs/rate-limits ; https://docs.x.ai/docs/key-information/billing | 2026-11-27 |
-| LLM juge | Gemini `gemini-3.1-flash-lite` | Fournisseur différent de l'agent (évite qu'un modèle se juge lui-même). Listé avec entrée et sortie gratuites, non déprécié | Quota RPM/TPM/RPD gratuit : **non publié** pour ce modèle. Palier gratuit : les données servent à améliorer les produits (« Oui ») | n/a | https://aistudio.google.com/docs/pricing ; https://aistudio.google.com/docs/rate-limits | 2026-11-27 |
+| LLM juge | Gemini `gemini-3.1-flash-lite` | Fournisseur différent de l'agent (évite qu'un modèle se juge lui-même). Listé avec entrée et sortie gratuites, non déprécié | Console AI Studio (niveau sans frais) : 15 requêtes/min, 250 000 jetons d'entrée/min, 500 requêtes/jour (voir section 2). Palier gratuit : les données servent à améliorer les produits (« Oui ») | n/a | https://aistudio.google.com/docs/pricing ; https://aistudio.google.com/docs/rate-limits | 2026-11-27 |
 | Embeddings | fastembed + `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (384 dimensions) | Local, ONNX, sans PyTorch, sans quota d'API. Licence apache-2.0. Fiche : « 50 languages » | Aucun quota (local). Modèle téléchargé : 0,22 Go (fastembed) ; cache mesuré 240 Mo. Français : **non confirmé** (liste des langues absente de la fiche lue) | venv fastembed 147 (mesuré, avant modèle) ; cache modèle 240 (mesuré) | https://pypi.org/pypi/fastembed/json ; https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 | 2026-11-27 |
 | Base vectorielle | sqlite-vec 0.1.9 | Un seul fichier, aucun serveur, aucune dépendance installée (venv 1 paquet). Ne tire ni pyarrow ni numpy | Sans objet (local) | venv 0,256 (mesuré) | https://pypi.org/project/sqlite-vec/ ; https://pypi.org/pypi/sqlite-vec/json | 2026-11-27 |
 | Agent | LangGraph 1.2.24 | Imposé par `CLAUDE.md`. Python ≥ 3.10 (déclaré) | Sans objet | 31 (venv mesuré, 38 paquets) | https://pypi.org/pypi/langgraph/json ; https://pypi.org/project/langgraph/ | 2026-11-27 |
@@ -58,12 +58,29 @@ Estimation de `projet.md` : environ 300 appels, en 3 ou 4 lots. **Estimation, no
 | Fournisseur | Usage | Appels prévus | Quota quotidien gratuit relevé | Couverture |
 |---|---|---|---|---|
 | xAI | LLM agent | 300 (estimation) | RPM et RPD : **non publiés** ; T0 `grok-4.3` : 37 requêtes/s, 10 M tokens/min | 1,50 à 2,70 $ sur 5 $ |
-| Gemini | LLM juge | 300 (estimation) | Non publié pour `gemini-3.1-flash-lite` | Non calculable |
+| Gemini | LLM juge | 300 (estimation) | 500 requêtes/jour pour `gemini-3.1-flash-lite` (console) | 300 appels = 60 % du quota quotidien ; à 15 requêtes/min, au moins 20 min, donc 2 lancements de 15 min |
 | Gemini | Embeddings (si retenu à la place de fastembed) | 0 à prévoir avec fastembed | Non publié | Sans objet avec fastembed |
 
 **Plafond de dépense : 5 $ (exception de `CLAUDE.md`). Recharge automatique à vérifier par Mathis.**
 
-Aucun calcul de couverture Gemini n'est possible à partir des sources lues.
+### Quotas Gemini lus dans la console AI Studio
+
+Source : console Google AI Studio, page « Limite de débit », niveau sans frais, projet de Mathis. Collée par Mathis le 2026-11-27 (période affichée : du 2026-10-31 au 2026-11-28, UTC-8). **Ce sont des chiffres de son compte, lus dans la console, pas des chiffres de la documentation publique.** Colonnes : requêtes/min (RPM), jetons d'entrée/min (TPM), requêtes/jour (RPD).
+
+| Modèle (nom de la console) | RPM | TPM | RPD |
+|---|---|---|---|
+| Gemini 3.5 Flash Lite | 15 | 250 000 | 500 |
+| Gemini 3.1 Flash Lite | 15 | 250 000 | 500 |
+| Gemini 2.5 Flash Lite | 10 | 250 000 | 20 |
+| Gemini 2.5 Flash, 3 Flash, 3.6 Flash, 3.8 Flash | 5 | 250 000 | 20 |
+| Gemma 4 26B, Gemma 4 31B | 30 | 16 000 | 14 400 |
+| Gemini Embedding 1, Gemini Embedding 2 | 100 | 30 000 | 1 000 |
+| Gemini 3.1 Pro, 2.5 Pro | 0 | 0 | 0 (indisponibles en gratuit) |
+
+- Les limites sont listées **par modèle** : deux modèles différents ont chacun leur quota.
+- Test du 2026-11-27 reconnu dans la console : 1 requête et 8 jetons sur « Gemini 3.5 Flash Lite » (notre appel à `gemini-flash-lite-latest`, donc cet alias pointe vers 3.5 Flash Lite : **inférence**), 1 requête sur « Gemini Embedding 1 » (`gemini-embedding-001`).
+- « Gemini Decision 1 » (200 RPM, 10 000 RPD) est classé « API Decisions », pas parmi les modèles de sortie de texte : non utilisable comme LLM.
+- Identifiants API de Gemma 4 et de 3.5 Flash Lite : **non vérifiés** (à lire dans la liste de l'API par le probe M0b).
 
 ## 3. Rôles (proposition, Mathis choisit)
 
@@ -82,12 +99,16 @@ Trois répartitions possibles. Les dollars sont ceux de la section 2 (300 appels
 - Dépendance aux quotas Gemini : aucune. Un seul fournisseur payant, avec le plafond de 5 $ à surveiller.
 - Le juge doit rester un modèle différent de celui de l'agent (règle de `projet.md`).
 
+**D. Agent Gemini 3.1 Flash Lite, juge Gemma 4 31B (proposition de la session d'architecture, non validée).**
+- Dépense : 0 $. Quotas lus dans la console : agent 15 requêtes/min et 500 requêtes/jour ; juge 30 requêtes/min, 16 000 jetons/min et 14 400 requêtes/jour. xAI reste en réserve.
+- Limites : jusqu'à environ 800 appels d'agent avec M5 (estimation), soit 2 jours de quota ; Gemma 4 non testée par API ; le palier gratuit Gemini autorise Google à réutiliser les données envoyées.
+
 ## 4. Alternatives écartées
 
 - **Groq `llama-3.3-70b-versatile`** (ancien agent provisoire) : écarté, « inaccessible pour Mathis le 2026-11-27 ». Travail conservé : fenêtre 131 072 tokens, sortie max 32 768 tokens (https://console.groq.com/docs/models) ; quota gratuit **non publié** ; plan Developer (payant, non compté) pour `openai/gpt-oss-120b` : 30 RPM, 1 000 RPD, 8 000 TPM, 200 000 TPD (https://console.groq.com/docs/rate-limits ; lu le 2026-11-27).
 - **Gemini `gemini-2.5-flash`, `gemini-2.5-pro`** : dépréciés sur la page des modèles lue.
 - **Gemini `gemini-2.5-flash-lite`** : la même page indique « réservé aux anciens utilisateurs ». Écarté au profit de `gemini-3.1-flash-lite`.
-- **Gemini « Gemini Decision 1 »** (200 RPM, 50 000 TPM, 10 000 RPD, gratuit) : seul chiffre gratuit numérique trouvé sur la page des quotas, mais l'identifiant API n'est pas confirmé et le nom n'apparaît pas dans la liste des modèles. Non utilisé.
+- **Gemini « Gemini Decision 1 »** (200 RPM, 50 000 TPM, 10 000 RPD, gratuit) : la console le classe dans la catégorie « API Decisions », pas parmi les modèles de sortie de texte. Non utilisé.
 - **LanceDB 0.41.0** : tire pyarrow 26.0.1 (125 Mo) et numpy 2.5.5 (22 Mo) ; venv 317 Mo (mesuré). Non retenu pour un besoin qui tient dans un fichier SQLite.
 - **Gemini `gemini-embedding-2`** (3072 dimensions par défaut, 128 à 3072) : possible, mais quota gratuit non publié dans les pages lues, et appel API ajouté au budget. Gardé en alternative.
 - **`multilingual-e5-large`** (fastembed, 1024 dimensions, 2,24 Go) : non retenu à cause du téléchargement. Non mesuré.
@@ -109,7 +130,7 @@ Trois répartitions possibles. Les dollars sont ceux de la section 2 (300 appels
 - **Tokens de raisonnement** : facturation non précisée (voir section 2).
 
 **Autres (inchangés) :**
-- **Gemini :** quotas gratuits pour les modèles texte et pour les embeddings non publiés dans les pages lues. La page `rate-limits` ne donne que la ligne « Gemini Decision 1 ». En-têtes de quota non documentés dans la page lue. **À confirmer par le probe M0b.**
+- **Gemini :** quotas lus dans la console du compte de Mathis (section 2), absents des pages publiques lues. Les 3 premières réponses de l'API (test du 2026-11-27) ne contenaient aucun en-tête de quota. En-têtes de quota non documentés dans la page lue. **À confirmer par le probe M0b.**
 - **Carte bancaire (Gemini) :** non demandée pour créer la clé ; projets importés possiblement à vérifier pour le gratuit.
 - **Usage par projet public** : non vérifié pour Gemini. Vercel Hobby est réservé au non commercial.
 - **Gemini et données :** le palier gratuit autorise l'usage des données pour améliorer les produits. Point à trancher avant d'envoyer des contenus de corpus.
