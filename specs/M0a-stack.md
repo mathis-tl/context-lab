@@ -73,28 +73,85 @@ Le fichier doit rester sous 250 lignes. Docstrings : sans objet (pas de code).
 
 ## Rapport (rempli par l'exécutant)
 
-**Résultat en une phrase :**
+> Note de la session d'architecture (2026-11-27) : le blocage « worktree verrouillé » décrit ci-dessous est résolu (worktree supprimé, réglage `bgIsolation: none` ajouté). `docs/stack.md` a été copié tel quel depuis le brouillon de l'exécutant.
+
+**Résultat en une phrase :** la stack est proposée et sourcée (`docs/stack.md` en brouillon), mais le fichier n'a pas pu être écrit dans le worktree `m0-stack-quotas` ni les cases de la spec cochées, car ce worktree est verrouillé par une session vivante (pid 18795).
+
+**Bloqué :** écriture dans `/Users/mathistelle/context-projet/.claude/worktrees/m0-stack-quotas` (`docs/stack.md`, section Rapport et cases de `specs/M0a-stack.md`).
+- Cause : `EnterWorktree` a refusé l'entrée avec « belongs to another running Claude Code session (locked: "claude session m0-stack-quotas (pid 18795 start Fri Nov 27 14:30:58 2026)") ». `ps` confirme que le pid 18795 tourne (`claude bg-spare`). `git worktree list` affiche `locked`.
+- Ce qui débloquerait : libérer le verrou (fin de la session 18795, ou décision de Mathis) ; ensuite, copier `$CLAUDE_JOB_DIR/tmp/docs/stack.md` dans `docs/stack.md` du worktree et reporter ce rapport dans la spec.
+- Je n'ai pas forcé le verrou ni écrit dans le worktree.
 
 **Tâches :**
-- [ ] T1
-- [ ] T2
-- [ ] T3
-- [ ] T4
-- [ ] T5
-- [ ] T6
+- [x] T1 : sources lues, choix proposés, budget non calculable (quotas gratuits non publiés).
+- [x] T2 : fastembed installé et mesuré ; modèle téléchargé ; liste des modèles lue ; français non confirmé.
+- [x] T3 : LanceDB et sqlite-vec installés et mesurés ; résolution Linux x86_64 vérifiée.
+- [x] T4 : LangGraph mesuré ; limites Vercel Hobby et GitHub Actions lues.
+- [x] T5 : URL de création de clé vérifiées ; cartes bancaires et secrets notés. Aucune clé créée.
+- [x] T6 : brouillon écrit dans `$CLAUDE_JOB_DIR/tmp/docs/stack.md` (sections 1 à 6). Non copié dans le worktree (verrou).
 
 **Fichiers créés ou modifiés :**
+- Dans le dépôt : aucun. Aucun `.venv` (vérifié : 0). `git status` du worktree : vide.
+- Hors dépôt : `/Users/mathistelle/.claude/jobs/586bba7e/tmp/docs/stack.md` (brouillon, 6 sections) ; `/Users/mathistelle/.claude/jobs/586bba7e/tmp/docs/rapport-M0a.md` (ce rapport).
 
-**Commandes de mesure et sorties :**
+**Commandes de mesure et sorties (mesurées) :**
+
+fastembed (venv jetable, Python 3.12.1 arm64) :
+```
+du -sh venv-fastembed           -> 147M   (avant téléchargement du modèle)
+uv pip list : fastembed 0.9.1, numpy 2.5.5, onnxruntime 1.32.0, tokenizers 0.23.3 ; 30 lignes
+grep -ic "^torch " -> 0
+du -sh venv-fastembed (après)   -> 155M
+du -sh fe-cache (modèle paraphrase-multilingual-MiniLM-L12-v2) -> 240M
+dimension vecteur : 384
+liste supportée : 41 modèles ; multilingues : paraphrase-multilingual-MiniLM-L12-v2 (384, 0.22 Go), paraphrase-multilingual-mpnet-base-v2 (768, 1.0 Go), multilingual-e5-large (1024, 2.24 Go), minishlab/potion-multilingual-128M (256, 0.512 Go)
+```
+
+LanceDB (venv jetable) :
+```
+du -sh venv-lancedb -> 317M
+pyarrow -> 125M (pyarrow 26.0.1) ; numpy -> 22M (2.5.5) ; pydantic -> 2,0M (2.14.4)
+lancedb 0.41.0 ; 16 paquets
+```
+
+sqlite-vec (venv jetable) :
+```
+du -sh venv-sqlite-vec -> 256K
+uv pip list : sqlite-vec 0.1.9 (seul paquet)
+```
+
+LangGraph (venv jetable) :
+```
+du -sh venv-langgraph -> 31M
+langgraph 1.2.24, langchain-core 1.8.5, pydantic 2.14.4 ; 38 paquets
+```
+
+Résolution Linux x86_64 (dry-run uv, `--python-platform x86_64-manylinux_2_28 --python-version 3.12`) : OK pour lancedb, sqlite-vec, fastembed, langgraph. Présence exacte du wheel x86_64 sur la page PyPI : non vérifiée (JSON tronqué).
+
+Lectures officielles : pages Groq (rate-limits, models, billing-faqs, quickstart, pricing) ; pages Gemini (aistudio.google.com/docs/rate-limits, models, embeddings, pricing, api-key ; redirections depuis ai.google.dev) ; Vercel (plans/hobby, limits/fair-use-guidelines, legal/terms) ; GitHub (actions/reference/limits, billing) ; PyPI JSON (fastembed, lancedb, sqlite-vec, langgraph) ; HF (paraphrase-multilingual-MiniLM-L12-v2).
 
 **Chiffres mesurés / estimations :**
+- Mesurés : poids des venvs et des caches ci-dessus ; versions installées ; dimension 384 ; résolution Linux.
+- Estimation (non mesurée) : 300 appels (repris de `projet.md`).
+- Lus sur pages officielles, non mesurés : limites Vercel Hobby, GitHub (6 h, 35 jours, 10 Go, 20 jobs Free), Groq plan Developer (gpt-oss-120b : 30 RPM, 1 000 RPD, 8 000 TPM, 200 000 TPD), Gemini embeddings 3072 dimensions par défaut.
 
-**Dépendances ajoutées au dépôt (nom, poids) :** (attendu : aucune)
+**Dépendances ajoutées au dépôt :** aucune.
 
-**Appels API consommés :** (attendu : 0)
+**Appels API consommés :** 0 (aucune clé utilisée ; lectures de documentation et téléchargement HF du modèle d'embeddings, hors API du projet).
 
 **Écarts avec la spec et raisons :**
-
-**Bloqué :**
+1. Écriture dans le worktree impossible (verrou actif, voir « Bloqué »). Brouillon dans le dossier de job à la place.
+2. Cases de la spec non cochées pour la même raison. Le rapport est ici, pas dans la spec.
+3. Quotas gratuits Groq et Gemini non publiés dans les pages lues. Aucun calcul de couverture possible (exigé en T1).
+4. Le modèle `llama-3.3-70b-versatile` n'est pas dans le tableau de quotas lu. Le choix reste provisoire.
+5. Le juge est pris chez un autre fournisseur (Gemini) pour éviter tout doute sur la séparation des quotas.
+6. Le nom « Gemini Decision 1 » est la seule ligne numérique gratuite trouvée pour Gemini. Non utilisé faute d'identifiant confirmé.
+7. Les environnements jetables (venvs et cache) sont supprimés en fin d'exécution (voir ci-dessous).
 
 **Ce qui pourrait casser ensuite :**
+- Les identifiants de modèles Gemini (`gemini-3.1-flash-lite`, `gemini-embedding-2`) et Groq changent vite. Les recopier au moment de M0b.
+- Le choix Groq repose sur un modèle non vérifié pour le gratuit. Si le quota gratuit est trop bas, le budget de 300 appels ne tiendra pas.
+- Usage du gratuit Gemini : les données servent à améliorer les produits. À trancher avant d'envoyer du corpus.
+- Vercel Hobby : usage réservé au non commercial. À confirmer avec Mathis.
+- Le français de `paraphrase-multilingual-MiniLM-L12-v2` n'est pas confirmé. Sinon, passer à `multilingual-e5-large` (2,24 Go à télécharger dans Actions).
+- Le poids de fastembed dans Actions est à mesurer (temps de téléchargement non mesuré).
