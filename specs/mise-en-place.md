@@ -109,16 +109,60 @@ Actions utilisateur restantes : installer l'extension Web Clipper depuis la bout
 ## Rapport (à remplir par l'exécutant)
 
 **Tâches faites :**
-- [ ] T4
-- [ ] T5
-- [ ] T6 (si validée)
+- [x] T4
+- [x] T5
+- [x] T6 (si validée)
 
 **Fichiers créés ou modifiés :**
+- Créés : `.claude/hooks/guard-minion-archive.sh` (exécutable), `.claude/settings.json` (bloc `hooks.PreToolUse`, matcher `Read|Bash`), `scripts/exploration/code_map.py` (229 lignes).
+- Modifié : `CLAUDE.md` (sections « Lecture des données » et « Convention de docstring » ajoutées en fin de fichier).
+- Non touchés : `settings.local.json`, le vault Obsidian (les tests ont écrit uniquement dans `$CLAUDE_JOB_DIR/tmp/`).
 
 **Commandes de test lancées et sorties :**
 
+T4 (fichiers de test dans `$CLAUDE_JOB_DIR/tmp/`, hook lancé avec le JSON sur stdin) :
+```
+Read json 20Ko (attendu 2)     -> exit 2   (stderr : Utilise une sonde puis un script d'agrégation, voir CLAUDE.md)
+Read json 1Ko (0)              -> exit 0
+Read docs/archive/x.md (2)     -> exit 2   (idem)
+Bash head gros.jsonl 20Ko (2)  -> exit 2   (idem)
+Bash ls -la (0)                -> exit 0
+JSON invalide (0)              -> exit 0
+```
+`settings.json` : JSON valide (chargé avec `json.load`).
+
+T5 : `grep -n "Lecture des données" CLAUDE.md` -> `76:## Lecture des données` (une ligne).
+
+T6 (3 modules factices `rag/chunking.py`, `rag/index.py`, `lab/nodoc.py`, `python3 -I code_map.py --out <tmp>`) :
+```
+1. Premier lancement : "3 modules ; écrites 4" (3 notes + Carte.md).
+   chunking : Importé par [[index]] ; index : Importe [[chunking]] ; nodoc : Importe [[index]]. Liens symétriques.
+2. Deuxième lancement : "écrites 0, supprimées 0" ; shasum de tous les fichiers identique.
+3. Suppression de lab/nodoc.py : "supprimées 1", nodoc.md disparu, Carte.md mise à jour.
+4. Notes manuelles (ma_note.md sans frontmatter, ma_note2.md avec frontmatter sans generated) : intactes.
+5. Module sans docstring : note créée, section Rôle = "(docstring manquante)".
+6. decouper_fixe : section "## decouper_fixe" avec signature + Entrée, Comment, Sortie, Piège (5 champs avec le rôle) ; lien [[chunking#decouper_fixe]] valide.
+7. sans_comment (Comment absent) : sans --check la note contient "Comment : (manquant)" ;
+   --check : "rag/chunking.py:20 sans_comment : champ Comment manquant", exit 1, rien écrit.
+```
+
 **Chiffres mesurés et ce qui est estimé :**
+- Mesuré : 6/6 cas T4, 7/7 cas T6 ; `code_map.py` = 229 lignes.
+- Aucune estimation.
 
 **Dépendances ajoutées (nom, poids disque) :**
+- Aucune (bibliothèque standard : `ast`, `pathlib`, `argparse`, `inspect`, `re`). Le hook utilise `python3` et `stat` déjà présents. `.venv` non touché.
+
+**Appels API consommés :** 0.
 
 **Écarts avec la spec et raisons :**
+- Pas de worktree : le dépôt n'a aucun commit, `EnterWorktree` a échoué ; travail sur place, rien n'est commité (la spec ne le demande pas).
+- Format de la note : `Rôle` est un titre `## Rôle` suivi du texte, pas une ligne littérale `Rôle : ...` ; le contenu « (docstring manquante) » est conforme. Les champs d'une fonction, eux, sont écrits littéralement `Comment : (manquant)`.
+- Choix non précisés par la spec : `Entrée` et `Sortie` absents sont aussi écrits `(manquant)` ; `--check` ne vérifie que docstring et `Comment` (comme demandé). Nom de note = nom du fichier sans extension, préfixé du dossier parent en cas de doublon (ex. `rag.__init__`). Méthodes nommées `Classe.methode`. Une note manuelle homonyme d'une note à générer n'est jamais écrasée (comptée « ignorée »).
+- Non testé réellement : le déclenchement du hook par Claude Code lui-même (seul le script a été testé avec des entrées simulées) ; le hook sera actif au prochain démarrage de session.
+
+**Ce qui pourrait casser ensuite :**
+- Limite T4 : le filtre `Bash` lit la commande par motif ; `python3 -c`, `grep`, `sed` ou un pipe le contournent. C'est un garde-fou contre les erreurs courantes, pas une frontière de sécurité. Il ne regarde que les commandes commençant par `cat`, `head` ou `tail`, et les chemins relatifs sont résolus depuis le répertoire courant du hook.
+- Le hook bloque aussi la lecture de ces fichiers par l'utilisateur et les futurs `results.json` > 15 Ko : passer par une sonde.
+- `code_map.py` : imports résolus par nom pointé depuis la racine (`--root`, défaut le répertoire courant) ; lancer depuis la racine du dépôt. Pas de graphe d'appels (hors périmètre). Utilisation réelle sur `agent/ rag/ lab/` à faire à la fin de M1. `--check` non branché dans `.claude/check.sh` (décision de l'utilisateur).
+- Dépôt sans commit : `git status` montre tout en non suivi.
