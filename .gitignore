@@ -6,6 +6,7 @@
 # Local à la machine (Claude Code, headroom)
 .claude/settings.local.json
 .claude/.headroom_*
+.claude/worktrees/
 
 # Python
 __pycache__/

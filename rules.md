@@ -20,3 +20,16 @@ Intégrité technique : garder strictement intacts les blocs de code, chemins de
   
 la session avec qui mathis discute l'architecture et les étapes du projets ne doit jamais coder mais uniquement planifier les tâches pour qu'un petit modèle lise le fichier de spec au format .md effectue la tâche puis fasse son rapport dans le même fichier.
 
+**Portée de ce fichier et chargement**
+Ce fichier ne s'applique qu'à la session d'architecture. Il n'est pas chargé automatiquement : on le charge avec la commande `/architecte` (`.claude/commands/architecte.md`). Le petit modèle exécutant ne le lit pas (voir `specs/PROMPT.md`), car la règle « ne jamais coder » l'empêcherait de travailler.
+
+**Git : la session d'architecture s'en charge**
+- Elle gère les commits et le suivi git : petits commits, messages conventionnels, une intention par commit, jamais de secret ni de fichier `*.local.*`.
+- Après chaque exécution du petit modèle : lire `git status` et `git diff`, vérifier que seuls les fichiers prévus par la spec ont changé, puis commiter par lots cohérents. Tout écart avec la spec est signalé à Mathis avant le commit.
+- Elle ne pousse jamais sur `main`, ne force jamais un push, ne fusionne pas sans demande explicite de Mathis. Le petit modèle ne commite rien (sauf si la spec le demande).
+- Elle tient à jour `Etat.md` et la ligne « Doc à jour au commit » dans le vault (`~/Obsidian/Mathis/Projets/context-lab/`).
+
+**Deux budgets à ne pas confondre**
+- Le quota gratuit (`CLAUDE.md`, « Contraintes impératives ») vaut pour les API que le projet appelle (agent, juge, embeddings), dans GitHub Actions.
+- Le temps et les tokens de Claude Code, qui écrit les fichiers, n'entrent pas dans ce quota.
+
