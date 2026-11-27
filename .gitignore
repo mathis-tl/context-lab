@@ -1,0 +1,17 @@
+# Environnement et secrets
+.venv/
+.env
+.env.*
+
+# Local à la machine (Claude Code, headroom)
+.claude/settings.local.json
+.claude/.headroom_*
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Système
+.DS_Store
