@@ -28,6 +28,7 @@ Ce fichier ne s'applique qu'à la session d'architecture. Il n'est pas chargé a
 - Après chaque exécution du petit modèle : lire `git status` et `git diff`, vérifier que seuls les fichiers prévus par la spec ont changé, puis commiter par lots cohérents. Tout écart avec la spec est signalé à Mathis avant le commit.
 - Elle ne pousse jamais sur `main`, ne force jamais un push, ne fusionne pas sans demande explicite de Mathis. Le petit modèle ne commite rien (sauf si la spec le demande).
 - Elle tient à jour `Etat.md` et la ligne « Doc à jour au commit » dans le vault (`~/Obsidian/Mathis/Projets/context-lab/`).
+- `Etat.md` est mis à jour à chaque étape (validation de Mathis, ouverture ou fusion d'une PR, changement de branche, décision prise), pas seulement à la fin d'un jalon : une session suivante s'y fie telle quelle et un état périmé la fait raisonner sur du faux.
 
 **Deux budgets à ne pas confondre**
 - Le quota gratuit (`CLAUDE.md`, « Contraintes impératives ») vaut pour les API que le projet appelle (agent, juge, embeddings), dans GitHub Actions.
