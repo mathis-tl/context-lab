@@ -1,0 +1,23 @@
+[project]
+name = "context-lab"
+version = "0.0.0"
+description = "Context Lab : banc d'essai de contexte pour un agent RAG."
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "ruff",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.uv]
+package = false
+
+[tool.ruff.lint.per-file-ignores]
+# Fichier existant hors périmètre M0b (outil de notes générées) : règle ignorée seulement là.
+"scripts/**" = ["FURB167"]

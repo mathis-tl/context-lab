@@ -8,7 +8,7 @@ Résultat visé : « À qualité égale, l'agent utilise X % de tokens en moins 
 
 ## Contraintes impératives
 
-- **Coût zéro.** Uniquement des offres gratuites d'API. Aucune API payante, aucun serveur loué.
+- **Coût zéro.** Uniquement des offres gratuites d'API. Aucune API payante, aucun serveur loué. (on outre passe pour grok mathis à 5$ déjà dessus donc on peut y aller avec).
 - **Pas de LLM local, pas de PyTorch.** La machine de l'auteur est un MacBook Air M2 avec peu d'espace disque. L'environnement local doit rester léger : indique la taille de `.venv` après chaque changement de dépendances.
 - **Tous les appels LLM et embeddings tournent dans GitHub Actions** (dépôt public, runners standard). En local, seulement du développement et de petits tests.
 - **Pas de runs longs.** Chaque lancement s'arrête après environ 15 minutes ou au plafond `--max-calls`, selon ce qui arrive en premier. Les lancements reprennent là où ils s'étaient arrêtés grâce à un cache indexé par l'empreinte (hash) de (fournisseur, modèle, paramètres, prompt complet). Une relance sans changement fait zéro appel.

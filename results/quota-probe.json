@@ -1,0 +1,639 @@
+{
+  "plan": {
+    "par_modele": {
+      "agent": {
+        "calls": 20,
+        "estimated_tokens": 1120
+      },
+      "juge": {
+        "calls": 20,
+        "estimated_tokens": 1120
+      }
+    },
+    "appels_liste": 1,
+    "total_calls": 41,
+    "total_estimated_tokens": 2240
+  },
+  "liste": {
+    "statut": "ok",
+    "code_http": 200
+  },
+  "modeles": {
+    "agent": {
+      "modele": "agent",
+      "identifiant": "gemini-3.1-flash-lite",
+      "statut": "execute",
+      "appels": [
+        {
+          "rang": 1,
+          "phase": "espacee",
+          "statut": "ok",
+          "code_http": 200,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 972.9,
+          "en_tetes_quota": {},
+          "lisible": true,
+          "tokens": {
+            "entree": 9,
+            "sortie": 2,
+            "total": 11
+          }
+        },
+        {
+          "rang": 2,
+          "phase": "espacee",
+          "statut": "ok",
+          "code_http": 200,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 2835.2,
+          "en_tetes_quota": {},
+          "lisible": true,
+          "tokens": {
+            "entree": 9,
+            "sortie": 2,
+            "total": 11
+          }
+        },
+        {
+          "rang": 3,
+          "phase": "espacee",
+          "statut": "ok",
+          "code_http": 200,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 353.6,
+          "en_tetes_quota": {},
+          "lisible": true,
+          "tokens": {
+            "entree": 9,
+            "sortie": 2,
+            "total": 11
+          }
+        },
+        {
+          "rang": 4,
+          "phase": "espacee",
+          "statut": "ok",
+          "code_http": 200,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 509.5,
+          "en_tetes_quota": {},
+          "lisible": true,
+          "tokens": {
+            "entree": 9,
+            "sortie": 2,
+            "total": 11
+          }
+        },
+        {
+          "rang": 5,
+          "phase": "espacee",
+          "statut": "ok",
+          "code_http": 200,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 1479.7,
+          "en_tetes_quota": {},
+          "lisible": true,
+          "tokens": {
+            "entree": 9,
+            "sortie": 2,
+            "total": 11
+          }
+        },
+        {
+          "rang": 6,
+          "phase": "espacee",
+          "statut": "ok",
+          "code_http": 200,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 397.0,
+          "en_tetes_quota": {},
+          "lisible": true,
+          "tokens": {
+            "entree": 9,
+            "sortie": 2,
+            "total": 11
+          }
+        },
+        {
+          "rang": 7,
+          "phase": "espacee",
+          "statut": "ok",
+          "code_http": 200,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 369.0,
+          "en_tetes_quota": {},
+          "lisible": true,
+          "tokens": {
+            "entree": 9,
+            "sortie": 2,
+            "total": 11
+          }
+        },
+        {
+          "rang": 8,
+          "phase": "espacee",
+          "statut": "ok",
+          "code_http": 200,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 368.8,
+          "en_tetes_quota": {},
+          "lisible": true,
+          "tokens": {
+            "entree": 9,
+            "sortie": 2,
+            "total": 11
+          }
+        },
+        {
+          "rang": 9,
+          "phase": "espacee",
+          "statut": "ok",
+          "code_http": 200,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 387.0,
+          "en_tetes_quota": {},
+          "lisible": true,
+          "tokens": {
+            "entree": 9,
+            "sortie": 2,
+            "total": 11
+          }
+        },
+        {
+          "rang": 10,
+          "phase": "espacee",
+          "statut": "ok",
+          "code_http": 200,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 598.5,
+          "en_tetes_quota": {},
+          "lisible": true,
+          "tokens": {
+            "entree": 9,
+            "sortie": 2,
+            "total": 11
+          }
+        },
+        {
+          "rang": 11,
+          "phase": "espacee",
+          "statut": "ok",
+          "code_http": 200,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 544.8,
+          "en_tetes_quota": {},
+          "lisible": true,
+          "tokens": {
+            "entree": 9,
+            "sortie": 2,
+            "total": 11
+          }
+        },
+        {
+          "rang": 12,
+          "phase": "espacee",
+          "statut": "ok",
+          "code_http": 200,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 429.7,
+          "en_tetes_quota": {},
+          "lisible": true,
+          "tokens": {
+            "entree": 9,
+            "sortie": 1,
+            "total": 10
+          }
+        },
+        {
+          "rang": 13,
+          "phase": "espacee",
+          "statut": "ok",
+          "code_http": 200,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 376.5,
+          "en_tetes_quota": {},
+          "lisible": true,
+          "tokens": {
+            "entree": 9,
+            "sortie": 2,
+            "total": 11
+          }
+        },
+        {
+          "rang": 14,
+          "phase": "espacee",
+          "statut": "ok",
+          "code_http": 200,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 801.4,
+          "en_tetes_quota": {},
+          "lisible": true,
+          "tokens": {
+            "entree": 9,
+            "sortie": 2,
+            "total": 11
+          }
+        },
+        {
+          "rang": 15,
+          "phase": "espacee",
+          "statut": "ok",
+          "code_http": 200,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 487.2,
+          "en_tetes_quota": {},
+          "lisible": true,
+          "tokens": {
+            "entree": 9,
+            "sortie": 2,
+            "total": 11
+          }
+        },
+        {
+          "rang": 16,
+          "phase": "rafale",
+          "statut": "ok",
+          "code_http": 200,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 538.7,
+          "en_tetes_quota": {},
+          "lisible": true,
+          "tokens": {
+            "entree": 9,
+            "sortie": 1,
+            "total": 10
+          }
+        },
+        {
+          "rang": 17,
+          "phase": "rafale",
+          "statut": "ok",
+          "code_http": 200,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 613.7,
+          "en_tetes_quota": {},
+          "lisible": true,
+          "tokens": {
+            "entree": 9,
+            "sortie": 2,
+            "total": 11
+          }
+        },
+        {
+          "rang": 18,
+          "phase": "rafale",
+          "statut": "ok",
+          "code_http": 200,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 408.4,
+          "en_tetes_quota": {},
+          "lisible": true,
+          "tokens": {
+            "entree": 9,
+            "sortie": 2,
+            "total": 11
+          }
+        },
+        {
+          "rang": 19,
+          "phase": "rafale",
+          "statut": "ok",
+          "code_http": 200,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 348.9,
+          "en_tetes_quota": {},
+          "lisible": true,
+          "tokens": {
+            "entree": 9,
+            "sortie": 2,
+            "total": 11
+          }
+        },
+        {
+          "rang": 20,
+          "phase": "rafale",
+          "statut": "ok",
+          "code_http": 200,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 519.2,
+          "en_tetes_quota": {},
+          "lisible": true,
+          "tokens": {
+            "entree": 9,
+            "sortie": 2,
+            "total": 11
+          }
+        }
+      ]
+    },
+    "juge": {
+      "modele": "juge",
+      "identifiant": "gemma-4-31b-it",
+      "statut": "execute",
+      "appels": [
+        {
+          "rang": 1,
+          "phase": "espacee",
+          "statut": "ok",
+          "code_http": 200,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 39063.5,
+          "en_tetes_quota": {},
+          "lisible": true,
+          "tokens": {
+            "entree": 9,
+            "total": 22,
+            "raisonnement": 13
+          }
+        },
+        {
+          "rang": 2,
+          "phase": "espacee",
+          "statut": "ok",
+          "code_http": 200,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 32281.6,
+          "en_tetes_quota": {},
+          "lisible": true,
+          "tokens": {
+            "entree": 9,
+            "total": 22,
+            "raisonnement": 13
+          }
+        },
+        {
+          "rang": 3,
+          "phase": "espacee",
+          "statut": "erreur_http",
+          "code_http": 503,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 13023.4,
+          "en_tetes_quota": {},
+          "lisible": null,
+          "tokens": null
+        },
+        {
+          "rang": 4,
+          "phase": "espacee",
+          "statut": "erreur_http",
+          "code_http": 503,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 174.2,
+          "en_tetes_quota": {},
+          "lisible": null,
+          "tokens": null
+        },
+        {
+          "rang": 5,
+          "phase": "espacee",
+          "statut": "erreur_http",
+          "code_http": 503,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 366.0,
+          "en_tetes_quota": {},
+          "lisible": null,
+          "tokens": null
+        },
+        {
+          "rang": 6,
+          "phase": "espacee",
+          "statut": "ok",
+          "code_http": 200,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 20263.1,
+          "en_tetes_quota": {},
+          "lisible": true,
+          "tokens": {
+            "entree": 9,
+            "total": 22,
+            "raisonnement": 13
+          }
+        },
+        {
+          "rang": 7,
+          "phase": "espacee",
+          "statut": "ok",
+          "code_http": 200,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 37110.1,
+          "en_tetes_quota": {},
+          "lisible": true,
+          "tokens": {
+            "entree": 9,
+            "total": 22,
+            "raisonnement": 13
+          }
+        },
+        {
+          "rang": 8,
+          "phase": "espacee",
+          "statut": "erreur_http",
+          "code_http": 503,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 298.3,
+          "en_tetes_quota": {},
+          "lisible": null,
+          "tokens": null
+        },
+        {
+          "rang": 9,
+          "phase": "espacee",
+          "statut": "erreur_http",
+          "code_http": 503,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 315.3,
+          "en_tetes_quota": {},
+          "lisible": null,
+          "tokens": null
+        },
+        {
+          "rang": 10,
+          "phase": "espacee",
+          "statut": "erreur_http",
+          "code_http": 503,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 329.6,
+          "en_tetes_quota": {},
+          "lisible": null,
+          "tokens": null
+        },
+        {
+          "rang": 11,
+          "phase": "espacee",
+          "statut": "erreur_http",
+          "code_http": 503,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 336.6,
+          "en_tetes_quota": {},
+          "lisible": null,
+          "tokens": null
+        },
+        {
+          "rang": 12,
+          "phase": "espacee",
+          "statut": "ok",
+          "code_http": 200,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 20237.2,
+          "en_tetes_quota": {},
+          "lisible": true,
+          "tokens": {
+            "entree": 9,
+            "total": 22,
+            "raisonnement": 13
+          }
+        },
+        {
+          "rang": 13,
+          "phase": "espacee",
+          "statut": "ok",
+          "code_http": 200,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 18980.2,
+          "en_tetes_quota": {},
+          "lisible": true,
+          "tokens": {
+            "entree": 9,
+            "total": 22,
+            "raisonnement": 13
+          }
+        },
+        {
+          "rang": 14,
+          "phase": "espacee",
+          "statut": "ok",
+          "code_http": 200,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 20259.5,
+          "en_tetes_quota": {},
+          "lisible": true,
+          "tokens": {
+            "entree": 9,
+            "total": 22,
+            "raisonnement": 13
+          }
+        },
+        {
+          "rang": 15,
+          "phase": "espacee",
+          "statut": "ok",
+          "code_http": 200,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 39806.1,
+          "en_tetes_quota": {},
+          "lisible": true,
+          "tokens": {
+            "entree": 9,
+            "total": 23,
+            "raisonnement": 14
+          }
+        },
+        {
+          "rang": 16,
+          "phase": "rafale",
+          "statut": "ok",
+          "code_http": 200,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 59367.5,
+          "en_tetes_quota": {},
+          "lisible": true,
+          "tokens": {
+            "entree": 9,
+            "total": 22,
+            "raisonnement": 13
+          }
+        },
+        {
+          "rang": 17,
+          "phase": "rafale",
+          "statut": "erreur_http",
+          "code_http": 503,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 292.6,
+          "en_tetes_quota": {},
+          "lisible": null,
+          "tokens": null
+        },
+        {
+          "rang": 18,
+          "phase": "rafale",
+          "statut": "ok",
+          "code_http": 200,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 34671.0,
+          "en_tetes_quota": {},
+          "lisible": true,
+          "tokens": {
+            "entree": 9,
+            "total": 22,
+            "raisonnement": 13
+          }
+        },
+        {
+          "rang": 19,
+          "phase": "rafale",
+          "statut": "erreur_http",
+          "code_http": 503,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 358.8,
+          "en_tetes_quota": {},
+          "lisible": null,
+          "tokens": null
+        },
+        {
+          "rang": 20,
+          "phase": "rafale",
+          "statut": "erreur_http",
+          "code_http": 503,
+          "essais": 1,
+          "nb_429": 0,
+          "latence_ms": 27505.6,
+          "en_tetes_quota": {},
+          "lisible": null,
+          "tokens": null
+        }
+      ]
+    }
+  },
+  "avertissements": [],
+  "arret_delai": false
+}
