@@ -137,7 +137,7 @@ Trois répartitions possibles. Les dollars sont ceux de la section 2 (300 appels
 - **Français du modèle fastembed :** non confirmé sur la fiche lue.
 - **Rétention par défaut des artefacts GitHub :** non trouvée.
 - **Fenêtre de contexte Gemini :** seuls les Gemini 4 l'indiquent (1 M tokens). Pour `gemini-3.1-flash-lite`, à lire sur sa page modèle.
-- **Comportement 429, latence, poids de l'environnement GitHub Actions :** à mesurer dans M0b et dans Actions. Aucune valeur inventée.
+- **Comportement 429 sous charge, poids de l'environnement GitHub Actions :** aucun 429 obtenu au probe du 2026-11-28 (voir section 8) ; le comportement sous charge réelle reste à observer. Poids de l'environnement Actions : non mesuré.
 - **Poids du venv fastembed :** 147 Mo avant téléchargement, 155 Mo après. La hausse de 8 Mo n'est pas expliquée.
 - **Dates de mise à jour :** Vercel Hobby et conditions d'usage dans les pages lues ; la date de la page GitHub n'est pas indiquée.
 
@@ -164,3 +164,19 @@ Valeurs à changer quand on change de fournisseur ou de modèle (option D : un s
 | Jetons d'entrée par minute | 250 000 (console) | 16 000 (console) |
 
 Réserve (non sondée par M0b) : xAI `grok-4.3`, `XAI_API_KEY`, `https://api.x.ai/v1` (voir sections 1 et 6).
+
+## 8. Mesures du probe (run GitHub Actions 46195582735, 2026-11-28)
+
+Source : `results/quota-probe.json` (sonde `lab/quota_probe.py`, 20 appels par modèle, 15 espacés puis 5 en rafale, prompt d'un mot). Appels réellement consommés : 40 générations (20 par modèle) + 1 liste des modèles, soit 41, sans réessai (aucun 429).
+
+| Modèle | Statuts HTTP | 429 | Latence médiane | Latence max | En-têtes de quota reçus |
+|---|---|---|---|---|---|
+| Agent `gemini-3.1-flash-lite` | 20 × 200 | 0 | 498 ms | 2 835 ms | aucun |
+| Juge `gemma-4-31b-it` | 10 × 200, 10 × 503 | 0 | 19 609 ms | 59 367 ms | aucun |
+
+- **Identifiant du juge confirmé** : `gemma-4-31b-it` est dans la liste de l'API et supporte `generateContent`.
+- **Gemma instable** : 10 appels sur 20 en 503 (service indisponible), dont 7 sur 15 espacés et 3 sur 5 en rafale ; latences de 0,2 s à 59 s. Une mesure unique : à refaire plus tard et comparer (décision de Mathis, 2026-11-28). Tant que les 503 persistent, le juge n'est pas utilisable sans réessais.
+- **Tokens de raisonnement** : Gemma en consomme (13 sur 22 pour une réponse d'un mot), à compter dans la limite de 16 000 jetons/min.
+- **Aucun 429**, y compris sur la rafale de l'agent : la limite de 15 requêtes/min de la console n'a pas été atteinte avec 5 appels. Les limites quotidiennes (500 et 14 400) ne sont pas mesurables avec 20 appels.
+- **Aucun en-tête de quota** dans les réponses : le suivi du quota devra être fait côté client.
+- **Aucune contradiction** avec les limites lues dans la console.

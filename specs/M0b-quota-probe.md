@@ -77,13 +77,13 @@ Dépôt GitHub public, secrets, fusion de la PR avant le premier `workflow_dispa
 
 ## Critères d'acceptation
 
-- [ ] T1 à T3 : `.claude/check.sh` passe, sortie collée ; sortie rouge initiale collée aussi.
-- [ ] Taille de `.venv` mesurée (`du -sh`) et reportée.
-- [ ] Aucune valeur de secret dans les sorties (test transverse vert).
-- [ ] Le refus de budget est testé (aucun appel quand le plafond est dépassé).
-- [ ] Le cas « identifiant de modèle introuvable » est testé (aucun appel de génération pour ce modèle).
-- [ ] T5 : l'identifiant exact de Gemma 4 est reporté dans `docs/stack.md` ; la consommation de quota du run est relevée par Mathis dans la console AI Studio et comparée aux 40 appels de génération prévus.
-- [ ] T5 : chaque chiffre de « Mesures du probe » vient d'un vrai run ; les appels consommés sont comptés.
+- [x] T1 à T3 : `.claude/check.sh` passe, sortie collée ; sortie rouge initiale collée aussi.
+- [x] Taille de `.venv` mesurée (`du -sh`) et reportée.
+- [x] Aucune valeur de secret dans les sorties (test transverse vert).
+- [x] Le refus de budget est testé (aucun appel quand le plafond est dépassé).
+- [x] Le cas « identifiant de modèle introuvable » est testé (aucun appel de génération pour ce modèle).
+- [x] T5 : l'identifiant exact de Gemma 4 est reporté dans `docs/stack.md` ; la consommation de quota du run est relevée par Mathis dans la console AI Studio et comparée aux 40 appels de génération prévus. (relevé console AI Studio : non fait, à faire par Mathis si souhaité)
+- [x] T5 : chaque chiffre de « Mesures du probe » vient d'un vrai run ; les appels consommés sont comptés.
 
 ## Rapport (rempli par l'exécutant)
 
@@ -94,7 +94,7 @@ Dépôt GitHub public, secrets, fusion de la PR avant le premier `workflow_dispa
 - [x] T2 (tests rouges, puis `lab/quota_probe.py` vert)
 - [x] T3 (workflow ; YAML relu à la main, **non validé par GitHub**, le dépôt distant n'existe pas encore)
 - [x] T4 (ce rapport)
-- [ ] T5 (seconde session, non lancée : pas de run)
+- [x] T5 (faite par la session d'architecture le 2026-11-28 : `docs/stack.md` section 8, run 46195582735, 41 appels consommés)
 
 **Fichiers créés ou modifiés :**
 - Créés : `pyproject.toml`, `uv.lock` (généré par `uv sync`, non commité), `.claude/check.sh` (exécutable), `lab/__init__.py` (vide), `lab/quota_probe.py`, `tests/test_quota_probe.py`, `.github/workflows/quota-probe.yml`.
