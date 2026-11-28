@@ -1,6 +1,6 @@
 # Stack Context Lab : choix proposés et preuves
 
-**Statut :** brouillon proposé à Mathis, non validé. Les choix ne sont pas décidés ici.
+**Statut :** rôles validés par Mathis le 2026-11-28 (option D : agent Gemini 3.1 Flash Lite, juge Gemma 4 31B, 0 $). Les identifiants de modèles et le comportement réel restent à vérifier par le probe M0b.
 **Date de lecture des sources :** 2026-11-27 (date de la session). Les chiffres marqués « mesuré » viennent d'installations ou de téléchargements réels ; les autres viennent des pages officielles citées.
 **Règle :** « Non publié » signifie que la page officielle lue ne donne pas la valeur. Rien n'est déduit de mémoire.
 **Mise à jour M0a2 :** Groq est inaccessible pour Mathis (2026-11-27). L'agent passe à xAI, avec l'exception de `CLAUDE.md` à la règle « coût zéro » : crédit prépayé de 5 $.
@@ -9,8 +9,8 @@
 
 | Brique | Choix proposé | Raison | Limites gratuites relevées (unité, modèle) | Poids mesuré (Mo) | Source (URL) | Date de lecture |
 |---|---|---|---|---|---|---|
-| LLM agent | xAI `grok-4.3` (provisoire ; rôles à trancher, voir section 3) | Prix d'entrée et de sortie les plus bas relevés : 1,25 $ et 2,50 $ par million de tokens (moins de 200 000 tokens par requête) ; fenêtre 1 000 000 tokens. Les variantes `grok-4.20-*` ont le même prix | Pas de palier gratuit : crédit prépayé de 5 $. Palier T0 par défaut (dépense cumulée < 50 $) : `grok-4.3` = 37 requêtes/s et 10 M tokens/min. RPM et RPD : **non publiés** | n/a | https://docs.x.ai/docs/models ; https://docs.x.ai/docs/rate-limits ; https://docs.x.ai/docs/key-information/billing | 2026-11-27 |
-| LLM juge | Gemini `gemini-3.1-flash-lite` | Fournisseur différent de l'agent (évite qu'un modèle se juge lui-même). Listé avec entrée et sortie gratuites, non déprécié | Console AI Studio (niveau sans frais) : 15 requêtes/min, 250 000 jetons d'entrée/min, 500 requêtes/jour (voir section 2). Palier gratuit : les données servent à améliorer les produits (« Oui ») | n/a | https://aistudio.google.com/docs/pricing ; https://aistudio.google.com/docs/rate-limits | 2026-11-27 |
+| LLM agent | Gemini `gemini-3.1-flash-lite` (option D) | Gratuit, 500 requêtes/jour, contexte 1 048 576 jetons (liste de l'API, 2026-11-27). Présent dans la liste des modèles de la clé de test | Console AI Studio (niveau sans frais) : 15 requêtes/min, 250 000 jetons d'entrée/min, 500 requêtes/jour. Palier gratuit : les données servent à améliorer les produits (accepté par Mathis le 2026-11-28) | n/a | Console AI Studio (collée par Mathis) ; https://aistudio.google.com/docs/pricing | 2026-11-27 |
+| LLM juge | Gemma 4 31B (identifiant API à vérifier par le probe M0b) | Modèle différent et d'une autre famille que l'agent (Gemma, modèles à poids ouverts de Google) ; quota séparé car les limites sont par modèle | Console : 30 requêtes/min, 16 000 jetons/min, 14 400 requêtes/jour. Contexte : non lu. Même fournisseur que l'agent, donc mêmes conditions sur les données | n/a | Console AI Studio (collée par Mathis) | 2026-11-27 |
 | Embeddings | fastembed + `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (384 dimensions) | Local, ONNX, sans PyTorch, sans quota d'API. Licence apache-2.0. Fiche : « 50 languages » | Aucun quota (local). Modèle téléchargé : 0,22 Go (fastembed) ; cache mesuré 240 Mo. Français : **non confirmé** (liste des langues absente de la fiche lue) | venv fastembed 147 (mesuré, avant modèle) ; cache modèle 240 (mesuré) | https://pypi.org/pypi/fastembed/json ; https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 | 2026-11-27 |
 | Base vectorielle | sqlite-vec 0.1.9 | Un seul fichier, aucun serveur, aucune dépendance installée (venv 1 paquet). Ne tire ni pyarrow ni numpy | Sans objet (local) | venv 0,256 (mesuré) | https://pypi.org/project/sqlite-vec/ ; https://pypi.org/pypi/sqlite-vec/json | 2026-11-27 |
 | Agent | LangGraph 1.2.24 | Imposé par `CLAUDE.md`. Python ≥ 3.10 (déclaré) | Sans objet | 31 (venv mesuré, 38 paquets) | https://pypi.org/pypi/langgraph/json ; https://pypi.org/project/langgraph/ | 2026-11-27 |
@@ -57,11 +57,11 @@ Estimation de `projet.md` : environ 300 appels, en 3 ou 4 lots. **Estimation, no
 
 | Fournisseur | Usage | Appels prévus | Quota quotidien gratuit relevé | Couverture |
 |---|---|---|---|---|
-| xAI | LLM agent | 300 (estimation) | RPM et RPD : **non publiés** ; T0 `grok-4.3` : 37 requêtes/s, 10 M tokens/min | 1,50 à 2,70 $ sur 5 $ |
-| Gemini | LLM juge | 300 (estimation) | 500 requêtes/jour pour `gemini-3.1-flash-lite` (console) | 300 appels = 60 % du quota quotidien ; à 15 requêtes/min, au moins 20 min, donc 2 lancements de 15 min |
+| Gemini | LLM agent | 300, jusqu'à 800 avec M5 (estimation) | 500 requêtes/jour pour `gemini-3.1-flash-lite` (console) | 300 appels = 60 % du quota quotidien ; 800 appels = 2 jours ; au moins 20 min pour 300 appels à 15 requêtes/min, donc 2 lancements |
+| Gemini (Gemma) | LLM juge | 300 (estimation) | 14 400 requêtes/jour, 30 requêtes/min, 16 000 jetons/min pour Gemma 4 31B (console) | 300 appels = 2 % du quota quotidien ; limite par jetons : environ 19 min, donc 2 lancements |
 | Gemini | Embeddings (si retenu à la place de fastembed) | 0 à prévoir avec fastembed | Non publié | Sans objet avec fastembed |
 
-**Plafond de dépense : 5 $ (exception de `CLAUDE.md`). Recharge automatique à vérifier par Mathis.**
+**Dépense prévue : 0 $ (option D). Réserve : exception de `CLAUDE.md` (crédit xAI de 5 $, recharge automatique à vérifier par Mathis) si les quotas Gemini deviennent insuffisants.**
 
 ### Quotas Gemini lus dans la console AI Studio
 
@@ -82,7 +82,7 @@ Source : console Google AI Studio, page « Limite de débit », niveau sans frai
 - « Gemini Decision 1 » (200 RPM, 10 000 RPD) est classé « API Decisions », pas parmi les modèles de sortie de texte : non utilisable comme LLM.
 - Identifiants API de Gemma 4 et de 3.5 Flash Lite : **non vérifiés** (à lire dans la liste de l'API par le probe M0b).
 
-## 3. Rôles (proposition, Mathis choisit)
+## 3. Rôles (décision de Mathis : option D, 2026-11-28)
 
 Trois répartitions possibles. Les dollars sont ceux de la section 2 (300 appels agent, 300 appels juge). Aucune n'est tranchée ici.
 
@@ -99,7 +99,7 @@ Trois répartitions possibles. Les dollars sont ceux de la section 2 (300 appels
 - Dépendance aux quotas Gemini : aucune. Un seul fournisseur payant, avec le plafond de 5 $ à surveiller.
 - Le juge doit rester un modèle différent de celui de l'agent (règle de `projet.md`).
 
-**D. Agent Gemini 3.1 Flash Lite, juge Gemma 4 31B (proposition de la session d'architecture, non validée).**
+**D. Agent Gemini 3.1 Flash Lite, juge Gemma 4 31B (RETENUE par Mathis le 2026-11-28).**
 - Dépense : 0 $. Quotas lus dans la console : agent 15 requêtes/min et 500 requêtes/jour ; juge 30 requêtes/min, 16 000 jetons/min et 14 400 requêtes/jour. xAI reste en réserve.
 - Limites : jusqu'à environ 800 appels d'agent avec M5 (estimation), soit 2 jours de quota ; Gemma 4 non testée par API ; le palier gratuit Gemini autorise Google à réutiliser les données envoyées.
 
@@ -147,18 +147,20 @@ Aucune clé créée ni demandée.
 
 | Fournisseur | URL de création | Carte bancaire | Secret GitHub |
 |---|---|---|---|
-| xAI | https://console.x.ai/team/default/api-keys (page API Keys, lue le 2026-11-27) | Non lue (voir section 5) | `XAI_API_KEY` (variable citée dans le quickstart : `export XAI_API_KEY=...`) |
+| xAI | https://console.x.ai/team/default/api-keys (page API Keys, lue le 2026-11-27) | Non lue (voir section 5) | (réserve : aucun secret à créer pour l'option D) `XAI_API_KEY` (variable citée dans le quickstart : `export XAI_API_KEY=...`) |
 | Gemini | https://aistudio.google.com/apikey | Non demandée pour créer la clé ; projets importés possiblement à vérifier pour le gratuit | `GEMINI_API_KEY` (ou `GOOGLE_API_KEY`, prioritaire si les deux sont définies) |
 
 ## 7. Configuration de fournisseur (M0b)
 
-Valeurs à changer quand on change de fournisseur :
+Valeurs à changer quand on change de fournisseur ou de modèle (option D : un seul fournisseur, une seule clé, deux modèles) :
 
-| Valeur | Agent (xAI) | Juge (Gemini) |
+| Valeur | Agent | Juge |
 |---|---|---|
-| Identifiant de modèle | `grok-4.3` (provisoire) | `gemini-3.1-flash-lite` |
-| URL de base | `https://api.x.ai/v1` (exemples de code, lus le 2026-11-27) | Non vérifiée |
-| Compatibilité SDK OpenAI | Non affirmée en toutes lettres ; exemples avec le SDK OpenAI | Non vérifiée |
-| Nom du secret | `XAI_API_KEY` | `GEMINI_API_KEY` |
-| Requêtes par minute (gratuit) | Non publié (RPS T0 : 37) | Non publié |
-| Requêtes par jour (gratuit) | Non publié | Non publié |
+| Identifiant de modèle | `gemini-3.1-flash-lite` | Gemma 4 31B, identifiant exact à lire dans la liste de l'API (probe M0b) |
+| URL de base | `https://generativelanguage.googleapis.com/v1beta` (validée par le test réussi du 2026-11-27 ; non lue dans la documentation officielle) | idem |
+| Nom du secret | `GEMINI_API_KEY` | `GEMINI_API_KEY` |
+| Requêtes par minute | 15 (console) | 30 (console) |
+| Requêtes par jour | 500 (console) | 14 400 (console) |
+| Jetons d'entrée par minute | 250 000 (console) | 16 000 (console) |
+
+Réserve (non sondée par M0b) : xAI `grok-4.3`, `XAI_API_KEY`, `https://api.x.ai/v1` (voir sections 1 et 6).
