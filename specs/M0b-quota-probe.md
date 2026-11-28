@@ -87,31 +87,94 @@ Dépôt GitHub public, secrets, fusion de la PR avant le premier `workflow_dispa
 
 ## Rapport (rempli par l'exécutant)
 
-**Résultat en une phrase :**
+**Résultat en une phrase :** T1 à T4 faits : squelette, tests écrits (rouges puis verts, 22 tests), sonde et workflow écrits ; `.claude/check.sh` passe ; 0 appel API. T5 non lancée, car elle attend le run réel (`results/quota-probe.json` absent, comme prévu).
 
 **Tâches :**
-- [ ] T1
-- [ ] T2
-- [ ] T3
-- [ ] T4
-- [ ] T5 (seconde session)
+- [x] T1 (squelette Python, `.claude/check.sh`)
+- [x] T2 (tests rouges, puis `lab/quota_probe.py` vert)
+- [x] T3 (workflow ; YAML relu à la main, **non validé par GitHub**, le dépôt distant n'existe pas encore)
+- [x] T4 (ce rapport)
+- [ ] T5 (seconde session, non lancée : pas de run)
 
 **Fichiers créés ou modifiés :**
+- Créés : `pyproject.toml`, `uv.lock` (généré par `uv sync`, non commité), `.claude/check.sh` (exécutable), `lab/__init__.py` (vide), `lab/quota_probe.py`, `tests/test_quota_probe.py`, `.github/workflows/quota-probe.yml`.
+- Modifié : `specs/M0b-quota-probe.md` (cases et ce rapport uniquement).
+- Non modifiés : `docs/stack.md` (lu seulement), `scripts/exploration/code_map.py` (cause d'un échec de lint, voir Écarts).
 
 **Commandes de test et sorties (rouge puis vert) :**
 
-**Taille de `.venv` :**
+Rouge, avant `lab/quota_probe.py` (`uv run pytest -q`) :
+```
+ERROR collecting tests/test_quota_probe.py
+E   ImportError: cannot import name 'quota_probe' from 'lab' (/Users/mathistelle/context-projet/lab/__init__.py)
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.06s
+```
+
+Intermédiaire (un échec réel corrigé) : `test_call_with_retry_respecte_retry_after` donnait `assert [5.0] == [7.0]`. Cause : `attente_retry_after` ne lisait que la clé en minuscules. Corrigé : lecture insensible à la casse.
+
+Vert final, `.claude/check.sh` (exit 0) :
+```
+All checks passed!
+......................                                                   [100%]
+22 passed in 0.04s
+```
+
+Contrôle sans réseau du point d'entrée (sans `GEMINI_API_KEY`, `env -u`) :
+```
+Plan (jetons = ESTIMATION, non mesurés) :
+  agent : 20 appels, 1120 jetons estimés
+  juge : 20 appels, 1120 jetons estimés
+  appel de liste GET /models : 1
+  total : 41 appels prévus (plafond 50)
+Secret GEMINI_API_KEY absent de l'environnement. Aucun appel envoyé.
+exit_sans_cle=1
+...
+  total : 41 appels prévus (plafond 10)
+Refus : le total dépasse --max-calls. Aucun appel envoyé.
+exit_budget=2
+```
+
+Test transverse : `test_aucune_valeur_de_secret_dans_les_sorties` (liste en 403 qui recopie la clé) et `test_transport_reel_envoie_la_cle_et_ne_la_recopie_pas` (vrai transport `urllib`, `urlopen` remplacé) : la clé n'apparaît ni dans stdout, ni dans stderr, ni dans le JSON, ni dans le résumé.
+
+**Taille de `.venv` :** 31 Mo (`du -sh .venv`, mesuré).
 
 **Versions des actions GitHub (version, URL, date de lecture) :**
+- `actions/checkout` : v7, lu sur https://github.com/actions/checkout le 2026-11-28. Aucune date de release visible sur la page.
+- `astral-sh/setup-uv` : v10 (tag exact v10.4.0 dans l'exemple), lu sur https://github.com/astral-sh/setup-uv le 2026-11-28. Pas de date visible.
+- `actions/upload-artifact` : v7, lu sur https://github.com/actions/upload-artifact le 2026-11-28. Pas de date visible.
 
 **Chiffres mesurés / estimations :**
+- Mesuré : `.venv` 31 Mo ; 22 tests ; plan affiché : 20 appels par modèle, 41 au total (1 liste incluse) ; refus à 10 appels (code 2).
+- Estimation : 1 120 jetons par modèle (20 appels × (40 d'entrée + 16 de sortie maximale)). Les jetons sont estimés, pas mesurés.
+- Estimation : pauses de réussite de 4 s (agent, 60/15) et 2 s (juge, 60/30), soit 15×4 + 15×2 = 90 s de pauses, hors temps réseau.
+- Estimation : pire cas de 4 tentatives HTTP par appel (1 + 3 réessais sur 429).
+- Non mesuré : latence, quotas réels, en-têtes de quota (rien n'a été envoyé à l'API).
 
-**Dépendances ajoutées (nom, poids) :** (attendu : `pytest`, `ruff`, en développement seulement)
+**Dépendances ajoutées (nom, poids) :**
+- Développement seulement : `pytest` 9.2.0, `ruff` 0.17.6, avec leurs dépendances `iniconfig` 2.3.1, `packaging` 26.4, `pluggy` 1.7.0, `pygments` 2.21.0.
+- Poids : `.venv` complet 31 Mo. Téléchargements uv relevés : ruff 9,1 MiB, pygments 1,2 MiB (taille des wheels, pas installée). Poids installé par paquet : non mesuré.
+- Exécution : aucune dépendance, `urllib` de la bibliothèque standard.
 
-**Appels API consommés :** (T1 à T4 : 0 ; T5 : appels du run réel)
+**Appels API consommés :** 0 (T1 à T4 ; tests avec faux transport, et un test du vrai transport avec `urlopen` remplacé). T5 : non lancée.
 
 **Écarts avec la spec et raisons :**
+1. **Lint hors périmètre.** `ruff check .` échouait sur `scripts/exploration/code_map.py:187` (règle FURB167, fichier existant non créé par M0b). Je n'ai pas touché ce fichier. J'ai ajouté dans `pyproject.toml` une exception ciblée : `[tool.ruff.lint.per-file-ignores] "scripts/**" = ["FURB167"]`. À valider par l'architecte.
+2. **Identifiant Gemma : candidat non vérifié.** `gemma-4-31b-it` est mis dans `MODELS` comme valeur de départ, avec un commentaire « CANDIDAT NON VERIFIE ». Le probe le confronte à `GET /models` ; s'il est absent, le juge n'est pas sondé et le rapport propose les noms proches.
+3. **Réessais.** La spec dit à la fois « au plus 3 fois » et « au-delà de 3 essais ». Retenu : 3 réessais, donc 4 tentatives au maximum par appel.
+4. **Budget.** Le plan compte 41 appels (40 générations + 1 liste) ; les réessais après 429 ne sont pas dans le plan, seulement dans le pire cas ci-dessus.
+5. **Liste des modèles.** Ajout de `pageSize=1000` ; si `nextPageToken` est présent, un avertissement est écrit, mais la pagination n'est pas suivie.
+6. **Workflow.** `max_calls` passe par la variable d'environnement `MAX_CALLS` au lieu d'être interpolé dans la commande (même effet, moins de risque d'injection). Ajout de `if: always()` à l'envoi de l'artefact, pour garder le JSON même si la sonde échoue en cours de route (non demandé par la spec).
+7. **Transport.** La clé part dans l'en-tête `x-goog-api-key` (choix de l'exécutant ; la documentation Gemini n'a pas été relue dans cette session). Un seul fournisseur : `URL_BASE_FOURNISSEUR` est une constante, valeur de `docs/stack.md` section 7.
+8. **Durée.** Limite de 10 minutes contrôlée avant chaque appel. Les pauses de réessai ne sont pas bornées par cette limite.
+9. **`uv.lock`** créé par `uv sync`, non commité (à décider avec l'architecte).
 
-**Bloqué :**
+**Bloqué :** aucun blocage. T5 n'est pas lancée : `results/quota-probe.json` n'existe pas, ce qui est prévu tant que Mathis n'a pas fait le run réel.
 
 **Ce qui pourrait casser ensuite :**
+- Format de requête ou de réponse Gemini (`contents`, `generationConfig.maxOutputTokens`, `usageMetadata`) et en-tête de clé : non lus dans la documentation officielle pendant cette session. Une erreur 400 ou 401 donnera des `erreur_http` ; le probe ne plante pas, mais les mesures seront vides de sens.
+- Identifiant Gemma faux : le juge ne tourne pas (statut « identifiant introuvable »), avec les noms proches dans le rapport.
+- Liste paginée (plus de 1 000 modèles) : un modèle existant peut être déclaré « introuvable » à tort.
+- Un `Retry-After` très long peut dépasser les 10 minutes du job.
+- Consommation réelle supérieure au plan à cause des réessais (jusqu'à 4 tentatives par appel) : à comparer aux 40 appels prévus dans la console AI Studio.
+- Workflow non exécuté : `uv python install 3.12` et les versions d'actions ne sont validés que par un vrai run GitHub.

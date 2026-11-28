@@ -1,0 +1,47 @@
+name: quota-probe
+
+# Sonde de quotas (M0b) : environ 20 appels par modèle, résultat dans le résumé du job et en artefact.
+# Déclenchement manuel uniquement. Le secret GEMINI_API_KEY n'est passé qu'au pas d'exécution du probe.
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_calls:
+        description: "Plafond d'appels prévus (défaut 50 : 2 modèles x 20 appels + 1 liste)"
+        required: false
+        default: "50"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v7
+
+      - name: Installer uv
+        uses: astral-sh/setup-uv@v10
+
+      - name: Installer Python 3.12
+        run: uv python install 3.12
+
+      - name: Installer les dépendances
+        run: uv sync
+
+      - name: Lancer la sonde de quotas
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MAX_CALLS: ${{ inputs.max_calls }}
+        run: uv run python -m lab.quota_probe --max-calls "$MAX_CALLS" --out results/quota-probe.json
+
+      - name: Publier le JSON des mesures
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: quota-probe
+          path: results/quota-probe.json
+          if-no-files-found: warn
