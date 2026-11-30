@@ -6,6 +6,8 @@ corpus ou si la répartition du jeu s'écarte de la spec. Aucun appel réseau, a
 
 from pathlib import Path
 
+import pytest
+
 from rag.corpus import TITRES_LOIS, is_decor_digits, is_numbered_heading, load_pages
 from rag.questions import check_distribution, check_questions, load_questions
 
@@ -124,3 +126,74 @@ def test_p124_voir_egalement_et_main_sont_deux_lignes_separees():
     textes = [ligne["text"] for ligne in pages[124]["lines"]]
     assert "Voir également les infractions de la Loi 3." in textes
     assert "Main" in textes
+
+
+# M1a5 : extraction par ligne d'écriture et passages barrés.
+
+
+def test_corpus_contient_les_passages_barres_a_deux_pres():
+    # 42 traits de barré mesurés dans le PDF (sonde M1a5). L'extraction en donne 44 : un passage barré
+    # coupé par un caractère non barré (ex. p. 187 « repris » puis « , pour autant… ») compte pour deux,
+    # et un point isolé barré (p. 188, p. 198) fait un passage de plus.
+    n = sum(ligne["text"].count("~~") // 2 for _, ligne in _lignes_du_corpus())
+    assert 40 <= n <= 44
+
+
+def test_aucune_ligne_ne_vaut_une_puce_seule():
+    assert [(num, l["text"]) for num, l in _lignes_du_corpus() if l["text"].strip() == "•"] == []
+
+
+def test_les_fins_de_phrase_du_bas_de_page_sont_presentes():
+    pages = {p["page"]: " ".join(ligne["text"] for ligne in p["lines"]) for p in load_pages(RACINE / "data" / "corpus" / "pages.jsonl")}
+    assert "a stoppé le jeu ;" in pages[131]
+    assert "de réparation)." in pages[132]
+    assert "de but." in pages[139]
+
+
+def test_les_55_ancres_sont_trouvees_sans_les_marques_de_barre():
+    pages = load_pages(RACINE / "data" / "corpus" / "pages.jsonl")
+    sans_marques = [
+        {**p, "lines": [{**l, "text": l["text"].replace("~~", "")} for l in p["lines"]]} for p in pages
+    ]
+    questions = load_questions(RACINE / "data" / "questions.json")
+    assert sum(len(q["needs"]) for q in questions) == 55
+    assert check_questions(questions, sans_marques) == []
+
+
+def test_completude_par_page_a_2_pour_cent_contre_le_pdf():
+    # Compare les lettres du PDF (zone de corps, ligne d'écriture) aux lettres du corpus, page par page.
+    # Exige pdfplumber (groupe « extract ») et le PDF hors dépôt : sinon le test est ignoré.
+    pdfplumber = pytest.importorskip("pdfplumber")
+    pdf_chemin = Path.home() / "Downloads" / "Lois du Jeu 2026_27_pages doubles.pdf"
+    if not pdf_chemin.exists():
+        pytest.skip("PDF source absent")
+    from rag.corpus import base_du_caractere
+    from rag.extract_pdf import (
+        MARGE_BAS,
+        MARGE_HAUT,
+        PAGES_COUVERTURE,
+        PAGES_TITRES_LOIS,
+        PLAGES,
+        numero_imprime,
+    )
+
+    corpus = {p["page"]: p for p in load_pages(RACINE / "data" / "corpus" / "pages.jsonl")}
+    ecarts = {}
+    with pdfplumber.open(pdf_chemin) as pdf:
+        for n, page in enumerate(pdf.pages, start=1):
+            if page.width <= page.height:
+                continue
+            h = float(page.height)
+            for cote, (x0, x1) in (("g", (0, page.width / 2)), ("d", (page.width / 2, page.width))):
+                num = numero_imprime(n, cote)
+                if num in PAGES_COUVERTURE or not any(a <= num <= b for a, b in PLAGES):
+                    continue
+                chars = page.within_bbox((x0, 0, x1, h)).chars
+                attendu = sum(
+                    1 for c in chars
+                    if c["text"].isalpha() and c["top"] >= MARGE_HAUT * h and base_du_caractere(c, h) <= (1 - MARGE_BAS) * h
+                )
+                texte = "".join(l["text"] for l in corpus[num]["lines"]).replace("~~", "")
+                lu = sum(1 for c in texte if c.isalpha()) - (3 if num in PAGES_TITRES_LOIS else 0)  # « Loi » fabriqué
+                ecarts[num] = abs(lu - attendu) / max(attendu, 1)
+    assert ecarts and max(ecarts.values()) <= 0.02, max(ecarts.items(), key=lambda kv: kv[1])

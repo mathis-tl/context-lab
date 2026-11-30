@@ -33,6 +33,11 @@ TOLERANCE_X = 2.2
 # Recouvrement horizontal, en part de la largeur du plus étroit des deux caractères, au-delà duquel
 # deux caractères de polices différentes sont considérés comme mélangés.
 PART_CHEVAUCHEMENT = 0.30
+# Écart maximal de ligne d'écriture (pt) entre deux caractères d'une même ligne (M1a5).
+TOLERANCE_BASE = 1.0
+# Les traits de barré sont les seuls de 1,0 pt de large et de couleur rouge sombre (M1a5, sonde d'Opus).
+EPAISSEUR_BARRE = 1.0
+COULEUR_BARRE = (0.4, 0.0, 0.0, 0.6)
 
 
 def parse_folio(mot: str) -> int | None:
@@ -488,6 +493,135 @@ def chars_to_text(chars: list[dict]) -> str:
             morceaux.append(" ")
         morceaux.append(suivant["text"])
     return "".join(morceaux)
+
+
+def base_du_caractere(caractere: dict, hauteur: float) -> float:
+    """Donne la ligne d'écriture d'un caractère, mesurée depuis le haut de la page.
+
+    Entrée : caractere (dict pdfplumber avec « matrix », 6 nombres) ; hauteur (float, pt, hauteur
+    de la page, positive).
+    Comment : le sixième nombre de la matrice est l'ordonnée de la ligne d'écriture depuis le bas ;
+    on la renverse : hauteur − matrix[5]. Contrairement à « top », elle ne dépend pas de la police.
+    Exemple : page de 595,3 pt, matrix[5] = 495,3 -> 100,0.
+    Sortie : float (pt, origine en haut).
+    Piège : KeyError si le caractère n'a pas de « matrix ».
+    """
+    return hauteur - caractere["matrix"][5]
+
+
+def regrouper_par_base(
+    chars: list[dict], hauteur: float, tolerance: float = TOLERANCE_BASE
+) -> list[list[dict]]:
+    """Regroupe des caractères en lignes selon leur ligne d'écriture, puis les trie de gauche à droite.
+
+    Entrée : chars (list[dict]) caractères avec « matrix » et « x0 » ; hauteur (float, pt, de la page) ;
+    tolerance (float, pt, strictement positive) : écart maximal de base avec le premier caractère de la ligne.
+    Comment : on trie par base ; un caractère ouvre une nouvelle ligne si sa base dépasse celle du
+    premier caractère de la ligne courante de plus de tolerance ; chaque ligne est triée par x0.
+    Exemple : un Cambria (top 88) et un Cambria-Bold (top 107,5) de même base 100 font une seule ligne.
+    Sortie : list[list[dict]] de haut en bas ; [] si chars est vide.
+    Piège : une moitié de page à deux colonnes verticales alignées donnerait une ligne mélangée ;
+    l'appelant fournit déjà une seule colonne. ValueError si tolerance <= 0.
+    """
+    if tolerance <= 0:
+        raise ValueError("tolerance doit être strictement positive")
+    lignes: list[list[dict]] = []
+    ancrage = 0.0
+    for caractere in sorted(chars, key=lambda c: base_du_caractere(c, hauteur)):
+        base = base_du_caractere(caractere, hauteur)
+        if not lignes or base - ancrage > tolerance:
+            lignes.append([])
+            ancrage = base
+        lignes[-1].append(caractere)
+    return [sorted(ligne, key=lambda c: c["x0"]) for ligne in lignes]
+
+
+def indices_barres(traits: list[dict], chars: list[dict], hauteur: float) -> set[int]:
+    """Repère les caractères barrés par un trait rouge sombre de 1,0 pt.
+
+    Entrée : traits (list[dict] avec x0, x1, top, bottom, linewidth, stroking_color) ; chars
+    (list[dict] avec x0, x1, size, matrix) ; hauteur (float, pt, de la page).
+    Comment : on ne garde que les traits horizontaux (top et bottom à moins de 0,5 pt), de largeur
+    EPAISSEUR_BARRE et de couleur COULEUR_BARRE. Un caractère est barré si le centre de sa boîte en x
+    est sous le trait et si 0,5 < base − y du trait < 0,6 × taille : le trait traverse les lettres.
+    Un trait sur la ligne d'écriture (écart de −2,5 à 0,5 pt) est un souligné, pas un barré.
+    Exemple : base 100, taille 9 pt, trait à y = 96 : écart 4 -> barré (limite 5,4) ; trait à y = 101,5 : souligné.
+    Sortie : set[int] des positions dans chars ; vide si aucun trait ne convient.
+    Piège : un trait de 1,0 pt de cette couleur qui ne serait pas un barré (filet décoratif) le serait quand même.
+    """
+    retenus = [
+        t
+        for t in traits
+        if abs(t["top"] - t["bottom"]) < 0.5
+        and t.get("linewidth") == EPAISSEUR_BARRE
+        and tuple(round(v, 2) for v in (t.get("stroking_color") or ())) == COULEUR_BARRE
+    ]
+    barres: set[int] = set()
+    for i, c in enumerate(chars):
+        centre = (c["x0"] + c["x1"]) / 2
+        base = base_du_caractere(c, hauteur)
+        for t in retenus:
+            if t["x0"] <= centre <= t["x1"] and 0.5 < base - t["top"] < 0.6 * c["size"]:
+                barres.add(i)
+                break
+    return barres
+
+
+def texte_avec_barres(chars: list[dict]) -> str:
+    """Reconstitue le texte d'une ligne en entourant chaque suite de caractères barrés par « ~~ ».
+
+    Entrée : chars (list[dict]) caractères d'une ligne, blancs compris, avec text, x0, x1 ; la clé
+    booléenne « barre » (absente = faux) marque les caractères barrés ; peut être vide.
+    Comment : on suit chars_to_text (espace insérée si le blanc dépasse TOLERANCE_X, sans doubler un
+    blanc présent) ; une espace insérée est barrée si ses deux voisins le sont. Chaque suite barrée est
+    entourée de « ~~ », les espaces de bord sortent des marques, une suite vide est omise.
+    Exemple : a, espace, b (barré), espace (barré), c (barré), espace, d donne « a ~~b c~~ d ».
+    Sortie : str ; chaîne vide si chars est vide.
+    Piège : une suite barrée faite seulement d'espaces ne laisse aucune marque.
+    """
+    if not chars:
+        return ""
+    tries = sorted(chars, key=lambda c: c["x0"])
+    elements: list[tuple[str, bool]] = [(tries[0]["text"], bool(tries[0].get("barre")))]
+    for precedent, suivant in itertools.pairwise(tries):
+        blanc_present = not precedent["text"].strip() or not suivant["text"].strip()
+        if not blanc_present and suivant["x0"] - precedent["x1"] > TOLERANCE_X:
+            elements.append((" ", bool(precedent.get("barre")) and bool(suivant.get("barre"))))
+        elements.append((suivant["text"], bool(suivant.get("barre"))))
+    morceaux: list[str] = []
+    i = 0
+    while i < len(elements):
+        if not elements[i][1]:
+            morceaux.append(elements[i][0])
+            i += 1
+            continue
+        j = i
+        while j < len(elements) and elements[j][1]:
+            j += 1
+        suite = "".join(t for t, _ in elements[i:j])
+        coeur = suite.strip()
+        if coeur:
+            debut = suite[: len(suite) - len(suite.lstrip())]
+            fin = suite[len(suite.rstrip()) :]
+            morceaux.append(f"{debut}~~{coeur}~~{fin}")
+        else:
+            morceaux.append(suite)
+        i = j
+    return "".join(morceaux)
+
+
+def ligne_gardee(ligne: dict, hauteur: float, marge_haut: float, marge_bas: float) -> bool:
+    """Dit si une ligne est dans la zone de corps, le bas étant jugé sur la ligne d'écriture.
+
+    Entrée : ligne (dict avec « top » et « base », pt, origine en haut) ; hauteur (float, pt) ;
+    marge_haut et marge_bas (float, fractions de la hauteur), comme ligne_dans_zone.
+    Comment : appelle ligne_dans_zone avec la base à la place du bas de la boîte : le bas d'une boîte
+    dépend de la police et dépassait 95 % pour des lignes du corps (p. 131, 132, 139, 179).
+    Exemple : page de 595,3 pt, base 552, bas de boîte 574 -> gardée.
+    Sortie : bool.
+    Piège : un pied de page dont la base serait sous 565,5 pt passerait ; à contrôler à l'extraction.
+    """
+    return ligne_dans_zone(ligne["top"], ligne["base"], hauteur, marge_haut, marge_bas)
 
 
 # Pages relues par Mathis contre le PDF (spec M1a2, T8) : numéros imprimés, dans cet ordre.

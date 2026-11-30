@@ -9,19 +9,23 @@ from rag.corpus import (
     cluster_lines,
     espaces_de_ligne,
     fusionner_puces,
+    indices_barres,
     is_decor_digits,
     is_heading,
     is_numbered_heading,
     law_title,
     ligne_dans_zone,
+    ligne_gardee,
     load_pages,
     overlapping_font_pairs,
     parse_folio,
     rank_heading_styles,
     regrouper_filets,
+    regrouper_par_base,
     select_pages,
     split_overlapping_fonts,
     table_to_lines,
+    texte_avec_barres,
     write_pages_jsonl,
 )
 
@@ -536,3 +540,108 @@ def test_table_to_lines_entree_vide_donne_liste_vide():
 
 def test_table_to_lines_nettoie_espaces_multiples_et_en_bord():
     assert table_to_lines([["  a   b ", " c"]]) == ["a b | c"]
+
+
+# M1a5 : lignes par ligne d'écriture (base) et passages barrés.
+
+H_PAGE = 595.3
+
+
+def _cm(texte, x0, base, taille=9.0, police="Cambria", top=None, **extra):
+    """Fabrique un caractère pdfplumber minimal dont la ligne d'écriture est `base` (origine en haut)."""
+    return {
+        "text": texte,
+        "x0": x0,
+        "x1": x0 + 5.0,
+        "top": base - 10.0 if top is None else top,
+        "bottom": base + 3.0,
+        "size": taille,
+        "fontname": police,
+        "matrix": (1, 0, 0, 1, x0, H_PAGE - base),
+        **extra,
+    }
+
+
+def _trait(y, x0, x1, largeur=1.0, couleur=(0.4, 0.0, 0.0, 0.6)):
+    return {
+        "x0": x0,
+        "x1": x1,
+        "top": y,
+        "bottom": y,
+        "linewidth": largeur,
+        "stroking_color": couleur,
+    }
+
+
+def test_deux_polices_sur_la_meme_base_font_une_seule_ligne():
+    a = _cm("a", 10, 100.0, police="Cambria", top=88.0)
+    b = _cm("B", 20, 100.0, police="Cambria-Bold", top=107.5)
+    lignes = regrouper_par_base([b, a], H_PAGE)
+    assert len(lignes) == 1
+    assert [c["text"] for c in lignes[0]] == ["a", "B"]
+
+
+def test_deux_bases_eloignees_font_deux_lignes_de_haut_en_bas():
+    haut = _cm("x", 10, 100.0)
+    bas = _cm("y", 10, 112.0)
+    lignes = regrouper_par_base([bas, haut], H_PAGE)
+    assert [[c["text"] for c in ligne] for ligne in lignes] == [["x"], ["y"]]
+
+
+def test_regrouper_par_base_liste_vide():
+    assert regrouper_par_base([], H_PAGE) == []
+
+
+def test_trait_au_milieu_des_lettres_est_un_barre():
+    chars = [_cm("a", 10, 100.0), _cm("b", 15, 100.0)]
+    assert indices_barres([_trait(96.0, 9.0, 21.0)], chars, H_PAGE) == {0, 1}
+
+
+def test_trait_sur_la_ligne_d_ecriture_est_un_souligne():
+    chars = [_cm("a", 10, 100.0)]
+    assert indices_barres([_trait(101.5, 9.0, 21.0)], chars, H_PAGE) == set()
+    assert indices_barres([_trait(100.0, 9.0, 21.0)], chars, H_PAGE) == set()
+
+
+def test_trait_d_une_autre_couleur_ou_epaisseur_est_ignore():
+    chars = [_cm("a", 10, 100.0)]
+    assert indices_barres([_trait(96.0, 9.0, 21.0, couleur=(0, 0, 0, 1))], chars, H_PAGE) == set()
+    assert indices_barres([_trait(96.0, 9.0, 21.0, largeur=0.5)], chars, H_PAGE) == set()
+
+
+def test_trait_qui_ne_recouvre_pas_horizontalement_est_ignore():
+    chars = [_cm("a", 10, 100.0), _cm("b", 40, 100.0)]
+    assert indices_barres([_trait(96.0, 9.0, 16.0)], chars, H_PAGE) == {0}
+
+
+def test_texte_avec_barres_entoure_la_suite_barree():
+    chars = [
+        _cm("a", 0, 100.0),
+        _cm(" ", 5, 100.0),
+        _cm("b", 10, 100.0, barre=True),
+        _cm(" ", 15, 100.0, barre=True),
+        _cm("c", 20, 100.0, barre=True),
+        _cm(" ", 25, 100.0, barre=True),
+        _cm("d", 30, 100.0),
+    ]
+    assert texte_avec_barres(chars) == "a ~~b c~~ d"
+
+
+def test_texte_avec_barres_sans_barre_est_le_texte_simple():
+    assert texte_avec_barres([_cm("a", 0, 100.0), _cm("b", 5, 100.0)]) == "ab"
+
+
+def test_texte_avec_barres_espace_barre_en_bord_sort_des_marques():
+    chars = [_cm("a", 0, 100.0, barre=True), _cm(" ", 5, 100.0, barre=True), _cm("b", 10, 100.0)]
+    assert texte_avec_barres(chars) == "~~a~~ b"
+
+
+def test_texte_avec_barres_jamais_de_marque_vide():
+    chars = [_cm("a", 0, 100.0), _cm(" ", 5, 100.0, barre=True), _cm("b", 10, 100.0)]
+    assert "~~" not in texte_avec_barres(chars)
+
+
+def test_ligne_gardee_utilise_la_base_et_non_le_bas():
+    ligne = {"top": 543.0, "bottom": 574.0, "base": 552.0}
+    assert ligne_gardee(ligne, 595.3, 0.08, 0.05)
+    assert not ligne_gardee({**ligne, "base": 570.0}, 595.3, 0.08, 0.05)

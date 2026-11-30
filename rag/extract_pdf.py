@@ -12,23 +12,21 @@ from pathlib import Path
 import pdfplumber
 
 from rag.corpus import (
-    TOLERANCE_X,
     a_une_lettre,
+    base_du_caractere,
     body_font_size,
-    chars_to_text,
-    cle_police_majoritaire,
-    espaces_de_ligne,
-    fusionner_puces,
+    indices_barres,
     is_decor_digits,
     is_heading,
     is_numbered_heading,
     law_title,
-    ligne_dans_zone,
+    ligne_gardee,
     rank_heading_styles,
     regrouper_filets,
+    regrouper_par_base,
     select_pages,
-    split_overlapping_fonts,
     table_to_lines,
+    texte_avec_barres,
     write_pages_jsonl,
 )
 
@@ -170,6 +168,7 @@ def _lignes_de_tableau(coupe, tableau: dict) -> list[dict]:
                 "chars": chars,
                 "top": haut,
                 "bottom": bas,
+                "base": haut,
                 "x0": bornes[0],
                 "x1": bornes[-1],
                 "tableau": True,
@@ -179,27 +178,22 @@ def _lignes_de_tableau(coupe, tableau: dict) -> list[dict]:
 
 
 def _lignes_de_moitie(page, cote: str) -> list[dict]:
-    """Découpe une moitié de page en lignes de texte, de haut en bas.
+    """Découpe une moitié de page en lignes de texte, de haut en bas, par ligne d'écriture.
 
     Entrée : page (pdfplumber.Page, en paysage) ; cote (str, "g" ou "d").
-    Comment : on ne garde que les caractères entièrement situés dans la moitié, on les regroupe
-    en lignes (extract_text_lines, avec x_tolerance = TOLERANCE_X = 2,2 pt), puis on écarte les lignes hors de la zone de corps
-    (ligne_dans_zone : haut sous MARGE_HAUT = 8 % de la hauteur, bas au-delà de 1 − MARGE_BAS = 95 %)
-    et les lignes vides. Le tri se fait par position verticale.
-    Puis, pour chaque ligne restante où deux polices se recouvrent horizontalement, on la sépare
-    en lignes par police (_separer_polices) : le corps du texte d'abord, l'autre police juste après.
-    Les espaces du PDF ne sont pas dans les caractères d'une ligne : la séparation les rattache par
-    position (espaces_de_ligne), sinon les mots se collent.
-    Exemple : sur une page de 595,3 pt de haut (mesure des pages doubles), la limite haute est à
-    47,6 pt et la basse à 565,5 pt : une ligne dont le haut est à 30 pt est écartée ; une ligne de
-    543 à 555 pt (corps) est gardée ; une ligne de 556 à 566 pt (pied de page) est écartée.
-    Sortie : liste de lignes (clés « text », « chars », « top », « bottom », « x0 », « x1 ») ; les lignes
-    séparées se suivent dans l'ordre de la page.
-    Piège : hors tableaux, chaque moitié est lue de haut en bas. Les tableaux (filets fins, voir
-    detecter_tableaux) sont lus par bande entre deux filets : leurs caractères sortent du texte courant.
-    La séparation ne traite que le recouvrement entre polices : un mélange d'une autre cause n'est
-    pas corrigé (voir le rapport de T5).
-    La police du corps est la plus fréquente de la moitié, pas une valeur fixée à l'avance.
+    Comment : on ne garde que les caractères entièrement situés dans la moitié, hors tableaux. Les
+    traits de barré (indices_barres : 1,0 pt, rouge sombre, au milieu des lettres) marquent leurs
+    caractères. On regroupe par ligne d'écriture (regrouper_par_base : base = hauteur − matrix[5],
+    tolérance 1 pt) et non par « top », qui dépend de la police (19,5 pt d'écart entre Cambria et
+    Cambria-Bold). Le texte d'une ligne vient de texte_avec_barres : « ~~ » entoure chaque passage barré.
+    On écarte les lignes hors de la zone de corps (ligne_gardee : haut sous MARGE_HAUT = 8 % de la
+    hauteur, base au-delà de 1 − MARGE_BAS = 95 %) et les lignes sans caractère visible. Tri par base.
+    Exemple : sur une page de 595,3 pt, la limite basse est à 565,5 pt : une ligne de base 552 pt dont
+    la boîte descend à 574 pt est gardée ; un pied de page de base 568 pt est écarté.
+    Sortie : liste de lignes (clés « text », « chars », « top », « bottom », « base », « x0 », « x1 ») ;
+    les lignes de tableau s'y insèrent à leur position verticale.
+    Piège : les tableaux (filets fins, voir detecter_tableaux) sont lus par bande entre deux filets :
+    leurs caractères sortent du texte courant, et leurs lignes n'ont ni « ~~ » ni regroupement par base.
     """
     w, h = float(page.width), float(page.height)
     x0, x1 = (0.0, w / 2) if cote == "g" else (w / 2, w)
@@ -211,73 +205,36 @@ def _lignes_de_moitie(page, cote: str) -> list[dict]:
         cy = (objet["top"] + objet["bottom"]) / 2
         return any(t["x0"] <= cx <= t["x1"] and t["top"] < cy < t["bottom"] for t in tableaux)
 
-    texte = coupe.filter(
-        lambda objet: not (objet.get("object_type") == "char" and dans_tableau(objet))
+    caracteres = [c for c in coupe.chars if not dans_tableau(c)]
+    for i in indices_barres(coupe.lines, caracteres, h):
+        caracteres[i] = {**caracteres[i], "barre": True}
+    lignes = []
+    for groupe in regrouper_par_base(caracteres, h):
+        utiles = _caracteres_utiles(groupe)
+        if not utiles:
+            continue
+        lignes.append(
+            {
+                "text": texte_avec_barres(groupe),
+                "chars": utiles,
+                "top": min(c["top"] for c in utiles),
+                "bottom": max(c["bottom"] for c in utiles),
+                "base": base_du_caractere(utiles[0], h),
+                "x0": min(c["x0"] for c in utiles),
+                "x1": max(c["x1"] for c in utiles),
+            }
+        )
+    resultat = sorted(
+        (ligne for ligne in lignes if ligne_gardee(ligne, h, MARGE_HAUT, MARGE_BAS)),
+        key=lambda ligne: (ligne["base"], ligne["x0"]),
     )
-    lignes = texte.extract_text_lines(return_chars=True, x_tolerance=TOLERANCE_X)
-    gardees = sorted(
-        (
-            ligne
-            for ligne in lignes
-            if ligne_dans_zone(ligne["top"], ligne["bottom"], h, MARGE_HAUT, MARGE_BAS)
-            and ligne["text"].strip()
-        ),
-        key=lambda ligne: (ligne["top"], ligne["x0"]),
-    )
-    corps = cle_police_majoritaire(
-        [c for ligne in gardees for c in _caracteres_utiles(ligne["chars"])]
-    )
-    blancs = [c for c in texte.chars if not c["text"].strip()]
-    resultat = [
-        nouvelle
-        for ligne in gardees
-        for nouvelle in _separer_polices(ligne, corps, blancs)
-    ]
     # Les lignes de tableau s'insèrent à leur position verticale ; l'ordre du texte courant ne change pas.
     for tl in (ligne for t in tableaux for ligne in _lignes_de_tableau(coupe, t)):
         idx = next(
-            (i for i, ligne in enumerate(resultat) if ligne["top"] > tl["top"]), len(resultat)
+            (i for i, ligne in enumerate(resultat) if ligne["base"] > tl["top"]), len(resultat)
         )
         resultat.insert(idx, tl)
     return resultat
-
-
-def _separer_polices(
-    ligne: dict, corps: tuple[str, float] | None, blancs: list[dict]
-) -> list[dict]:
-    """Sépare une ligne où deux polices se recouvrent en plusieurs lignes, le corps d'abord.
-
-    Entrée : ligne (dict pdfplumber avec « chars », « top », « bottom », « x0 », « x1 ») ; corps
-    (tuple (str, float) ou None) : clé de police du corps de la moitié, par exemple ("Cambria", 9.0) ;
-    blancs (list[dict]) : caractères blancs de la moitié, qui ne sont pas dans « chars ».
-    Comment : on rattache à la ligne les blancs de sa bande (espaces_de_ligne), puis
-    split_overlapping_fonts répartit les caractères par police ; un blanc suit le caractère qui le
-    précède, ce qui garde l'espace entre les mots. Si la ligne ne donne qu'un groupe, elle est
-    renvoyée telle quelle. Sinon chaque groupe devient une ligne (text reconstitué par chars_to_text ;
-    top, bottom, x0, x1 calculés sur ses caractères).
-    Exemple : la ligne « VMoaiirn » (V en Cambria, M en Roag-Bold, qui se recouvrent) donne une ligne
-    « Voir également... » en Cambria, puis une ligne « M... » en gras.
-    Sortie : list[dict] ; la ligne d'origine seule, ou les lignes séparées dans l'ordre voulu.
-    Piège : si corps vaut None, la ligne est renvoyée intacte. Un caractère isolé d'une autre police
-    peut devenir une ligne de un caractère.
-    """
-    if corps is None:
-        return [ligne]
-    espaces = espaces_de_ligne(ligne, blancs)
-    groupes = split_overlapping_fonts(ligne["chars"] + espaces, corps)
-    if len(groupes) <= 1:
-        return [ligne]
-    return [
-        {
-            "text": chars_to_text(groupe),
-            "chars": groupe,
-            "top": min(c["top"] for c in groupe),
-            "bottom": max(c["bottom"] for c in groupe),
-            "x0": min(c["x0"] for c in groupe),
-            "x1": max(c["x1"] for c in groupe),
-        }
-        for groupe in groupes
-    ]
 
 
 def _caracteres_utiles(chars: list[dict]) -> list[dict]:
@@ -384,7 +341,7 @@ def extraire(
             styles[(33.0, False, 1)] += 1
 
     pages = [
-        {"page": num, "lines": fusionner_puces(par_page[num])} for num in sorted(par_page)
+        {"page": num, "lines": par_page[num]} for num in sorted(par_page)
     ]
     gardees, manquantes = select_pages(pages, plages)
     return gardees, manquantes, styles, retirees

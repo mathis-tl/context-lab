@@ -1,6 +1,6 @@
 # Spécification Vivante : Jalon M1 — Pipeline RAG (Corpus, Questions, Chunking & Éval)
 
-Mis à jour : 2026-11-30. Consolide l'état actif de M1a (extraction & questions) et les spécifications de M1b (chunking, embeddings, base vectorielle `sqlite-vec`, `recall@k`).
+Mis à jour : 2026-11-30 (M1a5). Consolide l'état actif de M1a (extraction & questions) et les spécifications de M1b (chunking, embeddings, base vectorielle `sqlite-vec`, `recall@k`).
 
 
 
@@ -8,7 +8,13 @@ Mis à jour : 2026-11-30. Consolide l'état actif de M1a (extraction & questions
 
 **1.** **Source PDF (hors dépôt Git) :** `/Users/mathistelle/Downloads/Lois du Jeu 2026_27_pages doubles.pdf` (*Lois du Jeu IFAB 2026/27*, français, en vigueur au 01/07/2026). Pages imprimées retenues : **117 à 161** (flux 1) et **179 à 201** (flux 2), soit **68 demi-pages**.
 
-**2.** **Extraction (`data/corpus/pages.jsonl`) :** chaque ligne JSONL contient `{"page": int, "level": int (0..3), "text": str}`. Extraction actuelle : 1 432 lignes (niveau 0 = corps, niveaux 1–3 = titres, `|` pour les tableaux p. 147–148), `x_tolerance = 2.2`, complétude $\le 2\text{ \%}$ d'écart sur 68/68 pages.
+**2.** **Extraction (`data/corpus/pages.jsonl`) :** chaque ligne JSONL contient `{"page": int, "lines": [{"text", "level"}]}` (niveau 0 = corps, niveaux 1–3 = titres, `|` pour les tableaux p. 147–148). Extraction actuelle : 1 425 lignes sur 68 demi-pages, `x_tolerance = 2,2 pt` pour les espaces entre mots, complétude $\le 2\text{ \%}$ d'écart (lettres du PDF contre lettres du corpus) sur 68/68 pages ; l'écart mesuré maximal est de 0,09 % (p. 182).
+
+• **Lignes par ligne d'écriture (M1a5) :** les caractères sont regroupés par `base = hauteur_page − matrix[5]` (tolérance 1 pt, `regrouper_par_base`), jamais par `top` (dépend de la police : 19,5 pt d'écart Cambria / Cambria-Bold). Le bas de zone (95 % de la hauteur) se juge sur la base (`ligne_gardee`) : les 4 fins de phrase des p. 131, 132, 139, 179 sont revenues ; les numéros de page restent exclus par `is_decor_digits`. Plus aucune ligne n'a deux polices qui se recouvrent, et plus aucune puce n'est seule : `_separer_polices` et `fusionner_puces` ne sont plus appelées par `extraire` (le code et les tests de `rag/corpus.py` restent, inutilisés).
+
+• **Passages barrés `~~texte~~` (M1a5) :** un caractère est barré si un trait de 1,0 pt, rouge sombre `(0.4, 0.0, 0.0, 0.6)`, le recouvre en x et passe à moins de 0,6 × taille au-dessus de sa ligne d'écriture (`indices_barres`) ; `texte_avec_barres` pose `~~` autour de chaque suite, espaces de bord dehors. Les soulignés (trait sur la ligne d'écriture) ne sont pas marqués. Le corpus contient 44 passages `~~` (p. 182 et 185–200) pour 42 traits mesurés : un passage coupé par un caractère non barré en compte deux. Les 55 ancres des 40 questions sont trouvées, avec ou sans `~~`.
+
+• **Limites :** les lignes de tableau (p. 147–148) n'ont ni regroupement par base ni `~~` ; ordre local de lecture p. 199–200, mots en gras isolés p. 199 et en-tête fusionné p. 147 restent non corrigés. Le test de complétude contre le PDF exige `pdfplumber` et le PDF hors dépôt, sinon il est ignoré.
 
 **3.** **Jeu de questions (`data/questions.json`) :** 40 questions avec champs `id`, `type` (`single` / `multi`), `question`, `answer` (déduite des ancres) et `anchors` (passages exacts attendus pour évaluer le retrieval indépendamment des frontières de chunks). Le filtre anti-contamination (retirer les questions auxquelles le LLM répond sans contexte) est exécuté au jalon M3.
 

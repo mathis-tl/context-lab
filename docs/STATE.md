@@ -8,11 +8,11 @@ Mis à jour : 2026-11-30. Ce fichier est écrasé sur place à chaque fin de tâ
 
 • **Branche active :** `m1-rag` (dépôt `mathis-tl/context-lab`). M0 (stack et quotas) est terminé et fusionné dans `main` (`b7eb3f4`).
 
-• **Vérification automatique :** `bash .claude/check.sh` (`ruff`, `160 passed` dans `pytest`, `code_map.py --check`, synchronisation Obsidian).
+• **Vérification automatique :** `bash .claude/check.sh` (`ruff`, `177 passed` dans `pytest`, `code_map.py --check`, synchronisation Obsidian).
 
 • **Où en est M1 (Pipeline RAG) :**
 
-**1.** **Partie 1 (Corpus & Questions — `rag/extract_pdf.py`, `rag/corpus.py`, `rag/questions.py`, `rag/textnorm.py`) :** 68 demi-pages des *Lois du Jeu IFAB 2026/27* (p. 117–161 et 179–201, PDF hors dépôt dans `~/Downloads/Lois du Jeu 2026_27_pages doubles.pdf`) extraites en 1 432 lignes (`niveaux 0/1/2/3` + 11 lignes de tableaux) avec 40 questions dotées d'ancres et de réponses (`answer`). Complétude : 68/68 pages à $\le 2\text{ \%}$ d'écart.
+**1.** **Partie 1 (Corpus & Questions — `rag/extract_pdf.py`, `rag/corpus.py`, `rag/questions.py`, `rag/textnorm.py`) :** 68 demi-pages des *Lois du Jeu IFAB 2026/27* (p. 117–161 et 179–201, PDF hors dépôt dans `~/Downloads/Lois du Jeu 2026_27_pages doubles.pdf`) extraites en 1 425 lignes (`niveaux 0/1/2/3` + 11 lignes de tableaux, lignes par ligne d'écriture, 44 passages barrés marqués `~~…~~`) avec 40 questions dotées d'ancres et de réponses (`answer`). Complétude : 68/68 pages à $\le 2\text{ \%}$ d'écart.
 
 **2.** **Partie 2 (Chunking, Index & `recall@k` — à faire ensuite) :** `rag/chunking.py`, `rag/embeddings.py`, `rag/store.py`, `rag/eval_retrieval.py` pas encore codés.
 
@@ -28,7 +28,7 @@ Mis à jour : 2026-11-30. Ce fichier est écrasé sur place à chaque fin de tâ
 
 ## 3. Décision ouverte immédiate (à trancher par Mathis)
 
-**1.** **Finir le peaufinage PDF ou passer à M1b (Chunking & `recall@k`) ?** Une sonde a montré que le décalage vertical `top` de `pdfplumber` varie selon la police (`+13,2 pt` en Cambria contre `−6,3 pt` en Cambria-Bold), ce qui cache ~5 passages barrés, 11 puces isolées et 4 fins de lignes en bas de page. À trancher : lancer d'abord une sonde courte sur la ligne de base (`page.height - matrix[5]`) pour corriger ces derniers détails, OU valider l'extraction actuelle (déjà complète à $\ge 98\text{ \%}$ sur 68 pages) et passer au chunking/retrieval (M1b).
+**1.** **Lancer M1b (Chunking, embeddings, `recall@k`) ?** Le peaufinage PDF est terminé (ticket `M1a5`) : lignes par ligne d'écriture, 44 passages barrés marqués `~~`, 4 fins de phrase récupérées, 55 ancres sur 55 trouvées. Prochaine étape : écrire le ticket M1b. À décider avant : garder ou supprimer le code devenu inutilisé de `rag/corpus.py` (`split_overlapping_fonts`, `fusionner_puces`, etc.).
 
 
 

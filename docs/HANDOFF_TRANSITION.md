@@ -1,35 +1,33 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-11-30 (fin de la passe `M1a3` + refonte de l'architecture documentaire).
+Mis à jour : 2026-11-30 (fin du ticket `M1a5`).
 
 
 
-## 1. Ce qui a été livré et vérifié dans `rag/` et `tests/`
+## 1. Ce qui a été livré et vérifié
 
-• **`bash .claude/check.sh` vert :** `ruff check .` OK, `160 passed` dans `pytest`, `code_map.py --check` OK.
+• **`bash .claude/check.sh` :** `ruff`, `177 passed` dans `pytest` (12 tests de `rag/corpus.py` et 5 tests de données ajoutés).
 
-• **Mots collés corrigés :** `x_tolerance = 2.2` dans `rag/extract_pdf.py` (corrige notamment p. 200 « rouge direct »).
+• **Lignes par ligne d'écriture :** `_lignes_de_moitie` (`rag/extract_pdf.py`) regroupe les caractères par `base = hauteur − matrix[5]` (tolérance 1 pt) et juge le bas de page sur la base. Corpus : 1 425 lignes (contre 1 432), 0 puce seule, 4 fins de phrase retrouvées (p. 131, 132, 139, 179).
 
-• **Tableaux extraits :** pages 147 et 148 lues en tableaux Markdown (`|`) à 3 colonnes (11 lignes de tableau au total).
+• **Barrés :** 44 passages `~~…~~` (42 traits mesurés ; 2 de plus car un passage peut être coupé par un caractère non barré). 55 ancres sur 55 trouvées, avec ou sans `~~`.
 
-• **Puces rattachées :** les puces isolées sur une ligne à part sont passées de 95 à 11 sur l'ensemble des 68 demi-pages.
+• **Complétude :** écart maximal 0,09 % par page (lettres du PDF contre lettres du corpus), contre 2 % toléré.
 
-• **Jeu de questions :** 40 questions validées dans `data/questions.json` avec ancres exactes et champ `answer` ; filtre anti-contamination prévu au jalon M3.
-
-
-
-## 2. Découverte ouverte sur le PDF (en attente de décision)
-
-• **Pourquoi les traits barrés et quelques puces/bas de page résistaient :** la coordonnée `top` renvoyée par `pdfplumber` dépend de la boîte invisible de chaque police (`+13,2 pt` au-dessus de la ligne d'écriture en Cambria contre `−6,3 pt` en Cambria-Bold, soit `19,5 pt` d'écart).
-
-• **Piste identifiée (non lancée) :** utiliser la vraie ligne d'écriture (`base = page.height - char["matrix"][5]`) au lieu de `top` permettrait de rattacher les ~5 passages barrés (`~~texte~~`), les 11 puces isolées restantes et 4 fins de lignes coupées en bas de page (p. 131, 132, 139, 199).
-
-• **Limites déjà acceptées comme non corrigées :** ordre local de lecture p. 199–200, mots en gras isolés p. 199, en-tête fusionné p. 147.
+• **Code devenu inutile :** `_separer_polices` supprimée de `extract_pdf.py` (0 ligne modifiée après le changement) ; `fusionner_puces` n'est plus appelée (0 puce seule). Leurs fonctions et tests dans `rag/corpus.py` restent, inutilisés.
 
 
 
-## 3. Fichiers modifiés non encore commités sur `m1-rag`
+## 2. Points en suspens
 
-• Code & données : `rag/` (`extract_pdf.py`, `corpus.py`, `questions.py`, `textnorm.py`), `tests/`, `data/`, `pyproject.toml`, `uv.lock`.
+• Limites non corrigées : lignes de tableau p. 147–148 (pas de `~~`), ordre local p. 199–200, mots en gras isolés p. 199, en-tête fusionné p. 147.
 
-• Nouvelle architecture documentaire : `CLAUDE.md`, `docs/STATE.md`, `docs/HANDOFF_TRANSITION.md`, `docs/PISTES_ABANDONNEES.md`, `docs/specs/spec-m1-rag-pipeline.md`, `docs/archive/`, `scripts/sync_obsidian.py`, `.claude/check.sh`, `.gitignore`.
+• Le test de complétude contre le PDF est ignoré si `pdfplumber` ou le PDF (hors dépôt) manque.
+
+• Décision de Mathis : lancer M1b ; supprimer ou garder le code inutilisé de `rag/corpus.py`.
+
+
+
+## 3. Fichiers modifiés non commités sur `m1-rag`
+
+`rag/extract_pdf.py`, `rag/corpus.py`, `tests/test_corpus.py`, `tests/test_data_valides.py`, `data/corpus/pages.jsonl`, `docs/specs/spec-m1-rag-pipeline.md`, `docs/STATE.md`, `docs/HANDOFF_TRANSITION.md`.
