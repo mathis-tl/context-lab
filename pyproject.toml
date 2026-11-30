@@ -10,6 +10,7 @@ dev = [
     "pytest",
     "ruff",
 ]
+extract = ["pdfplumber"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
