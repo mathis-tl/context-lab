@@ -8,7 +8,7 @@ Mis à jour : 2026-11-30. Ce fichier est écrasé sur place à chaque fin de tâ
 
 • **Branche active :** `m1-rag` (dépôt `mathis-tl/context-lab`). M0 (stack et quotas) est terminé et fusionné dans `main` (`b7eb3f4`).
 
-• **Vérification automatique :** `bash .claude/check.sh` (`ruff`, `177 passed` dans `pytest`, `code_map.py --check`, synchronisation Obsidian).
+• **Vérification automatique :** `bash .claude/check.sh` (`ruff`, `149 passed` dans `pytest`, `code_map.py --check`, synchronisation Obsidian).
 
 • **Où en est M1 (Pipeline RAG) :**
 
@@ -28,7 +28,7 @@ Mis à jour : 2026-11-30. Ce fichier est écrasé sur place à chaque fin de tâ
 
 ## 3. Décision ouverte immédiate (à trancher par Mathis)
 
-**1.** **Lancer M1b (Chunking, embeddings, `recall@k`) ?** Le peaufinage PDF est terminé (ticket `M1a5`) : lignes par ligne d'écriture, 44 passages barrés marqués `~~`, 4 fins de phrase récupérées, 55 ancres sur 55 trouvées. Prochaine étape : écrire le ticket M1b. À décider avant : garder ou supprimer le code devenu inutilisé de `rag/corpus.py` (`split_overlapping_fonts`, `fusionner_puces`, etc.).
+**1.** **M1a est clos (commits `280939e` et `b7645c2`) ; M1b démarre dans une session fraîche.** Avant d'écrire le ticket M1b, trancher le traitement des 44 passages barrés `~~…~~` (anciennes formulations, p. 182–200) dans les chunks et les embeddings : les garder tels quels, retirer seulement les marques `~~`, ou retirer le texte barré du texte vectorisé. La comparaison des ancres (`chunk_hits_anchor`) doit de toute façon ignorer les marques `~~`.
 
 
 
