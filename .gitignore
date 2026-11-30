@@ -3,16 +3,22 @@
 .env
 .env.*
 
-# Local à la machine (Claude Code, headroom)
+# Local à la machine (Claude Code, headroom, notes privées)
 .claude/settings.local.json
 .claude/.headroom_*
 .claude/worktrees/
+.agent-work/
+Mathis.md
 
 # Python
 __pycache__/
 *.pyc
 .pytest_cache/
 .ruff_cache/
+
+# Données brutes (PDF source : jamais versionné)
+data/raw/*
+!data/raw/.gitkeep
 
 # Système
 .DS_Store

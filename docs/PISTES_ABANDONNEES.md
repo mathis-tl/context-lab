@@ -1,0 +1,15 @@
+# PISTES ABANDONNÉES (Pare-feu anti-boucle)
+
+Ce fichier liste en **1 ligne factuelle par piste** les choix testés puis écartés. L'IA doit le consulter avant toute proposition pour ne jamais boucler dessus.
+
+• **◾️ Groq comme fournisseur LLM gratuit :** écarté le 27/11 (API inaccessible lors des tests ; remplacé par Gemini 3.1 Flash Lite + Gemma 4 31B avec réserve xAI 5 $).
+
+• **◾️ PyTorch et modèles d'embeddings lourds en local sur Mac M2 :** écarté (contrainte disque/RAM ; `fastembed` tourne uniquement dans le groupe `embed` sur GitHub Actions, avec un `FakeEmbedder` déterministe en local).
+
+• **◾️ Utiliser la coordonnée `top` de `pdfplumber` pour détecter les barrés ou le bas de page :** écarté le 29/11 (l'écart entre `top` et la ligne d'écriture varie de `19,5 pt` entre Cambria et Cambria-Bold).
+
+• **◾️ Confier du code algorithmique/géométrique complexe à `Haiku` :** écarté le 30/11 (provoque des boucles de rattrapage `M1a` → `M1a4` ; utiliser `Sonnet` pour l'exécution).
+
+• **◾️ Coller les sorties complètes de tests et sondes dans les fichiers de spec :** écarté le 30/11 (faisait gonfler les `.md` jusqu'à 62 Ko et noyait l'Architecte ; remplacé par `.claude/check.sh` + `git diff` + retour de 15 lignes max dans `.agent-work/TICKET.md`).
+
+• **◾️ Maintenir un second `Etat.md` à la main dans Obsidian comme source d'entrée pour l'IA :** écarté le 30/11 (provoquait une dérive entre le dépôt et Obsidian ; le dépôt est l'unique source de vérité et `scripts/sync_obsidian.py` met à jour Obsidian automatiquement en sortie).

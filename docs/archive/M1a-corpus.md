@@ -96,45 +96,142 @@ Remplir le rapport. Ne pas commencer M1b.
 
 ## Critères d'acceptation
 
-- [ ] T1 à T5 : `.claude/check.sh` passe, sortie collée ; sorties rouges initiales collées pour T2, T3 et T5.
-- [ ] `data/corpus/pages.jsonl` : 68 pages, aucune manquante (ou liste justifiée), contrôles (a) à (e) dans le rapport.
-- [ ] Comparaison visuelle sur 3 pages au minimum, défauts notés.
-- [ ] `data/questions.json` : 40 questions, `check_questions` et `check_distribution` sans problème sur le vrai fichier.
-- [ ] Questions des pages 182 à 201 : vérification visuelle anti-texte-barré notée dans le rapport.
+- [x] T1 à T5 : `.claude/check.sh` passe, sortie collée ; sorties rouges initiales collées pour T2, T3 et T5.
+- [x] `data/corpus/pages.jsonl` : 68 pages, aucune manquante (ou liste justifiée), contrôles (a) à (e) dans le rapport.
+- [x] Comparaison visuelle sur 3 pages au minimum, défauts notés.
+- [x] `data/questions.json` : 40 questions, `check_questions` et `check_distribution` sans problème sur le vrai fichier.
+- [x] Questions des pages 182 à 201 : vérification visuelle anti-texte-barré notée dans le rapport.
 - [ ] Taille de `.venv` mesurée avant et après `pdfplumber`.
-- [ ] Le PDF et `data/raw/` ne sont pas dans le dépôt (`git status` ne les montre pas).
-- [ ] 0 appel API.
+- [x] Le PDF et `data/raw/` ne sont pas dans le dépôt (`git status` ne montre que `data/raw/.gitkeep`, prévu par T1).
+- [x] 0 appel API.
 
 ## Rapport (rempli par l'exécutant)
 
-**Résultat en une phrase :**
+**Résultat en une phrase :** T1, T2, T3, T5 et T6 sont faits et vérifiés (`.claude/check.sh` vert, 82 tests, dont les deux tests sur les vraies données) ; T4 est faite sauf la règle 4 de l'extraction des tableaux (case non cochée, décision attendue) ; 68 pages extraites, 40 questions valides, 0 appel API ; URL officielle à renseigner par Mathis.
 
 **Tâches :**
-- [ ] T1 (squelette, dépendance `pdfplumber`)
-- [ ] T2 (`rag/textnorm.py`, rouge puis vert)
-- [ ] T3 (`rag/corpus.py`, rouge puis vert)
-- [ ] T4 (sondes, extraction, contrôles (a) à (e), `SOURCE.md`)
-- [ ] T5 (`rag/questions.py`, `data/questions.json`, test sur données réelles)
-- [ ] T6 (ce rapport)
+- [x] T1 (squelette, dépendance `pdfplumber`)
+- [x] T2 (`rag/textnorm.py`, rouge puis vert)
+- [x] T3 (`rag/corpus.py`, rouge puis vert)
+- [ ] T4 (sondes, extraction, contrôles (a) à (e), `SOURCE.md`) : non cochée, la règle 4 n'est pas appliquée (voir Écarts)
+- [x] T5 (`rag/questions.py`, `data/questions.json`, test sur données réelles)
+- [x] T6 (ce rapport)
 
 **Fichiers créés ou modifiés :**
+- Créés : `rag/__init__.py`, `rag/textnorm.py`, `rag/corpus.py`, `rag/questions.py`, `rag/extract_pdf.py` ; `tests/test_textnorm.py`, `tests/test_corpus.py`, `tests/test_questions.py`, `tests/test_data_valides.py` ; `data/corpus/pages.jsonl`, `data/corpus/SOURCE.md`, `data/questions.json`, `data/raw/.gitkeep`.
+- Modifiés : `.gitignore` (ligne 18 `data/raw/*`, ligne 19 `!data/raw/.gitkeep`), `pyproject.toml` (groupe `extract`), `uv.lock`, `specs/M1a-corpus.md` (ce rapport et les cases), `data/corpus/SOURCE.md` (ligne « Part du document » : 273 lu, au lieu de 276 non lu).
+- Non touchés : `rules.md` (déjà modifié au début de la session, ni lu ni modifié ici), `Mathis.md` (non suivi, préexistant). Le PDF source n'est pas dans le dépôt. Rien n'est commité.
 
 **Commandes de test et sorties (rouge puis vert) :**
+Les sorties rouges de T2, T3 et T5 ne sont pas relancées (le code existe déjà) : elles sont copiées de la transcription de la session (lignes du fichier jsonl : 149, 188, 588 et 698). Le vert intermédiaire de T3 (`pytest tests/test_corpus.py`, « 26 passed in 0.02s », ligne 604) figure aussi dans la transcription. Le vert final a été relancé dans cette passe avec `.claude/check.sh`.
+
+```
+Rouge T2 (tests/test_textnorm.py, avant rag/textnorm.py ; transcription, ligne 149) :
+E   ModuleNotFoundError: No module named 'rag.textnorm'
+ERROR tests/test_textnorm.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.05s
+
+Rouge T3, premier passage (tests/test_corpus.py, avant rag/corpus.py ; ligne 188) :
+E   ModuleNotFoundError: No module named 'rag.corpus'
+ERROR tests/test_corpus.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.06s
+
+Rouge T3, second passage (rag/corpus.py présent, a_une_lettre absent ; ligne 588) :
+E   ImportError: cannot import name 'a_une_lettre' from 'rag.corpus' (/Users/mathistelle/context-projet/rag/corpus.py)
+
+Rouge T5 (tests/test_questions.py, avant rag/questions.py ; une seule exécution, ligne 698) :
+E   ModuleNotFoundError: No module named 'rag.questions'
+ERROR tests/test_questions.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.06s
+
+Vert final, relancé : .claude/check.sh
+All checks passed!
+........................................................................ [ 87%]
+..........                                                               [100%]
+82 passed in 0.08s
+exit=0
+```
 
 **Taille de `.venv` (avant, après) et paquets ajoutés :**
+- Après : `du -sh .venv` = 74M, mesuré dans cette passe.
+- Avant : 31 Mo, valeur de la spec (à M0), non remesurée ici : le critère « avant et après » reste non coché.
+- Écart non expliqué : 31 + 40,12 Mo = 71 Mo, contre 74 Mo mesurés. Hypothèse non vérifiée : `du` compte les blocs disque et les caches `__pycache__`.
+- Paquets ajoutés (8, diff de deux listes `pip`/`uv` avant et après) : cffi, charset-normalizer, cryptography, pdfminer.six, pdfplumber, pillow, pycparser, pypdfium2.
 
 **Résultats des sondes et contrôles de T4 :**
+- **Sonde 1 (mapping).** Sur PDF 4 (6 et 7), PDF 66 (130 et 131) et PDF 92 (182 et 183), la règle `2k-2` (gauche) et `2k-1` (droite) est confirmée. Confirmée aussi à l'image sur PDF 62 (123), PDF 63 (124 et 125), PDF 100 (198 et 199), PDF 101 (200) et PDF 137 (272 et 273). Lectures aberrantes de la sonde : PDF 59 gauche « 11 » (page 116, hors plage), PDF 62 gauche « 12 » (le grand « 12 » de la photo de titre de Loi 12, vu à l'image), PDF 63 droite « 12 » (page 125, probablement les chiffres des illustrations). La règle de parité reste la référence ; la lecture du coin n'est qu'un contrôle.
+- **Sonde 2 (polices).** Corps : Cambria 9,0 pt. Titres et libellés : Roag-Bold, Roag-ExtraBold, Roag-Black, à 8,5 / 9,0 / 9,5 / 10,0 / 14,5 pt. Titres de Loi : Roag-UltraLight 33,0 pt. Folio et pied : Roag-Regular 6,0 pt. Gras retenu : nom contenant « bold », « black » ou « heavy » (Semibold est couvert par « bold »).
+- **Extraction.** 68 pages, 1 509 lignes, `pages.jsonl` de 124,5 Ko (127 450 octets).
+- **(a) Pages.** 68 écrites, 68 distinctes, aucune manquante, aucune en trop (45 + 23 = 68).
+- **(b) Styles de titres** (taille arrondie, gras, niveau attribué, nombre de lignes) :
+
+| Taille | Gras | Niveau | Lignes |
+|---|---|---|---|
+| 45,0 pt | non | 1 | 6 |
+| 33,0 pt | non | 2 | 13 |
+| 14,5 pt | oui | 3 | 5 |
+| 9,5 pt | oui | 3 | 3 |
+| 9,0 pt | oui | 3 | 142 |
+| 8,5 pt | oui | 3 | 4 |
+
+Corps (niveau 0, total 1 336 lignes) : 9,0 pt non gras 1 273 ; 9,0 pt gras 55 ; 8,5 pt non gras 5 ; 10,0 pt gras 2 ; 5,0 pt non gras 1. Mesure relancée dans cette passe avec `extraire` sur le PDF : mêmes totaux que le tableau.
+
+Exemples (2 par niveau) : niveau 0, « Être en position de hors-jeu n’est pas une infraction. » (p117) et « Un joueur est en position de hors-jeu si : » (p117) ; niveau 1, « Loi » (p122) et « Loi » (p138) ; niveau 2, « Hors-jeu » (p117) et « Fautes » (p123) ; niveau 3, « 1. Position de hors-jeu » (p117) et « 2. Infraction de hors-jeu » (p117).
+
+- **(c) Comparaison visuelle.**
+  - p126 (Loi 12, PDF 64) : conforme à l'image.
+  - p144 (Loi 14, PDF 73) : texte correct ; le soulignement de la page 145 n'est pas extrait (visuel seulement).
+  - p182 (modifications, PDF 92) : le « six » barré est extrait comme texte normal (« six huit » côte à côte) ; en-têtes de tableau au niveau 3 ; ligne 4 illisible (« ainsLi éqgueen ld’éen oncé… ») ; cellules non remises en ordre (règle 4, voir Écarts).
+  - Pages photo vues à l'image, sans texte : p121 (PDF 61), p149 (PDF 75), p201 (PDF 101). p122 (PDF 62) : titre de Loi, une seule ligne.
+- **(d) Niveaux.** 0 : 1 336 ; 1 : 6 ; 2 : 13 ; 3 : 154 ; total 1 509.
+- **(e) Poids.** `pages.jsonl` : 124,5 Ko.
+- **Défauts relevés, non corrigés :**
+  1. Titres de Loi éclatés : « Loi » seul au niveau 1 (6 lignes), « Fautes » seul au niveau 2 ; le numéro et le titre complet ne sont pas dans le texte extrait.
+  2. Niveau 3 imprécis : 113 des 154 lignes n'ont pas de numéro ; ce sont des libellés de tableau (« Pas main », « Main ») et des intertitres en gras.
+  3. Cellules de tableau mélangées sur une ligne (p148, p182).
+  4. Texte barré lu comme texte normal (p182, « six huit ») ; texte souligné invisible (p145).
+  5. Lignes illisibles : 15 repérées, non exhaustif (p124 i9, p127 i8, p128 i20, p129 i19, p130 i15, p131 i14, p131 i25, p134 i4, p136 i5, p139 i4, p139 i11, p144 i18, p146 i10, p200 i0, p200 i1), plus p182 i4. Aucune ancre n'est sur les 15 lignes listées (vérifié).
+  6. Chiffres décoratifs lus comme texte : p125 « 11 » (i2) et « 1111 » (i6), numéros sur les shorts des figures.
+  7. Pages à 0 ou 1 ligne : 121, 149, 201 vues à l'image (photos) ; 122 titre de Loi ; 138, 142, 150, 153, 154, 157, 158, 161 non vérifiées à l'image.
 
 **Questions des pages 182 à 201 : vérification visuelle :**
+- Les ancres des pages 179 à 201 sont toutes sur les pages 198, 199 et 200. Aucune ancre sur 179 à 197 ni sur 201 (photo sans texte).
+- 8 questions ont une ancre dans 179 à 201 (seuil de 8, atteint exactement) : q23, q24, q25, q30, q31, q32, q33, q38. Il y a 10 ancres au total : p198 (q30, q32, q38), p199 (q33), p200 (q23, q24, q25, q31, q32, q33).
+- Vérification : PDF 100 (pages 198 et 199) et PDF 101 (pages 200 et 201) ouvertes avec `Read`. Les 10 ancres sont dans des blocs « Explication » en texte normal : ni barrées, ni soulignées.
+- Non vérifié : le texte des questions au-delà de leurs ancres. Les pages 184 à 197 n'ont pas été ouvertes, car elles ne portent aucune ancre.
 
 **Chiffres mesurés / estimations :**
+- Mesurés : 68 pages (45 + 23), 1 509 lignes, 124,5 Ko (127 450 octets) ; 139 pages PDF ; 40 questions (25 `single`, 15 `multi`), 55 ancres dont 38 distinctes ; 8 questions dans 179 à 201 ; `.venv` 74 Mo ; 8 paquets ajoutés, 40,12 Mo ; `check.sh` : 82 tests.
+- Dernier folio lu : 273 (PDF 137, à droite). Les pages PDF 138 (photo pleine page) et 139 (couverture arrière) n'ont pas de folio.
+- Part du document : 68 / 273 = 24,9 % (calcul). Si la photo PDF 138 porte deux pages non numérotées (274 et 275), 68 / 275 = 24,7 % : non établi.
+- Estimation non mesurée : `.venv` avant (31 Mo, valeur de la spec).
+- Corrigé : le « 276 » de SOURCE.md n'avait pas été lu ; il est remplacé par 273.
+- Ancres : 16 ancres servent à 2 ou 3 questions (33 occurrences), donc 38 passages distincts pour 40 questions (mesuré).
 
 **Dépendances ajoutées (nom, version, poids) :**
+- `pdfplumber` 0.11.11, groupe `extract` seulement (lecture du PDF, prévue par la spec, licence MIT) : 192 Ko.
+- Tirées par pdfplumber (poids mesuré : somme des fichiers installés) : `pdfminer.six` 20260107, 8 352 Ko ; `pypdfium2` 5.15.2, 8 036 Ko ; `pillow` 13.0.0, 11 687 Ko ; `cryptography` 50.0.2, 10 753 Ko ; `cffi` 2.1.1, 602 Ko ; `charset-normalizer` 3.5.3, 1 209 Ko ; `pycparser` 3.12, 256 Ko.
+- Total des 8 paquets : 41 087 Ko (40,12 Mo). Rien n'est ajouté aux `dependencies` d'exécution.
 
-**Appels API consommés :**
+**Appels API consommés :** 0. Aucun appel réseau ni LLM : extraction locale, tests locaux.
 
 **Écarts avec la spec et raisons :**
+1. **T4, étape 4 (colonnes et tableaux) non appliquée.** Les tableaux (p148, p182) sont lus ligne par ligne, sans séparation à l'abscisse du milieu. Raison : la spec ne dit pas comment détecter qu'une moitié de page a deux colonnes (seuil, marge) ; je n'ai pas tranché à la place de l'architecte. Conséquence : T4 n'est pas cochée.
+2. **`data/corpus/SOURCE.md`, part du document.** La passe précédente avait écrit « 276 » sans le lire (estimation). Corrigé : 273, dernier folio lu (PDF 137). Les pages PDF 138 et 139 n'ont pas de folio.
+3. **Critère « `.venv` avant et après ».** Le « avant » n'est pas remesuré (valeur de la spec) ; critère non coché.
 
 **Bloqué :**
+Aucune tâche bloquée. Action en attente de Mathis : renseigner l'URL officielle dans `data/corpus/SOURCE.md` (ligne « À RENSEIGNER PAR MATHIS »). Décision attendue, pas un blocage : règle 4 de T4 (voir Écarts).
 
 **Ce qui pourrait casser ensuite :**
+- M1b, découpage par structure : les titres de Loi sont éclatés (« Loi » seul, niveau 1). Un découpage sur les titres séparera les Lois de leur numéro.
+- Questions : 38 passages distincts pour 40 questions (16 ancres partagées). Le recall@k portera sur 38 passages, et les questions ne sont pas indépendantes. À relire avant M3.
+- Répartition : le seuil de 8 questions dans 179 à 201 est atteint exactement ; retirer une question casse la règle.
+- Modifications : aucune ancre sur 182 à 197. Le barré est lu comme texte normal (p182, « six huit ») ; toute question future sur ces pages doit passer par une vérification visuelle.
+- Tableaux mélangés (p148, p182) : une ancre future sur ces pages peut être coupée ou brouillée.
+- Lignes illisibles (15 listées, plus p182 i4, non exhaustif) : aucune ancre n'y est, mais M1b découpera le texte brut.
+- Folios : la parité est vérifiée à l'image sur PDF 62, 63, 100, 101 et 137, et par lecture du coin sur PDF 4, 59, 66 et 92 ; la lecture du coin peut donner de faux numéros (voir sonde 1).
+- `pages.jsonl` contient des chiffres décoratifs (p125 « 11 », « 1111 ») : bruit sans effet sur les ancres.

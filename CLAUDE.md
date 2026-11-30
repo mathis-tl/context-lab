@@ -2,92 +2,111 @@
 
 Un agent RAG construit avec LangGraph, et un banc d'essai qui mesure quelles parties du contexte de l'agent servent vraiment à chaque étape. Le banc d'essai en déduit ensuite une politique de contexte qui garde la qualité des réponses avec moins de tokens.
 
-Lis `projet.md` (à la racine) pour la présentation complète du projet. Ce fichier-ci contient les règles.
+Lis `projet.md` (à la racine) pour la présentation complète du projet. `Mathis.md` contient les notes privées de Mathis : **interdiction formelle de le lire ou de le modifier**.
 
 Résultat visé : « À qualité égale, l'agent utilise X % de tokens en moins », prouvé par des évals avec un juge LLM calibré.
 
+
+
 ## Contraintes impératives
 
-- **Coût zéro.** Uniquement des offres gratuites d'API. Aucune API payante, aucun serveur loué. (on outre passe pour grok mathis à 5$ déjà dessus donc on peut y aller avec).
-- **Pas de LLM local, pas de PyTorch.** La machine de l'auteur est un MacBook Air M2 avec peu d'espace disque. L'environnement local doit rester léger : indique la taille de `.venv` après chaque changement de dépendances.
-- **Tous les appels LLM et embeddings tournent dans GitHub Actions** (dépôt public, runners standard). En local, seulement du développement et de petits tests.
-- **Pas de runs longs.** Chaque lancement s'arrête après environ 15 minutes ou au plafond `--max-calls`, selon ce qui arrive en premier. Les lancements reprennent là où ils s'étaient arrêtés grâce à un cache indexé par l'empreinte (hash) de (fournisseur, modèle, paramètres, prompt complet). Une relance sans changement fait zéro appel.
-- **Budget.** Avant chaque lancement, affiche les `calls` et `estimated_tokens` prévus par fournisseur ; refuse au-delà du plafond.
-- **Quotas.** Respecte les limites par minute et par jour. En cas d'erreur 429, attends puis réessaie un nombre limité de fois. Changer de fournisseur doit se faire en une ligne de configuration.
-- **Secrets** uniquement dans les secrets GitHub Actions. Jamais committés, jamais affichés.
-- **Frontend :** site statique sur Vercel (offre Hobby), qui lit `results.json`, sans aucun appel API à l'exécution.
+**1.** **Coût zéro.** Uniquement des offres gratuites d'API (exception : 5 $ de crédit xAI déjà chargés en réserve). Aucun serveur loué.
 
-## Stack
+**2.** **Pas de LLM local, pas de PyTorch.** Machine de Mathis : MacBook Air M2 avec peu d'espace disque. L'environnement local doit rester léger : indiquer la taille de `.venv` après chaque changement de dépendances.
 
-Pas encore fixée : le jalon M0 la décide à partir de sources à jour. Candidats de départ :
-- Agent : LangGraph (imposé).
-- LLM de l'agent : offre gratuite de Groq ou Gemini. Juge : un modèle différent de celui de l'agent.
-- Embeddings : API Gemini Embedding ou `fastembed` (ONNX, sans PyTorch).
-- Base vectorielle : LanceDB ou sqlite-vec (un seul fichier, aucun serveur).
-- Python 3.12, `uv`, `pytest`, `ruff`. Site : Astro.
+**3.** **Appels LLM et embeddings dans GitHub Actions** (dépôt public, runners standard). En local : uniquement développement, extraction/sondes et petits tests.
 
-## Concepts clés
+**4.** **Pas de runs longs.** Chaque lancement s'arrête après environ 15 minutes ou au plafond `--max-calls`, selon ce qui arrive en premier. Reprise grâce au cache indexé par l'empreinte (hash) de `(fournisseur, modèle, paramètres, prompt complet)`. Une relance sans changement fait 0 appel.
 
-- **Trace :** à chaque appel LLM, l'agent enregistre le contexte exact envoyé, découpé en segments typés (`system`, `chunk`, `tool_output`, `memory`, `history`). Chaque segment a un `id`, une `source`, un nombre de `tokens` et, en option, un `role` de vérité terrain (`needed` / `distractor` / `unknown`) qui sert uniquement à la validation.
-- **Ablation hiérarchique :** retirer d'abord des groupes entiers (tous les chunks, toute la mémoire, tout l'historique), puis descendre au segment individuel seulement dans les groupes dont le retrait change la réponse.
-- **Bruit :** rejouer le contexte complet R fois ; ne signaler un effet que s'il dépasse la variance de référence, sinon le marquer « dans le bruit ».
-- **Notation :** exact match quand la réponse est un fait précis ; juge LLM sinon. Le juge est calibré sur environ 50 notes humaines de l'auteur ; le taux d'accord est publié.
-- **Politique de contexte :** règle qui décide ce qui entre dans le contexte, dans quel ordre et sous quelle forme (top-k réduit, élagage par pertinence, réordonnancement, compression, mémoire glissante). Les politiques sont comparées sur une courbe qualité / tokens.
+**5.** **Budget & Quotas.** Avant chaque lancement, afficher `calls` et `estimated_tokens` prévus par fournisseur ; refuser au-delà du plafond. Respecter les limites par minute/jour (backoff sur erreur 429). Changer de fournisseur = 1 ligne de configuration.
 
-## Organisation du dépôt
+**6.** **Secrets** uniquement dans les secrets GitHub Actions. Jamais committés, jamais affichés.
 
-```
-agent/             agent LangGraph, outils, écriture des traces
-rag/               chunking, embeddings, base vectorielle, éval du retrieval
-lab/               moteur d'ablation, cache, budget, notation, juge, politiques
-data/              corpus, questions.json, notes humaines
-results/           results.json, cache
-site/              site statique Astro
-.github/workflows/ quota-probe.yml, index.yml, run-agent.yml, run-lab.yml
-docs/              projet.md, stack.md, method.md, limitations.md
-```
+**7.** **Frontend :** site statique Astro sur Vercel (offre Hobby), qui lit `results.json`, sans aucun appel API à l'exécution.
 
-## Jalons (dans l'ordre, une PR chacun, arrêt et compte rendu après chacun)
 
-**M0 — Stack et quotas.** Rechercher chaque brique dans des sources officielles à jour et écrire `docs/stack.md` : une ligne par brique avec le choix, la raison, les limites gratuites relevées, l'URL de la source et la date de lecture. Puis `quota-probe.yml` (`workflow_dispatch`) : environ 20 appels par fournisseur retenu, avec les en-têtes de quota, les erreurs 429 et la latence dans le résumé du job. Critère : chaque choix est sourcé et daté ; les chiffres du test viennent d'un vrai run.
 
-**M1 — Pipeline RAG.** Corpus, deux stratégies de chunking (taille fixe avec chevauchement ; découpage par structure), embeddings, base vectorielle, éval du retrieval (recall@k) comparant les deux stratégies. Critère : index construit pour les deux ; tableau comparatif.
+## Rôles & Workflow RPI (Research → Plan → Implement)
 
-**M2 — Agent LangGraph.** Planifier → récupérer → (outil si besoin, en boucle) → répondre avec sources. Écrit une trace complète pour chaque appel LLM. Tourne sur le jeu de questions dans Actions. Critère : chaque réponse a sa trace complète.
+**1.** **Mathis est l'unique Architecte.** Il est en montée en compétence et doit comprendre chaque mécanisme avant toute décision. Zéro code, zéro ticket d'exécution, zéro appel API, zéro commit sans son accord explicite.
 
-**M3 — Évals et juge calibré.** Environ 30 questions multi-étapes avec réponses attendues et passages nécessaires, certains contextes contenant des distracteurs plausibles plantés. Exact match + juge LLM. Calibration sur les ~50 notes de l'auteur ; publier le taux d'accord. Critère : jeu d'éval versionné ; taux d'accord dans le README. S'arrêter pour que l'auteur décide si le juge est assez fiable.
+**2.** **Session Architecture (Opus + Plan Mode natif `Shift+Tab` x2) :**
 
-**M4 — Ablations de Context Lab.** Ablation hiérarchique, estimation du bruit, vérification du budget, lancements courts et reprenables dans Actions. Validation : taux auquel les distracteurs plantés sont classés sous les segments nécessaires. Critère : ablations faites sur tout le jeu ; taux de validation calculé.
+• Ne code jamais les fonctionnalités du projet (le Plan Mode natif bloque les modifications).
 
-**M5 — Optimisation du contexte.** Implémenter et comparer les politiques de contexte sur une courbe qualité / tokens ; appliquer la meilleure à l'agent. Critère : graphique et gain chiffré qui tient à la relance.
+• Sépare strictement **Sonde (Research)** et **Implémentation (Plan)** : si une hypothèse sur les données, le PDF ou une API n'est pas prouvée, ne jamais rédiger une spec multi-tâches d'avance. Faire d'abord tourner une sonde Python courte en lecture seule (`$CLAUDE_JOB_DIR/tmp/` ou `/tmp`, 20 lignes de sortie max), présenter les résultats avec les 4 blocs Parnas, attendre la décision de Mathis, puis écrire `.agent-work/TICKET.md`.
 
-**M6 — Site.** « Débogueur de contexte » statique : gain principal, taux de validation, accord du juge ; une trace d'agent rejouée étape par étape avec le contexte coloré selon son utilité ; graphique des politiques ; méthode et limites en quelques lignes. Critère : fonctionne avec `results.json` seul.
+• Gère les revues (`git diff --stat` et `git diff`) et les commits atomiques (messages conventionnels, jamais de secret ni de `*.local.*`, jamais de push sur `main` ni de merge sans demande explicite).
 
-**Options :** comparaison avec CrewAI sur la même tâche ; réplication sur un autre modèle.
+**3.** **Session Exécution (Sonnet — jamais Haiku sur de la logique non triviale) :**
 
-## Règles de travail
+• Exécute uniquement `.agent-work/TICKET.md` (un ticket par session, `/clear` entre deux tickets).
 
-- Un seul jalon à la fois. À la fin, rendre compte : ce qui a changé, ce qui a été mesuré ou estimé, les dépendances ajoutées (pourquoi, et leur poids sur le disque), les appels API consommés, ce qui pourrait casser ensuite.
-- Ne jamais avancer un chiffre (quota, vitesse, coût, taille) qui n'a pas été mesuré ou lu dans une source officielle datée. Marquer les estimations comme telles.
-- Petits commits, messages conventionnels, tests pour `rag/` et `lab/`.
-- Ne pas ajouter de dépendance sans dire pourquoi et combien elle pèse.
-- Le README s'adresse à un recruteur qui le lit en 2 minutes : gain principal et un graphique d'abord, puis la méthode, puis les limites, puis comment reproduire.
+• Applique TDD (tests d'abord), rédige les docstrings françaises dans le même geste, vérifie `.claude/check.sh` vert, ne colle **aucun log brut** dans `docs/`, met à jour sur place `docs/specs/`, `docs/HANDOFF_TRANSITION.md` et `docs/STATE.md`, et écrit un compte-rendu bilingue de **15 lignes max** dans `.agent-work/TICKET.md`. Ne commite jamais sauf ordre explicite du ticket.
 
-## Lecture des données
 
-Règle propre à ce projet (pas globale).
 
-1. Ne jamais lire en entier (`Read` ou `cat`) un fichier de données (`.json .jsonl .csv .rss .gpkg .sqlite .log .html`) ni un fichier de plus de 250 lignes pour chercher une mesure ou un filtre. Le hook `.claude/hooks/guard-minion-archive.sh` bloque les cas courants.
-2. Structure inconnue : une sonde Python d'une ligne, 5 lignes de sortie au plus (type, clés ou colonnes, nombre d'enregistrements si peu coûteux, 1 enregistrement tronqué à 200 caractères).
-3. Mesure : script Python qui lit le fichier ligne par ligne, applique le filtre, accumule un compteur ou une somme, et n'imprime que 20 lignes au plus. `python3 -I` pour les données externes. Lignes mal formées : comptées et ignorées, jamais d'arrêt.
-4. Rangement : script jetable dans `$CLAUDE_JOB_DIR/tmp/` (ou `/tmp`), jamais dans le dépôt ; outil réutilisable dans `scripts/exploration/`.
-5. Limite : ne couvre pas `.gpkg` et `.sqlite` (binaires ; module `sqlite3` de la bibliothèque standard à prévoir séparément).
+## Style & Protocole Boîte Noire (Parnas)
 
-## Convention de docstring
+**1.** Réponse immédiate et zéro cérémonial : supprimer salutations, excuses, transitions et conclusions bavardes. Zéro smiley / emoji (utiliser uniquement `◾️` en tête de bloc).
+
+**2.** Compression syntaxique OUI, compression sémantique NON : ne jamais supprimer le contexte métier d'un chiffre ni les limites d'une proposition.
+
+**3.** Interdiction des chiffres orphelins et du jargon interne : ne jamais citer un chiffre (`40 %`, `19,5 pt`) ou une étiquette interne (`Cause B`, `M1a2`) sans préciser immédiatement ce qu'il mesure dans ce projet (pages PDF, lignes extraites, questions, chunks, tokens, `recall@k`). Définir chaque terme technique en mots simples.
+
+**4.** Formatage terminal : jamais de listes Markdown (`- `, `* `, `1. `). Utiliser `**1.**`, `**2.**` ou `•` avec une ligne vide entre éléments. Pour les titres de blocs `◾️ **Titre**`, ne mettre **aucun saut de ligne** entre `◾️ **Titre**` et le `**1.**` qui suit, et garder une ligne vide entre `**1.**` et `**2.**`.
+
+**5.** **Les 4 blocs obligatoires** sur tout sujet mathématique, géométrique, statistique, algorithmique ou choix d'architecture (dans cet ordre exact) :
+
+◾️ **Problème dans le monde réel (1 phrase, zéro code)**
+**1.** Phénomène concret observé sur le PDF, les questions, l'index RAG ou l'agent, sans nom de variable.
+
+◾️ **La Boîte Noire (Parnas) : <nom du mécanisme>**
+**1.** Ce qui rentre : données d'entrée et pièges éventuels.
+
+**2.** Comment elle agit : intuition du mécanisme + 1 exemple chiffré concret sur 1 cas réel du corpus/projet.
+
+**3.** Ce qui sort : résultat produit.
+
+◾️ **Mes propositions et leurs limites**
+**1.** Option A : avantage et limite honnête (s'il n'y a aucune vraie limite, le dire simplement sans en inventer).
+
+**2.** Option B : avantage et limite honnête.
+
+◾️ **Ce que ça implique pour ton architecture**
+**1.** Une seule question claire pour trancher — **STOP : attendre la réponse de Mathis avant d'écrire `.agent-work/TICKET.md` ou de modifier un fichier.**
+
+
+
+## Architecture Mémoire (`docs/` — 5 zones)
+
+**1.** **`docs/STATE.md`** (~80 lignes max) : routeur écrasé sur place à chaque fin de tâche (jalon courant, prochaine décision, liste des specs). Lu au début de chaque session.
+
+**2.** **`docs/HANDOFF_TRANSITION.md`** (< 45 lignes) : bilan frais $N-1 \rightarrow N$ (fichiers touchés, découvertes, points en suspens, sans logs bruts). Lu au démarrage.
+
+**3.** **`docs/PISTES_ABANDONNEES.md`** : 1 ligne par piste écartée avec sa raison chiffrée. Lu au démarrage et avant toute proposition de plan.
+
+**4.** **`docs/specs/`** : spécifications vivantes par brique fonctionnelle (100 % des détails à jour, remplacées sur place comme du code, jamais empilées par chronologie). Lues à la demande uniquement pour la brique touchée.
+
+**5.** **`docs/archive/`** : anciennes specs closes — lecture bloquée par `.claude/hooks/guard-minion-archive.sh`.
+
+• **Canal inter-modèles :** `.agent-work/TICKET.md` (non versionné) porte l'ordre d'Opus et le retour court de Sonnet.
+
+
+
+## Lecture des données (Minion Déterministe Python)
+
+**1.** Ne jamais lire en entier (`Read` ou `cat`) un fichier de données (`.json`, `.jsonl`, `.csv`, `.log`, `.html`) de plus de 15 Ko, ni `docs/archive/`, ni `Mathis.md` (bloqués par `.claude/hooks/guard-minion-archive.sh`).
+
+**2.** Structure inconnue : sonde Python d'une ligne (5 lignes de sortie max). Mesure : script Python jetable dans `$CLAUDE_JOB_DIR/tmp/` (ou `/tmp`) imprimant 20 lignes max (`python3 -I` pour les données externes).
+
+
+
+## Convention de docstring & Vérification (`.claude/check.sh`)
 
 Toute fonction non triviale reçoit une docstring en français avec ces champs, dans cet ordre :
 
-```
+```python
 """Rôle en une phrase (ce que la fonction fait dans le monde réel).
 
 Entrée : chaque paramètre, son type, son unité, ses valeurs interdites.
@@ -97,4 +116,24 @@ Piège : ce qui peut mal tourner (cas limite, hypothèse cachée). Omettre si au
 """
 ```
 
-Le code et sa docstring sont rédigés dans le même geste, jalon par jalon ; l'utilisateur relit les docstrings. La docstring est l'unique source : les notes générées par `scripts/exploration/code_map.py` ne se corrigent pas à la main.
+Le code et sa docstring sont rédigés dans le même geste. `.claude/check.sh` vérifie `ruff`, `pytest`, `code_map.py --check`, puis synchronise automatiquement le vault Obsidian (`scripts/sync_obsidian.py`).
+
+
+
+## Stack & Jalons (dans l'ordre)
+
+**1.** **Stack validée (M0, voir `docs/stack.md`) :** Agent Gemini 3.1 Flash Lite, Juge Gemma 4 31B, réserve xAI 5 $, embeddings `fastembed` (`paraphrase-multilingual-MiniLM-L12-v2`, dans Actions uniquement), base `sqlite-vec`, Python 3.12, `uv`, `pytest`, `ruff`, site Astro sur Vercel Hobby.
+
+**2.** **M0 — Stack et quotas :** terminé et fusionné (`b7eb3f4`).
+
+**3.** **M1 — Pipeline RAG :** corpus, extraction, questions avec ancres, 4 variantes de chunking (`fixed-400`, `fixed-800`, `fixed-1600`, `structure`), embeddings, base vectorielle, `recall@k` comparatif.
+
+**4.** **M2 — Agent LangGraph :** planifier → récupérer → outil → répondre avec sources + trace complète par appel.
+
+**5.** **M3 — Évals et juge calibré :** ~30 questions multi-étapes + distracteurs plantés, calibration sur ~50 notes humaines.
+
+**6.** **M4 — Ablations :** ablation hiérarchique, estimation du bruit, vérification du budget dans Actions.
+
+**7.** **M5 — Optimisation du contexte :** politiques de contexte comparées sur la courbe qualité / tokens.
+
+**8.** **M6 — Site :** débogueur de contexte statique Astro sur Vercel (`results.json` seul).
