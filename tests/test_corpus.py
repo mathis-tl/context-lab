@@ -5,10 +5,6 @@ from rag.corpus import (
     a_une_lettre,
     audit_corpus_markdown,
     body_font_size,
-    chars_to_text,
-    cluster_lines,
-    espaces_de_ligne,
-    fusionner_puces,
     indices_barres,
     is_decor_digits,
     is_heading,
@@ -17,13 +13,11 @@ from rag.corpus import (
     ligne_dans_zone,
     ligne_gardee,
     load_pages,
-    overlapping_font_pairs,
     parse_folio,
     rank_heading_styles,
     regrouper_filets,
     regrouper_par_base,
     select_pages,
-    split_overlapping_fonts,
     table_to_lines,
     texte_avec_barres,
     write_pages_jsonl,
@@ -200,147 +194,6 @@ def test_ligne_vide_ignoree_a_la_lecture(tmp_path):
     assert [p["page"] for p in load_pages(chemin)] == [117, 118]
 
 
-# Caractères de test : boîte de 4 pt de large, police Cambria 9 pt par défaut.
-
-
-def _car(texte, x0, top, size=9.0, police="Cambria"):
-    return {
-        "text": texte,
-        "x0": x0,
-        "x1": x0 + 4.0,
-        "top": top,
-        "size": size,
-        "fontname": police,
-    }
-
-
-# cluster_lines (T5)
-
-
-def test_cluster_lines_entree_vide():
-    assert cluster_lines([], 3) == []
-
-
-def test_cluster_lines_rangees_a_12_points_donnent_deux_lignes():
-    assert len(cluster_lines([_car("a", 0, 0), _car("b", 0, 12)], 3)) == 2
-
-
-def test_cluster_lines_rangees_a_4_points_avec_y_gap_3_donnent_deux_lignes():
-    assert len(cluster_lines([_car("a", 0, 0), _car("b", 0, 4)], 3)) == 2
-
-
-def test_cluster_lines_memes_rangees_avec_y_gap_5_donnent_une_ligne():
-    assert len(cluster_lines([_car("a", 0, 0), _car("b", 0, 4)], 5)) == 1
-
-
-def test_cluster_lines_exposant_fusionne_dans_la_ligne():
-    lignes = cluster_lines([_car("a", 0, 0), _car("2", 10, 2, size=6.0)], 3)
-    assert len(lignes) == 1
-    assert [c["text"] for c in lignes[0]] == ["a", "2"]
-
-
-def test_cluster_lines_caracteres_dans_le_desordre_tries_par_x0():
-    lignes = cluster_lines([_car("c", 20, 0), _car("a", 0, 0), _car("b", 10, 0)], 3)
-    assert [c["text"] for c in lignes[0]] == ["a", "b", "c"]
-
-
-def test_cluster_lines_y_gap_nul_ou_negatif_leve_value_error():
-    with pytest.raises(ValueError):
-        cluster_lines([_car("a", 0, 0)], 0)
-    with pytest.raises(ValueError):
-        cluster_lines([_car("a", 0, 0)], -1)
-
-
-# overlapping_font_pairs et split_overlapping_fonts (T5, branche B)
-
-
-def test_chevauchement_deux_polices_superposees_comptent():
-    chars = [_car("V", 54, 0.0), _car("M", 54, 0.9, police="Roag-Bold")]
-    assert overlapping_font_pairs(chars) >= 1
-
-
-def test_chevauchement_une_seule_police_donne_zero():
-    assert overlapping_font_pairs([_car("a", 0, 0), _car("b", 4, 0)]) == 0
-
-
-def test_chevauchement_mot_gras_suivi_sans_recouvrement_donne_zero():
-    chars = [_car("a", 0, 0), _car("B", 4, 0, police="Roag-Bold"), _car("c", 8, 0)]
-    assert overlapping_font_pairs(chars) == 0
-
-
-def test_split_sans_chevauchement_renvoie_la_ligne_intacte():
-    chars = [_car("a", 0, 0), _car("B", 4, 0, police="Roag-Bold"), _car("c", 8, 0)]
-    assert split_overlapping_fonts(chars, ("Cambria", 9.0)) == [chars]
-
-
-def test_split_chevauchement_corps_d_abord_puis_l_autre_police():
-    chars = [
-        _car("V", 54, 0.0),
-        _car("M", 54, 0.9, size=8.6, police="Roag-Bold"),
-        _car("o", 58, 0.0),
-    ]
-    groupes = split_overlapping_fonts(chars, ("Cambria", 9.0))
-    assert [[c["text"] for c in g] for g in groupes] == [["V", "o"], ["M"]]
-
-
-def test_split_entree_vide_donne_liste_vide():
-    assert split_overlapping_fonts([], ("Cambria", 9.0)) == []
-
-
-def test_split_espace_reste_dans_le_groupe_de_sa_police():
-    chars = [
-        _car("V", 54, 0.0),
-        _car("M", 54, 0.9, police="Roag-Bold"),
-        _car("o", 58, 0.0),
-        _car(" ", 62, 0.0),
-        _car("x", 66, 0.0),
-    ]
-    groupes = split_overlapping_fonts(chars, ("Cambria", 9.0))
-    assert [chars_to_text(g) for g in groupes] == ["Vo x", "M"]
-
-
-# chars_to_text (T5, branche B)
-
-
-def test_chars_to_text_espace_au_dela_de_x_tolerance():
-    chars = [_car("A", 0, 0), _car("B", 4, 0), _car("C", 12, 0)]
-    assert chars_to_text(chars) == "AB C"
-
-
-def test_chars_to_text_trie_par_x0_et_entree_vide():
-    assert chars_to_text([]) == ""
-    assert chars_to_text([_car("b", 4, 0), _car("a", 0, 0)]) == "ab"
-
-
-def test_chars_to_text_deux_mots_a_2_33_pt_d_ecart_sont_separes():
-    # Mots collés en p200 i0 : un blanc de 2,33 pt sépare deux mots (T4, x_tolerance 2,2).
-    chars = [_car("a", 0, 0), _car("b", 4, 0), _car("c", 10.33, 0)]
-    assert chars_to_text(chars) == "ab c"
-
-
-# espaces_de_ligne (T5, branche B)
-
-
-def test_espaces_de_ligne_garde_le_blanc_au_centre_de_la_bande():
-    ligne = {"top": 10.0, "bottom": 20.0, "x0": 0.0, "x1": 50.0}
-    blancs = [
-        {"text": " ", "top": 11.0, "bottom": 19.0, "x0": 20.0, "x1": 22.0},
-        {"text": " ", "top": 25.0, "bottom": 33.0, "x0": 20.0, "x1": 22.0},
-    ]
-    assert espaces_de_ligne(ligne, blancs) == [blancs[0]]
-
-
-def test_espaces_de_ligne_ecarte_le_blanc_hors_de_la_largeur():
-    ligne = {"top": 10.0, "bottom": 20.0, "x0": 0.0, "x1": 50.0}
-    blancs = [{"text": " ", "top": 11.0, "bottom": 19.0, "x0": 60.0, "x1": 62.0}]
-    assert espaces_de_ligne(ligne, blancs) == []
-
-
-def test_chars_to_text_pas_d_espace_double_avec_un_blanc_present():
-    chars = [_car("A", 0, 0), _car(" ", 10, 0), _car("B", 12, 0)]
-    assert chars_to_text(chars) == "A B"
-
-
 # law_title, TITRES_LOIS (T7)
 
 
@@ -439,47 +292,6 @@ def test_ligne_dans_zone_corps_a_555_pt_sur_page_de_595_pt_est_gardee():
 
 def test_ligne_dans_zone_pied_de_page_a_566_pt_sur_page_de_595_pt_est_exclu():
     assert not ligne_dans_zone(556.0, 566.0, 595.3, 0.08, 0.05)
-
-
-# fusionner_puces (T5) : une puce seule est collée à la ligne suivante.
-
-
-def _l(texte, niveau=0):
-    return {"text": texte, "level": niveau}
-
-
-def test_puce_seule_suivie_de_texte_est_fusionnee():
-    assert fusionner_puces([_l("•"), _l("texte")]) == [_l("• texte")]
-
-
-def test_puce_au_milieu_est_fusionnee_avec_la_suivante():
-    assert fusionner_puces([_l("a"), _l("•"), _l("b"), _l("c")]) == [_l("a"), _l("• b"), _l("c")]
-
-
-def test_puce_en_derniere_position_est_conservee():
-    assert fusionner_puces([_l("a"), _l("•")]) == [_l("a"), _l("•")]
-
-
-def test_deux_puces_de_suite_la_premiere_reste_seule():
-    # La première puce n'a pas de texte à porter : elle reste seule, la seconde porte le texte suivant.
-    assert fusionner_puces([_l("•"), _l("•"), _l("b")]) == [_l("•"), _l("• b")]
-
-
-def test_aucune_puce_liste_identique():
-    lignes = [_l("a", 1), _l("b", 2)]
-    assert fusionner_puces(lignes) == lignes
-
-
-def test_liste_vide_donne_liste_vide():
-    assert fusionner_puces([]) == []
-
-
-def test_puce_deja_complete_est_inchangee():
-    assert fusionner_puces([_l("• texte")]) == [_l("• texte")]
-
-
-def test_la_ligne_fusionnee_prend_le_niveau_de_la_suivante():
-    assert fusionner_puces([_l("•", 0), _l("texte", 3)]) == [_l("• texte", 3)]
 
 
 # regrouper_filets (T6) : un tableau = au moins 2 positions verticales portant chacune 2 segments fins et longs.

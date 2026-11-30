@@ -3,7 +3,6 @@ import itertools
 import json
 import math
 import re
-from collections import Counter
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -30,9 +29,6 @@ _NIVEAU_MAX = 3
 # 2,2 pt (M1a3 T4) : valeur de la sonde X, la plus haute qui corrige « rouge direct » (p200 i0) ;
 # la valeur par défaut de pdfplumber (3,0) la laisse collée. Sert aussi à extract_text_lines.
 TOLERANCE_X = 2.2
-# Recouvrement horizontal, en part de la largeur du plus étroit des deux caractères, au-delà duquel
-# deux caractères de polices différentes sont considérés comme mélangés.
-PART_CHEVAUCHEMENT = 0.30
 # Écart maximal de ligne d'écriture (pt) entre deux caractères d'une même ligne (M1a5).
 TOLERANCE_BASE = 1.0
 # Les traits de barré sont les seuls de 1,0 pt de large et de couleur rouge sombre (M1a5, sonde d'Opus).
@@ -177,33 +173,6 @@ def ligne_dans_zone(
     return top >= marge_haut * hauteur and bottom <= (1 - marge_bas) * hauteur
 
 
-def fusionner_puces(lignes: list[dict]) -> list[dict]:
-    """Colle une puce « • » seule à la ligne de texte qui la suit.
-
-    Entrée : lignes (list[dict]) de {"text", "level"}, dans l'ordre de lecture ; peut être vide.
-    Comment : dans le PDF, la puce est parfois une ligne à part, séparée de son texte. Pour chaque
-    ligne dont le texte vaut exactement « • », on la retire et on préfixe « • » au texte de la ligne
-    suivante, qui garde son niveau. Deux puces de suite : la première n'a pas de texte à porter, elle
-    reste seule ; seule la seconde est fusionnée avec la ligne qui suit. Exemple : [« • », « texte »]
-    devient [« • texte »] ; [« a », « • », « b », « c »] devient [« a », « • b », « c »].
-    Sortie : nouvelle liste (l'entrée n'est pas modifiée), avec une ligne de moins par puce fusionnée.
-    Piège : une puce en dernière position reste seule. Une puce suivie d'une ligne qui commence déjà
-    par « • » donne « • • texte » ; ce cas n'existe pas dans le corpus actuel.
-    """
-    sortie = []
-    i = 0
-    while i < len(lignes):
-        ligne = lignes[i]
-        suivante = lignes[i + 1] if i + 1 < len(lignes) else None
-        if ligne["text"] == "•" and suivante is not None and suivante["text"] != "•":
-            sortie.append({**suivante, "text": f"• {suivante['text']}"})
-            i += 2
-        else:
-            sortie.append(dict(ligne))
-            i += 1
-    return sortie
-
-
 def regrouper_filets(segments: list[dict]) -> list[dict]:
     """Repère le tableau d'une demi-page à partir de ses filets horizontaux fins.
 
@@ -336,165 +305,6 @@ def load_pages(chemin: str | Path) -> list[dict]:
     return pages
 
 
-def cluster_lines(chars: list[dict], y_gap: float) -> list[list[dict]]:
-    """Regroupe des caractères en lignes d'après la proximité verticale de leur haut.
-
-    Entrée : chars (list[dict]), caractères avec au moins les clés text, x0, x1, top, size ;
-    y_gap (float, en points, strictement positif) : écart maximal de « top » par rapport au
-    premier caractère de la ligne courante pour rester dans la même ligne.
-    Comment : on trie par top ; un caractère ouvre une nouvelle ligne si son top dépasse celui
-    du premier caractère de la ligne courante de plus de y_gap ; chaque ligne est ensuite triée
-    par x0. Exemple : tops 0 et 4 avec y_gap 3 donnent 2 lignes ; avec y_gap 5, une seule ligne.
-    Sortie : list[list[dict]], une liste de caractères par ligne ; liste vide si chars est vide.
-    Piège : l'ancrage est le premier caractère de la ligne, pas le dernier : une suite de caractères
-    qui descend peu à peu peut se couper en deux lignes. Lève ValueError si y_gap <= 0.
-    """
-    if y_gap <= 0:
-        raise ValueError("y_gap doit être strictement positif")
-    lignes: list[list[dict]] = []
-    ancrage = 0.0
-    for caractere in sorted(chars, key=lambda c: c["top"]):
-        if not lignes or caractere["top"] - ancrage > y_gap:
-            lignes.append([])
-            ancrage = caractere["top"]
-        lignes[-1].append(caractere)
-    return [sorted(ligne, key=lambda c: c["x0"]) for ligne in lignes]
-
-
-def cle_police(caractere: dict) -> tuple[str, float]:
-    """Donne la clé de police d'un caractère : nom sans préfixe de sous-ensemble, et taille arrondie.
-
-    Entrée : caractere (dict) avec fontname (str, par exemple « ABCDEF+Cambria-Bold ») et size
-    (float, en pt, positif).
-    Comment : on garde ce qui suit le dernier « + » du nom, qui retire le préfixe du sous-ensemble
-    embarqué dans le PDF, puis on arrondit la taille au dixième de point.
-    Exemple : {"fontname": "ABCDEF+Cambria", "size": 9.04} -> ("Cambria", 9.0).
-    Sortie : tuple (str, float).
-    Piège : deux sous-ensembles d'une même police ont la même clé, ce qui est voulu ; le nom
-    « Cambria-Bold » reste une autre police que « Cambria ».
-    """
-    return (caractere["fontname"].split("+")[-1], round(caractere["size"], 1))
-
-
-def cle_police_majoritaire(chars: list[dict]) -> tuple[str, float] | None:
-    """Donne la clé de police la plus fréquente parmi des caractères : la police du corps du texte.
-
-    Entrée : chars (list[dict]) caractères avec fontname et size ; peut être vide.
-    Comment : on compte la clé de chaque caractère (cle_police) et on prend la plus fréquente.
-    Sur une demi-page des Lois du Jeu, c'est Cambria 9 pt.
-    Exemple : trois caractères Cambria 9 pt et un Roag-Bold 9 pt donnent ("Cambria", 9.0).
-    Sortie : tuple (str, float), ou None si chars est vide.
-    Piège : en cas d'égalité, c'est la clé rencontrée en premier qui gagne ; une demi-page où le gras
-    domine donnerait une fausse police de corps.
-    """
-    compte = Counter(cle_police(caractere) for caractere in chars)
-    if not compte:
-        return None
-    return compte.most_common(1)[0][0]
-
-
-def overlapping_font_pairs(chars: list[dict]) -> int:
-    """Compte les paires de caractères voisines, de polices différentes, qui se chevauchent.
-
-    Entrée : chars (list[dict]) caractères d'une ligne, avec text, x0, x1, fontname et size.
-    Comment : on écarte les blancs, on trie par x0 ; pour chaque paire consécutive de clés de police
-    différentes, on mesure le recouvrement horizontal. La paire compte si ce recouvrement dépasse
-    30 % de la largeur du plus étroit des deux caractères.
-    Exemple : « V » (Cambria, x 54 à 58) et « M » (Roag-Bold, x 54 à 58) se recouvrent sur 4 pt,
-    soit plus de 1,2 pt : une paire.
-    Sortie : int >= 0 ; 0 si la ligne n'a qu'une police ou si ses polices se suivent sans se recouvrir.
-    Piège : un mot en gras au milieu d'une phrase ne recouvre pas ses voisins et n'est pas compté.
-    Un exposant qui recouvre fortement son voisin est compté aussi : le rapport liste les lignes
-    réellement séparées.
-    """
-    tries = sorted((c for c in chars if c["text"].strip()), key=lambda c: c["x0"])
-    n = 0
-    for a, b in itertools.pairwise(tries):
-        if cle_police(a) == cle_police(b):
-            continue
-        recouvrement = min(a["x1"], b["x1"]) - max(a["x0"], b["x0"])
-        plus_etroit = min(a["x1"] - a["x0"], b["x1"] - b["x0"])
-        if plus_etroit > 0 and recouvrement > PART_CHEVAUCHEMENT * plus_etroit:
-            n += 1
-    return n
-
-
-def split_overlapping_fonts(chars: list[dict], corps: tuple[str, float]) -> list[list[dict]]:
-    """Sépare une ligne mélangée en groupes par police : le corps du texte d'abord, les autres ensuite.
-
-    Entrée : chars (list[dict]) caractères d'une ligne, blancs compris ; corps (tuple (str, float)),
-    clé de police du corps, par exemple ("Cambria", 9.0).
-    Comment : si overlapping_font_pairs(chars) vaut 0, la ligne est renvoyée intacte, en un seul
-    groupe. Sinon on fait un groupe par clé de police : celui du corps en premier, puis les autres
-    dans l'ordre de leur premier caractère en x. Chaque caractère, blanc compris, va dans le groupe
-    de sa propre police : un espace du corps reste dans le corps. Chaque groupe est trié par x0.
-    Exemple : « V » et « o » (Cambria 9) puis « M » (Roag-Bold 8,6) qui se recouvrent donnent
-    [[V, o], [M]].
-    Sortie : list[list[dict]] ; liste vide si chars est vide, sinon au moins un groupe.
-    Piège : la ligne entière est séparée dès qu'une paire se recouvre, y compris un mot en gras
-    qui ne recouvre rien et se trouve sur la même ligne.
-    """
-    if not chars:
-        return []
-    if overlapping_font_pairs(chars) == 0:
-        return [chars]
-    groupes: dict[tuple[str, float], list[dict]] = {}
-    for caractere in sorted(chars, key=lambda c: c["x0"]):
-        groupes.setdefault(cle_police(caractere), []).append(caractere)
-    ordre = sorted(groupes, key=lambda k: (k != corps, groupes[k][0]["x0"]))
-    return [groupes[k] for k in ordre]
-
-
-def espaces_de_ligne(ligne: dict, blancs: list[dict]) -> list[dict]:
-    """Garde les caractères blancs (espaces réels du PDF) qui appartiennent à une ligne.
-
-    Entrée : ligne (dict avec top, bottom, x0, x1) ; blancs (list[dict]) caractères blancs de la
-    moitié de page, avec top, bottom, x0 et x1.
-    Comment : pdfplumber ne renvoie pas les blancs dans les caractères d'une ligne, mais il s'en
-    sert pour poser les espaces entre les mots. On rattache donc à la ligne les blancs dont le centre
-    vertical est à moins d'une demi-hauteur de ligne du centre de la ligne, et dont le x0 tombe dans
-    la largeur de la ligne. Exemple : une ligne de 10 à 20 pt (centre 15, demi-hauteur 5) garde un
-    blanc de 11 à 19 pt, et écarte un blanc de 25 à 33 pt.
-    Sortie : list[dict], éventuellement vide.
-    Piège : une ligne qui mélange deux polices de tailles différentes a une bande plus haute ; les
-    blancs d'une ligne voisine ne sont pas rattachés tant que les lignes sont espacées de plus d'une
-    hauteur de ligne.
-    """
-    centre = (ligne["top"] + ligne["bottom"]) / 2
-    demi_hauteur = (ligne["bottom"] - ligne["top"]) / 2
-    return [
-        blanc
-        for blanc in blancs
-        if abs((blanc["top"] + blanc["bottom"]) / 2 - centre) <= demi_hauteur
-        and ligne["x0"] <= blanc["x0"] <= ligne["x1"]
-    ]
-
-
-def chars_to_text(chars: list[dict]) -> str:
-    """Reconstitue le texte d'une suite de caractères, avec un espace là où le blanc est large.
-
-    Entrée : chars (list[dict]) caractères avec text, x0 et x1, blancs compris ; peut être vide.
-    Comment : on trie par x0 ; entre deux caractères voisins on insère un espace si le blanc
-    (x0 du suivant moins x1 du précédent) dépasse TOLERANCE_X, soit 2,2 pt (M1a3 T4).
-    Un blanc déjà présent dans la suite n'est pas doublé. Exemple : A (0 à 4), B (4 à 8),
-    C (12 à 16) donnent « AB C ».
-    Sortie : str ; chaîne vide si chars est vide.
-    Piège : ne reproduit pas tout le calcul de pdfplumber (ni tolérance verticale, ni saut de ligne) :
-    sert seulement aux groupes issus d'une séparation par police. Les espaces réels du PDF doivent
-    donc être passés avec les caractères, sans quoi les mots se collent.
-    """
-    if not chars:
-        return ""
-    tries = sorted(chars, key=lambda c: c["x0"])
-    morceaux = [tries[0]["text"]]
-    for precedent, suivant in itertools.pairwise(tries):
-        blanc_present = not precedent["text"].strip() or not suivant["text"].strip()
-        if not blanc_present and suivant["x0"] - precedent["x1"] > TOLERANCE_X:
-            morceaux.append(" ")
-        morceaux.append(suivant["text"])
-    return "".join(morceaux)
-
-
 def base_du_caractere(caractere: dict, hauteur: float) -> float:
     """Donne la ligne d'écriture d'un caractère, mesurée depuis le haut de la page.
 
@@ -572,7 +382,7 @@ def texte_avec_barres(chars: list[dict]) -> str:
 
     Entrée : chars (list[dict]) caractères d'une ligne, blancs compris, avec text, x0, x1 ; la clé
     booléenne « barre » (absente = faux) marque les caractères barrés ; peut être vide.
-    Comment : on suit chars_to_text (espace insérée si le blanc dépasse TOLERANCE_X, sans doubler un
+    Comment : espace insérée si le blanc dépasse TOLERANCE_X, sans doubler un
     blanc présent) ; une espace insérée est barrée si ses deux voisins le sont. Chaque suite barrée est
     entourée de « ~~ », les espaces de bord sortent des marques, une suite vide est omise.
     Exemple : a, espace, b (barré), espace (barré), c (barré), espace, d donne « a ~~b c~~ d ».
