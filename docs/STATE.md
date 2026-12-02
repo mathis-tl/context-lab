@@ -1,16 +1,16 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-02. Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-03. Ce fichier est écrasé sur place à chaque fin de tâche.
 
 
 
 ## 1. Jalon & État actuel
 
-• **Branche active :** `m1-rag` (dépôt `mathis-tl/context-lab`). M0 (stack et quotas) est terminé et fusionné dans `main` (`b7eb3f4`).
+• **Branche de départ :** `main` (dépôt `mathis-tl/context-lab`), à `cc805f7`. M0 (`b7eb3f4`) et M1 (PR #4, `cc805f7`, fusionnée le 02/12) sont terminés et fusionnés. Branches gardées volontairement : `m1-rag`, `option-c-workflow`, `ci/embed-eval-workflow`, `docs/rules-etat`.
 
 • **Vérification automatique :** `bash .claude/check.sh` (`ruff`, `203 passed, 3 skipped` dans `pytest`, `code_map.py --check`, synchronisation Obsidian). `.venv` local : **32 Mo**.
 
-• **Où en est M1 (Pipeline RAG) :**
+• **M1 (Pipeline RAG) : terminé, fusionné.** Détail des parties :
 
 **1.** **Partie 1 (`M1a` — Corpus & Questions, terminé) :** 68 demi-pages des *Lois du Jeu IFAB 2026/27* (p. 117–161 et 179–201) extraites en 1 425 lignes (44 passages barrés `~~…~~`), avec 40 questions et 55 ancres.
 
@@ -36,11 +36,13 @@ Mis à jour : 2026-12-02. Ce fichier est écrasé sur place à chaque fin de tâ
 
 ## 3. Prochaine étape
 
-**1.** **Fusion de `m1-rag` dans `main` (clôture de M1) :** par PR, fusion faite par Mathis. Ensuite, M2 (agent LangGraph).
+**1.** **M2 — Agent LangGraph (planifier, récupérer, outil, répondre avec sources, trace complète par appel LLM) :** non démarré. Règle : d'abord une sonde Python courte en lecture seule sur ce qui n'est pas prouvé (appel réel de l'agent Gemini 3.1 Flash Lite, forme des traces, quotas du jour), présentée en 4 blocs Parnas, puis décision de Mathis, puis ticket. Aucun ticket M2 n'est rédigé.
 
-**2.** **Choix de la taille de chunk :** à trancher plus tard par la courbe qualité / tokens (M5), car il faut l'agent (M2) et le juge (M3) pour mesurer la qualité des réponses : `fixed-1600` 0,875 pour 2 105 tokens donnés à l'agent (k = 5), `structure` 0,725 pour 828 tokens.
+**2.** **Choix de la taille de chunk :** renvoyé à M5 (il faut l'agent M2 et le juge M3 pour mesurer la qualité des réponses) : `fixed-1600` 0,875 pour 2 105 tokens donnés à l'agent (k = 5), `structure` 0,725 pour 828 tokens.
 
 **3.** **Avant de rendre le dépôt public :** relire les conditions Gemma (`https://ai.google.dev/gemma/terms`, redirigé vers `gemma.ai`, non confirmé officiel par l'IA).
+
+**4.** **Branches :** décider plus tard de la suppression des 4 branches gardées.
 
 
 
