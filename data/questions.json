@@ -1,0 +1,542 @@
+[
+  {
+    "id": "q01",
+    "question": "Le simple fait de se trouver en hors-jeu est-il une infraction ?",
+    "type": "single",
+    "needs": [
+      {
+        "page": 117,
+        "anchor": "Être en position de hors-jeu n’est pas une infraction"
+      }
+    ],
+    "answer": "Non : être en position de hors-jeu n’est pas une infraction."
+  },
+  {
+    "id": "q02",
+    "question": "Quelle sanction est infligée en cas de hors-jeu ?",
+    "type": "single",
+    "needs": [
+      {
+        "page": 120,
+        "anchor": "l’arbitre accorde un coup franc indirect"
+      }
+    ],
+    "answer": "En cas d’infraction de hors-jeu, l’arbitre accorde un coup franc indirect, à l’endroit où l’infraction est commise."
+  },
+  {
+    "id": "q03",
+    "question": "Dans quels cas un joueur ne commet-il pas d’infraction de hors-jeu ?",
+    "type": "single",
+    "needs": [
+      {
+        "page": 119,
+        "anchor": "quand un joueur reçoit le ballon directement"
+      }
+    ],
+    "answer": "Quand il reçoit le ballon directement sur un coup de pied de but, une rentrée de touche ou un corner."
+  },
+  {
+    "id": "q04",
+    "question": "Quelle sanction frappe une faute commise avec contact ?",
+    "type": "single",
+    "needs": [
+      {
+        "page": 123,
+        "anchor": "la faute est sanctionnée d’un coup franc direct"
+      }
+    ],
+    "answer": "La faute est sanctionnée d’un coup franc direct."
+  },
+  {
+    "id": "q05",
+    "question": "Une main d’un joueur est-elle toujours une infraction ?",
+    "type": "single",
+    "needs": [
+      {
+        "page": 124,
+        "anchor": "ne constitue pas nécessairement une infraction"
+      }
+    ],
+    "answer": "Non : tout contact entre le ballon et le bras ou la main d’un joueur ne constitue pas nécessairement une infraction."
+  },
+  {
+    "id": "q06",
+    "question": "Comment sont sanctionnées les infractions verbales lors de la reprise du jeu après des fautes ?",
+    "type": "single",
+    "needs": [
+      {
+        "page": 136,
+        "anchor": "sont sanctionnées d’un coup franc indirect"
+      }
+    ],
+    "answer": "Par un coup franc indirect."
+  },
+  {
+    "id": "q07",
+    "question": "Comment l’arbitre signale-t-il un coup franc indirect ?",
+    "type": "single",
+    "needs": [
+      {
+        "page": 139,
+        "anchor": "en levant le bras à la verticale"
+      }
+    ],
+    "answer": "En levant le bras à la verticale ; il le maintient pendant l’exécution du coup franc."
+  },
+  {
+    "id": "q08",
+    "question": "En règle générale, où s’exécute un coup franc ?",
+    "type": "single",
+    "needs": [
+      {
+        "page": 139,
+        "anchor": "s’exécutent à l’endroit où l’infraction a été commise"
+      }
+    ],
+    "answer": "À l’endroit où l’infraction a été commise, sauf pour les cas d’exception que la Loi énumère."
+  },
+  {
+    "id": "q09",
+    "question": "Que risque un adversaire qui empêche volontairement l’exécution d’un coup franc ?",
+    "type": "single",
+    "needs": [
+      {
+        "page": 141,
+        "anchor": "doit être averti pour avoir retardé"
+      }
+    ],
+    "answer": "Il doit être averti pour avoir retardé la reprise du jeu."
+  },
+  {
+    "id": "q10",
+    "question": "Est-il possible de marquer directement un but sur penalty ?",
+    "type": "single",
+    "needs": [
+      {
+        "page": 143,
+        "anchor": "Un but peut être marqué directement sur penalty"
+      }
+    ],
+    "answer": "Oui : un but peut être marqué directement sur penalty."
+  },
+  {
+    "id": "q11",
+    "question": "Que doit faire le tireur d’un penalty avant de tirer ?",
+    "type": "single",
+    "needs": [
+      {
+        "page": 143,
+        "anchor": "Le tireur doit se faire clairement identifié"
+      }
+    ],
+    "answer": "Il doit se faire clairement identifier."
+  },
+  {
+    "id": "q12",
+    "question": "Quand un penalty est-il terminé ?",
+    "type": "single",
+    "needs": [
+      {
+        "page": 144,
+        "anchor": "Le penalty est terminé lorsque le ballon arrête de bouger"
+      }
+    ],
+    "answer": "Lorsque le ballon arrête de bouger, est hors du jeu, ou quand l’arbitre interrompt le jeu pour une infraction aux Lois du Jeu."
+  },
+  {
+    "id": "q13",
+    "question": "Quand le ballon est-il en jeu lors d’une rentrée de touche ?",
+    "type": "single",
+    "needs": [
+      {
+        "page": 151,
+        "anchor": "est en jeu dès l’instant qu’il pénètre sur le terrain"
+      }
+    ],
+    "answer": "Dès l’instant où il pénètre sur le terrain."
+  },
+  {
+    "id": "q14",
+    "question": "Un but peut-il être marqué directement depuis une rentrée de touche ?",
+    "type": "single",
+    "needs": [
+      {
+        "page": 151,
+        "anchor": "Il n’est pas possible de marquer un but directement"
+      }
+    ],
+    "answer": "Non : il n’est pas possible de marquer un but directement sur une rentrée de touche."
+  },
+  {
+    "id": "q15",
+    "question": "Avec quelles mains le ballon doit-il être lancé lors d’une rentrée de touche ?",
+    "type": "single",
+    "needs": [
+      {
+        "page": 151,
+        "anchor": "lancer le ballon des deux mains depuis la nuque"
+      }
+    ],
+    "answer": "Des deux mains, depuis la nuque et par-dessus la tête."
+  },
+  {
+    "id": "q16",
+    "question": "Quelle décision est prise lorsque le ballon entre dans le but de celui qui exécute un coup de pied de but ?",
+    "type": "single",
+    "needs": [
+      {
+        "page": 155,
+        "anchor": "un corner sera accordé à l’équipe adverse"
+      }
+    ],
+    "answer": "Un corner est accordé à l’équipe adverse."
+  },
+  {
+    "id": "q17",
+    "question": "Que se passe-t-il si un adversaire, placé dans la surface de réparation, touche le ballon avant qu’il soit en jeu lors d’un coup de pied de but ?",
+    "type": "single",
+    "needs": [
+      {
+        "page": 156,
+        "anchor": "le coup de pied de but doit être retiré"
+      }
+    ],
+    "answer": "Le coup de pied de but doit être retiré."
+  },
+  {
+    "id": "q18",
+    "question": "Que fait l’arbitre si des adversaires sont encore dans la surface de réparation au moment du coup de pied de but, parce qu’ils n’ont pas eu le temps d’en sortir ?",
+    "type": "single",
+    "needs": [
+      {
+        "page": 156,
+        "anchor": "laisse le jeu se poursuivre. Si un adversaire se trouvant"
+      }
+    ],
+    "answer": "Il laisse le jeu se poursuivre."
+  },
+  {
+    "id": "q19",
+    "question": "Peut-on marquer un but directement sur un corner ?",
+    "type": "single",
+    "needs": [
+      {
+        "page": 159,
+        "anchor": "Un but peut être marqué directement sur corner"
+      }
+    ],
+    "answer": "Oui, mais uniquement contre l’équipe adverse."
+  },
+  {
+    "id": "q20",
+    "question": "Où doit être placé le ballon pour un corner ?",
+    "type": "single",
+    "needs": [
+      {
+        "page": 159,
+        "anchor": "Le ballon doit être positionné dans la surface de coin"
+      }
+    ],
+    "answer": "Dans la surface de coin la plus proche de l’endroit où le ballon a franchi la ligne de but, ou du côté le plus proche de l’endroit où se situait le gardien au moment où l’infraction a été signalée."
+  },
+  {
+    "id": "q21",
+    "question": "Peut-on retirer le drapeau de coin ?",
+    "type": "single",
+    "needs": [
+      {
+        "page": 159,
+        "anchor": "Le drapeau de coin ne peut être enlevé"
+      }
+    ],
+    "answer": "Non : le drapeau de coin ne peut pas être enlevé."
+  },
+  {
+    "id": "q22",
+    "question": "À quelle distance les adversaires doivent-ils se tenir lors d’un corner ?",
+    "type": "single",
+    "needs": [
+      {
+        "page": 159,
+        "anchor": "Les adversaires doivent se tenir au moins à 9,15 m"
+      }
+    ],
+    "answer": "Au moins 9,15 m de la surface de coin, jusqu’à ce que le ballon soit en jeu."
+  },
+  {
+    "id": "q23",
+    "question": "Selon l’explication des modifications 2026/27 sur l’assistance vidéo, combien de cas de figures rares s’ajoutent aux incidents analysables ?",
+    "type": "single",
+    "needs": [
+      {
+        "page": 200,
+        "anchor": "deux cas de figures rares, mais susceptibles"
+      }
+    ],
+    "answer": "Deux : un carton rouge découlant d’un deuxième carton jaune manifestement infligé à tort, et un cas d’identité erronée pour un carton jaune ou rouge."
+  },
+  {
+    "id": "q24",
+    "question": "Un corner tiré rapidement peut-il encore être modifié après analyse ?",
+    "type": "single",
+    "needs": [
+      {
+        "page": 200,
+        "anchor": "tiré rapidement, la décision ne peut être modifiée"
+      }
+    ],
+    "answer": "Non : si le corner est tiré rapidement, la décision ne peut pas être modifiée."
+  },
+  {
+    "id": "q25",
+    "question": "Quel signal l’arbitre doit-il effectuer quand il change sa décision après avoir été informé par l’arbitre assistant vidéo ?",
+    "type": "single",
+    "needs": [
+      {
+        "page": 200,
+        "anchor": "signal « télévision » s’il revient sur sa décision"
+      }
+    ],
+    "answer": "Le signal « télévision »."
+  },
+  {
+    "id": "q26",
+    "question": "Un joueur hors-jeu commet ensuite une faute avec contact. Quelle sanction en résulte, et le hors-jeu entraîne-t-il une infraction ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 117,
+        "anchor": "Être en position de hors-jeu n’est pas une infraction"
+      },
+      {
+        "page": 123,
+        "anchor": "la faute est sanctionnée d’un coup franc direct"
+      }
+    ],
+    "answer": "La faute avec contact est sanctionnée d’un coup franc direct ; le hors-jeu, lui, n’est pas une infraction en soi."
+  },
+  {
+    "id": "q27",
+    "question": "Un attaquant en position de hors-jeu reçoit le ballon directement sur une rentrée de touche : commet-il une infraction de hors-jeu ? Et lorsqu’une infraction de hors-jeu est commise, quel coup franc est accordé ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 119,
+        "anchor": "quand un joueur reçoit le ballon directement"
+      },
+      {
+        "page": 120,
+        "anchor": "l’arbitre accorde un coup franc indirect"
+      }
+    ],
+    "answer": "Non : il n’y a pas d’infraction de hors-jeu quand le joueur reçoit le ballon directement sur une rentrée de touche (ni sur un coup de pied de but ou un corner). Pour une infraction de hors-jeu, l’arbitre accorde un coup franc indirect."
+  },
+  {
+    "id": "q28",
+    "question": "Quelle distance doivent respecter les adversaires lors d’un coup franc, et lors d’un penalty ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 140,
+        "anchor": "au moins à 9,15 m du ballon"
+      },
+      {
+        "page": 143,
+        "anchor": "au moins à 9,15 m du point de penalty"
+      }
+    ],
+    "answer": "Au moins 9,15 m du ballon lors d’un coup franc (sauf s’ils sont sur leur propre ligne de but entre les poteaux), et au moins 9,15 m du point de penalty lors d’un penalty."
+  },
+  {
+    "id": "q29",
+    "question": "En règle générale, où un coup franc doit-il être exécuté, et que risque un adversaire qui empêche volontairement son exécution ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 139,
+        "anchor": "s’exécutent à l’endroit où l’infraction a été commise"
+      },
+      {
+        "page": 141,
+        "anchor": "doit être averti pour avoir retardé"
+      }
+    ],
+    "answer": "À l’endroit où l’infraction a été commise (sauf pour les cas d’exception que la Loi énumère). Un adversaire qui empêche délibérément l’exécution doit être averti pour avoir retardé la reprise du jeu."
+  },
+  {
+    "id": "q30",
+    "question": "Pourquoi un texte a-t-il été ajouté à la Loi 16 sur le décompte de cinq secondes du coup de pied de but ? Et où le ballon doit-il être placé pour un corner ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 198,
+        "anchor": "l’exécution des coups de pied de but soit retardée"
+      },
+      {
+        "page": 159,
+        "anchor": "Le ballon doit être positionné dans la surface de coin"
+      }
+    ],
+    "answer": "Pour éviter que l’exécution des coups de pied de but soit retardée. Pour un corner : dans la surface de coin la plus proche de l’endroit où le ballon a franchi la ligne de but, ou du côté le plus proche de l’endroit où se situait le gardien au moment où l’infraction a été signalée."
+  },
+  {
+    "id": "q31",
+    "question": "Un corner manifestement accordé à tort peut-il être analysé si le ballon a franchi la ligne de touche ? Et le drapeau de coin peut-il être retiré ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 200,
+        "anchor": "y compris lorsque le ballon est sorti des limites du terrain"
+      },
+      {
+        "page": 159,
+        "anchor": "Le drapeau de coin ne peut être enlevé"
+      }
+    ],
+    "answer": "Oui : les compétitions ont la possibilité d’analyser un corner manifestement accordé à tort, y compris si le ballon est sorti par la ligne de touche, à condition que l’analyse soit immédiate et ne retarde pas la reprise du jeu. Le drapeau de coin ne peut pas être enlevé."
+  },
+  {
+    "id": "q32",
+    "question": "Que se passe-t-il si un coup de pied de but n’est pas effectué à temps ? Et qui décide de l’analyse d’un corner accordé à tort ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 198,
+        "anchor": "fin du décompte, un corner est accordé à l’équipe adverse"
+      },
+      {
+        "page": 200,
+        "anchor": "les compétitions ont la possibilité d’analyser un corner"
+      }
+    ],
+    "answer": "Un corner est accordé à l’équipe adverse. Ce sont les compétitions qui ont la possibilité (à leur discrétion) d’analyser un corner accordé à tort."
+  },
+  {
+    "id": "q33",
+    "question": "Quand un corner peut-il être accordé à cause d’un gardien de but ? Et parmi les deux cas rares ajoutés à l’analyse vidéo, dont l’identité erronée, quel est celui lié à un carton rouge ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 199,
+        "anchor": "conservé le ballon à la main trop longtemps"
+      },
+      {
+        "page": 200,
+        "anchor": "un carton rouge découlant d’un deuxième carton jaune"
+      }
+    ],
+    "answer": "Quand l’arbitre sanctionne un gardien de but qui a conservé le ballon à la main trop longtemps. Le cas rare lié à un carton rouge : un carton rouge découlant d’un deuxième carton jaune manifestement infligé à tort."
+  },
+  {
+    "id": "q34",
+    "question": "Que signifie un carton jaune, et quelle sanction frappe une infraction verbale ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 128,
+        "anchor": "Le carton jaune indique un avertissement"
+      },
+      {
+        "page": 136,
+        "anchor": "sont sanctionnées d’un coup franc indirect"
+      }
+    ],
+    "answer": "Un carton jaune indique un avertissement. Les infractions verbales sont sanctionnées d’un coup franc indirect."
+  },
+  {
+    "id": "q35",
+    "question": "Dans quel cas du temps supplémentaire est-il accordé pour un penalty, et que devient le penalty si le gardien empêche le ballon d’entrer dans le but ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 144,
+        "anchor": "Du temps supplémentaire doit être accordé"
+      },
+      {
+        "page": 145,
+        "anchor": "doit être retiré si le gardien empêche"
+      }
+    ],
+    "answer": "Pour tout penalty devant être exécuté à la fin de chacune des périodes du temps réglementaire et de la prolongation. Si le gardien empêche le ballon d’entrer dans le but, le penalty doit être retiré."
+  },
+  {
+    "id": "q36",
+    "question": "À quelle distance les adversaires doivent-ils se tenir lors d’une rentrée de touche, et lors d’un corner ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 151,
+        "anchor": "Tous les adversaires doivent se trouver à au moins 2 m"
+      },
+      {
+        "page": 159,
+        "anchor": "Les adversaires doivent se tenir au moins à 9,15 m"
+      }
+    ],
+    "answer": "Au moins 2 m du point de la ligne de touche où la rentrée est effectuée ; au moins 9,15 m de la surface de coin lors d’un corner."
+  },
+  {
+    "id": "q37",
+    "question": "Un but marqué directement est-il possible depuis une rentrée de touche, et depuis un corner ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 151,
+        "anchor": "Il n’est pas possible de marquer un but directement"
+      },
+      {
+        "page": 159,
+        "anchor": "Un but peut être marqué directement sur corner"
+      }
+    ],
+    "answer": "Rentrée de touche : non, pas directement (si le ballon entre dans le but adverse, coup de pied de but ; dans celui de l’exécutant, corner). Corner : oui, mais uniquement contre l’équipe adverse."
+  },
+  {
+    "id": "q38",
+    "question": "Combien de secondes dure le décompte visuel pour un coup de pied de but ? Et comment l’arbitre signale-t-il un coup franc indirect ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 198,
+        "anchor": "entame un décompte visuel de cinq secondes. Si le"
+      },
+      {
+        "page": 139,
+        "anchor": "en levant le bras à la verticale"
+      }
+    ],
+    "answer": "Cinq secondes. L’arbitre signale un coup franc indirect en levant le bras à la verticale."
+  },
+  {
+    "id": "q39",
+    "question": "Une main d’un joueur est-elle toujours une infraction, et quelle sanction suit une faute avec contact ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 124,
+        "anchor": "ne constitue pas nécessairement une infraction"
+      },
+      {
+        "page": 123,
+        "anchor": "la faute est sanctionnée d’un coup franc direct"
+      }
+    ],
+    "answer": "Non : tout contact entre le ballon et le bras ou la main n’est pas nécessairement une infraction. Une faute avec contact est sanctionnée d’un coup franc direct."
+  },
+  {
+    "id": "q40",
+    "question": "Quand le ballon entre directement dans le but de l’exécutant d’un coup de pied de but, quelle décision est prise ? Et quelle sanction disciplinaire peut recevoir un joueur qui entre dans la surface de réparation avant la mise en jeu du ballon et commet ou subit une faute ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 155,
+        "anchor": "un corner sera accordé à l’équipe adverse"
+      },
+      {
+        "page": 156,
+        "anchor": "averti ou exclu en fonction de la nature de sa faute"
+      }
+    ],
+    "answer": "Un corner est accordé à l’équipe adverse. Le coup de pied de but doit être retiré et le joueur fautif peut être averti ou exclu selon la nature de sa faute."
+  }
+]

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Garde-fou : bloque la lecture intégrale de gros fichiers de données ou de docs/archive/.
 # Ne bloque jamais par erreur : tout cas illisible ou ambigu => exit 0.
-MSG="Utilise une sonde puis un script d'agrégation, voir CLAUDE.md"
+MSG="BLOQUÉ : docs/archive/ et Mathis.md sont interdits de lecture. Pour les gros fichiers de données (>15 Ko), utilise une sonde puis un script Python local (max 20 lignes), voir CLAUDE.md."
 input=$(cat)
 parsed=$(printf '%s' "$input" | python3 -c '
 import sys, json
@@ -20,7 +20,7 @@ arg=$(printf '%s' "$parsed" | sed -n '2p')
 
 est_gros() {
   local f="$1"
-  case "$f" in *docs/archive/*) return 0 ;; esac
+  case "$f" in *docs/archive/*|*Mathis.md|Mathis.md) return 0 ;; esac
   case "$f" in
     *.json|*.jsonl|*.csv|*.rss|*.gpkg|*.sqlite|*.log|*.html) ;;
     *) return 1 ;;

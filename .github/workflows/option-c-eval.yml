@@ -14,6 +14,11 @@ on:
         options:
           - gemma
           - e5
+      deadline_seconds:
+        description: "Échéance avant arrêt propre en secondes (défaut 780)"
+        required: false
+        default: "780"
+        type: string
 
 permissions:
   contents: read
@@ -65,11 +70,12 @@ jobs:
           key: fastembed-option-c-${{ runner.os }}-${{ inputs.model }}-${{ hashFiles('pyproject.toml', 'rag/config.py') }}
 
       - name: Restaurer le cache des vecteurs Option C
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: .cache/option-c-vectors-${{ inputs.model }}.json
-          key: option-c-vectors-${{ runner.os }}-${{ inputs.model }}-${{ hashFiles('data/corpus/pages.jsonl', 'data/questions.json', 'rag/chunking.py', 'rag/config.py', 'rag/embeddings.py') }}
+          key: option-c-vectors-${{ runner.os }}-${{ inputs.model }}-${{ hashFiles('data/corpus/pages.jsonl', 'data/questions.json', 'rag/chunking.py', 'rag/config.py', 'rag/embeddings.py') }}-${{ github.run_id }}
           restore-keys: |
+            option-c-vectors-${{ runner.os }}-${{ inputs.model }}-${{ hashFiles('data/corpus/pages.jsonl', 'data/questions.json', 'rag/chunking.py', 'rag/config.py', 'rag/embeddings.py') }}-
             option-c-vectors-${{ runner.os }}-${{ inputs.model }}-
 
       - name: Vérifier les tests réels Option C
@@ -79,13 +85,27 @@ jobs:
         run: uv run pytest tests/test_real_option_c.py -q
 
       - name: Lancer l'évaluation Option C
+        env:
+          DEADLINE_SECONDS: ${{ inputs.deadline_seconds }}
         run: |
+          set +e
           uv run python -m rag.eval_option_c \
             --model "${{ inputs.model }}" \
             --cache ".cache/option-c-vectors-${{ inputs.model }}.json" \
             --out "results/option-c-${{ inputs.model }}.json" \
             --max-seconds 600 \
-            --probe-batch 32
+            --probe-batch 32 \
+            --deadline-seconds "$DEADLINE_SECONDS"
+          rc=$?
+          echo "EVAL_EXIT_CODE=$rc" >> "$GITHUB_ENV"
+          exit "$rc"
+
+      - name: Enregistrer le cache des vecteurs Option C
+        if: ${{ always() }}
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/option-c-vectors-${{ inputs.model }}.json
+          key: option-c-vectors-${{ runner.os }}-${{ inputs.model }}-${{ hashFiles('data/corpus/pages.jsonl', 'data/questions.json', 'rag/chunking.py', 'rag/config.py', 'rag/embeddings.py') }}-${{ github.run_id }}
 
       - name: Résumé du job
         if: ${{ always() }}
@@ -96,23 +116,47 @@ jobs:
           from pathlib import Path
 
           model_key = "${{ inputs.model }}"
+          rc = os.environ.get("EVAL_EXIT_CODE", "?")
+          if rc == "0":
+              statut = "Complet (code 0)"
+          elif rc == "3":
+              statut = "Incomplet — échéance atteinte, relancer (code 3)"
+          else:
+              statut = f"Échec (code {rc})"
+
+          cache_file = Path(f".cache/option-c-vectors-{model_key}.json")
+          if cache_file.exists():
+              size_mb = cache_file.stat().st_size / (1024 * 1024)
+              n_vecs = len(json.loads(cache_file.read_text(encoding="utf-8")))
+              cache_info = f"{size_mb:.2f} Mo ({n_vecs} vecteurs)"
+          else:
+              cache_info = "absent"
+
+          lines = [
+              f"## Résumé Option C — `{model_key}`",
+              "",
+              f"- Statut : **{statut}**",
+              f"- Cache vecteurs : {cache_info}",
+          ]
+
           out = Path(f"results/option-c-{model_key}.json")
           if not out.exists():
-              print("Aucun résultat Option C généré.")
+              lines.append("- Aucun résultat Option C complet généré (reprendre avec un nouveau run).")
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+                  f.write("\n".join(lines) + "\n")
               raise SystemExit(0)
 
           data = json.loads(out.read_text(encoding="utf-8"))
           durs = data["durations_s"]
-          lines = [
-              f"## Résumé Option C — `{model_key}` (`{data['model']}`)",
-              "",
+          lines.extend([
+              f"- Modèle : `{data['model']}`",
               f"- Unité : `{data['window_unit']}` | `fastembed` : `{data['fastembed_version']}`",
               f"- Budget : `calls={data['budget']['calls']}`, `estimated_tokens={data['budget']['estimated_tokens']}`, `total_texts={data['budget']['total_texts']}`",
               f"- Durées (s) : chargement={durs['load_model']}, docs={durs['embed_documents']}, requêtes={durs['embed_queries']}, total={durs['total']}",
               "",
               "| Variante | Chunks | Modèle (/40) | Mots (/40) | Mélange (/40) | R@5 passage (modèle / mots / mélange) | Tokens agent (k=5) |",
               "|---|---|---|---|---|---|---|",
-          ]
+          ])
           for v, info in data["variants"].items():
               r = info["rankings"]
               m_hits = int(round(sum(r["model"]["hits_at_5"])))
