@@ -1,0 +1,138 @@
+name: option-c-eval
+
+# Évaluation comparative Option C (modèles à contexte long, TF-IDF, mélange) : manuel seul.
+# Aucun secret requis : les modèles tournent localement dans le runner GitHub Actions.
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Modèle Option C à évaluer (gemma ou e5)"
+        required: true
+        default: "gemma"
+        type: choice
+        options:
+          - gemma
+          - e5
+
+permissions:
+  contents: read
+
+jobs:
+  option-c-eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Ressources
+        run: |
+          {
+            echo "## Ressources runner"
+            echo '```'
+            echo "nproc: $(nproc)"
+            free -g
+            df -h .
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          mem_gb=$(free -g | awk '/^Mem:/ {print $2}')
+          disk_gb=$(df -BG --output=avail . | tail -n1 | tr -dc '0-9')
+          echo "Mémoire totale : ${mem_gb} Go | Disque libre : ${disk_gb} Go"
+          if [ "$disk_gb" -lt 8 ]; then
+            echo "Disque libre insuffisant (${disk_gb} Go < 8 Go)." >&2
+            exit 1
+          fi
+          if [ "$mem_gb" -lt 7 ]; then
+            echo "Mémoire insuffisante (${mem_gb} Go < 7 Go)." >&2
+            exit 1
+          fi
+
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v7
+
+      - name: Installer uv
+        uses: astral-sh/setup-uv@v10.4.0
+
+      - name: Installer Python 3.12
+        run: uv python install 3.12
+
+      - name: Installer les dépendances (groupes dev et embed)
+        run: uv sync --group dev --group embed
+
+      - name: Restaurer le cache modèle fastembed
+        uses: actions/cache@v4
+        with:
+          path: .cache/fastembed
+          key: fastembed-option-c-${{ runner.os }}-${{ inputs.model }}-${{ hashFiles('pyproject.toml', 'rag/config.py') }}
+
+      - name: Restaurer le cache des vecteurs Option C
+        uses: actions/cache@v4
+        with:
+          path: .cache/option-c-vectors-${{ inputs.model }}.json
+          key: option-c-vectors-${{ runner.os }}-${{ inputs.model }}-${{ hashFiles('data/corpus/pages.jsonl', 'data/questions.json', 'rag/chunking.py', 'rag/config.py', 'rag/embeddings.py') }}
+          restore-keys: |
+            option-c-vectors-${{ runner.os }}-${{ inputs.model }}-
+
+      - name: Vérifier les tests réels Option C
+        env:
+          REAL_MODEL_TESTS: "1"
+          OPTION_C_MODEL: ${{ inputs.model }}
+        run: uv run pytest tests/test_real_option_c.py -q
+
+      - name: Lancer l'évaluation Option C
+        run: |
+          uv run python -m rag.eval_option_c \
+            --model "${{ inputs.model }}" \
+            --cache ".cache/option-c-vectors-${{ inputs.model }}.json" \
+            --out "results/option-c-${{ inputs.model }}.json" \
+            --max-seconds 600 \
+            --probe-batch 32
+
+      - name: Résumé du job
+        if: ${{ always() }}
+        run: |
+          uv run python - << 'EOF'
+          import json
+          import os
+          from pathlib import Path
+
+          model_key = "${{ inputs.model }}"
+          out = Path(f"results/option-c-{model_key}.json")
+          if not out.exists():
+              print("Aucun résultat Option C généré.")
+              raise SystemExit(0)
+
+          data = json.loads(out.read_text(encoding="utf-8"))
+          durs = data["durations_s"]
+          lines = [
+              f"## Résumé Option C — `{model_key}` (`{data['model']}`)",
+              "",
+              f"- Unité : `{data['window_unit']}` | `fastembed` : `{data['fastembed_version']}`",
+              f"- Budget : `calls={data['budget']['calls']}`, `estimated_tokens={data['budget']['estimated_tokens']}`, `total_texts={data['budget']['total_texts']}`",
+              f"- Durées (s) : chargement={durs['load_model']}, docs={durs['embed_documents']}, requêtes={durs['embed_queries']}, total={durs['total']}",
+              "",
+              "| Variante | Chunks | Modèle (/40) | Mots (/40) | Mélange (/40) | R@5 passage (modèle / mots / mélange) | Tokens agent (k=5) |",
+              "|---|---|---|---|---|---|---|",
+          ]
+          for v, info in data["variants"].items():
+              r = info["rankings"]
+              m_hits = int(round(sum(r["model"]["hits_at_5"])))
+              l_hits = int(round(sum(r["lexical"]["hits_at_5"])))
+              x_hits = int(round(sum(r["mix"]["hits_at_5"])))
+              pr_m = r["model"]["passage_recall_at_5"]
+              pr_l = r["lexical"]["passage_recall_at_5"]
+              pr_x = r["mix"]["passage_recall_at_5"]
+              tok5 = info["tokens_agent"]["5"]
+              lines.append(
+                  f"| `{v}` | {info['n_chunks']} | {m_hits}/40 | {l_hits}/40 | {x_hits}/40 | {pr_m:.3f} / {pr_l:.3f} / {pr_x:.3f} | {tok5} |"
+              )
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("\n".join(lines) + "\n")
+          EOF
+
+      - name: Publier le résultat Option C
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: option-c-${{ inputs.model }}
+          path: results/option-c-${{ inputs.model }}.json
+          if-no-files-found: warn
