@@ -140,6 +140,7 @@ Trois répartitions possibles. Les dollars sont ceux de la section 2 (300 appels
 - **Fenêtre de contexte Gemini :** seuls les Gemini 4 l'indiquent (1 M tokens). Pour `gemini-3.1-flash-lite`, à lire sur sa page modèle.
 - **Comportement 429 sous charge, poids de l'environnement GitHub Actions :** aucun 429 obtenu au probe du 2026-11-28 (voir section 8) ; le comportement sous charge réelle reste à observer. Poids de l'environnement Actions : non mesuré.
 - **Poids du venv fastembed :** 147 Mo avant téléchargement, 155 Mo après. La hausse de 8 Mo n'est pas expliquée.
+- **Modèles Option C (M1b3-C, non mesurés en Actions) :** `google/embeddinggemma-300m` (1,24 Go, 768 dim, 2 048 tokens) et `intfloat/multilingual-e5-large` (2,24 Go, 1 024 dim, 512 tokens) ; durée d'exécution dans Actions à mesurer lors du premier run `option-c-eval.yml`.
 - **Dates de mise à jour :** Vercel Hobby et conditions d'usage dans les pages lues ; la date de la page GitHub n'est pas indiquée.
 
 ## 6. Fiche des clés (T5)

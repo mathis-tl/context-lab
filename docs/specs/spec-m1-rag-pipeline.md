@@ -70,3 +70,15 @@ Mis à jour : 2026-12-02 (M1b1 commité, troncature 128 tokens, décision B). Co
 • **Fait (`M1b1` + `M1b2`) :** `pyproject.toml` (`sqlite-vec` 0.1.9 + groupe `embed = ["fastembed"]`, `.venv` local 32 Mo), `rag/config.py`, `rag/textnorm.py`, `rag/chunking.py`, `rag/embeddings.py`, `rag/store.py`, `rag/eval_retrieval.py`, `.github/workflows/embed-eval.yml`, `tests/test_chunking.py`, `tests/test_embeddings.py`, `tests/test_store.py`, `tests/test_eval_retrieval.py`.
 
 • **En attente :** premier lancement manuel du workflow `embed-eval.yml` dans GitHub Actions (après commit/push sur accord de Mathis) pour obtenir les mesures `recall@k` réelles.
+
+### D. Option C : protocole de test (`M1b3-C`)
+
+• **Modèles testés (Actions uniquement, non adoptés dans le pipeline) :** `google/embeddinggemma-300m` (`gemma`, 768 dim, 2 048 tokens, 1,24 Go ; préfixes `"task: search result | query: "` et `"title: none | text: "`) et `intfloat/multilingual-e5-large` (`e5`, 1 024 dim, 512 tokens, 2,24 Go ; préfixes `"query: "` et `"passage: "`), déclarés dans `OPTION_C_MODELS` (`rag/config.py`).
+
+• **Préfixes & Cache (`rag/embeddings.py`) :** `FastembedEmbedder` ajoute `embed_queries` / `embed_documents` (préfixe puis `embed()`, qui vérifie `max_tokens` avec préfixe et jetons spéciaux inclus) ; `embed_in_batches` inclut le préfixe dans l'empreinte de cache.
+
+• **Lexical & Mélange (`rag/lexical.py`) :** TF-IDF en Python pur (`[a-zàâçéèêëîïôûùü]+`, longueur > 2, sans liste de mots vides, poids `(1 + ln(n)) * ln(N / df)`, cosinus) et mélange à poids fixe `alpha = 0,5` par z-scores question par question.
+
+• **Évaluation & Garde-fous (`rag/eval_option_c.py`, `.github/workflows/option-c-eval.yml`) :** 1 vecteur par chunk entier (sans fenêtres) sur les 4 variantes (620 chunks + 40 questions = 660 textes), 3 classements (`model`, `lexical`, `mix`), `recall@k`, `passage_recall_at_5` (55 ancres), durées et `tokens_agent`. Garde-fous : `MAX_TEXTS = 3000`, projection de durée après `--probe-batch` textes (`> --max-seconds` -> échec), ressources runner (disque ≥ 8 Go, RAM ≥ 7 Go), tests réels bloquants `tests/test_real_option_c.py` (`REAL_MODEL_TESTS=1`, `OPTION_C_MODEL`).
+
+• **Ce qui n'est PAS adopté :** aucune bascule de modèle, aucun réglage de poids `alpha`, aucun index `sqlite-vec` pour ces modèles.
