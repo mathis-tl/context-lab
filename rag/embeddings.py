@@ -7,9 +7,11 @@ import json
 import math
 from collections.abc import Callable, Sequence
 from pathlib import Path
+from typing import Any
 
 from rag.config import (
     EMBEDDING_CACHE_DIR,
+    EMBEDDING_MAX_TOKENS,
     EMBEDDING_MODEL,
     FAKE_EMBEDDING_DIM,
     WINDOW_OVERLAP,
@@ -41,19 +43,68 @@ def make_windows(
     overlap: int = WINDOW_OVERLAP,
     tokenize: Callable[[str], list[str]] | None = None,
     detokenize: Callable[[list[str]], str] | None = None,
+    offsets: Callable[[str], list[tuple[int, int]]] | None = None,
+    count: Callable[[str], int] | None = None,
 ) -> list[tuple[int, int, str]]:
     """Découpe un texte en fenêtres glissantes de tokens avec chevauchement.
 
     Entrée : embed_text (str) ; window_tokens (int > 0, défaut 128) ; overlap (int >= 0 et
-    < window_tokens, défaut 32) ; tokenize / detokenize (callables optionnels, défaut mots).
-    Comment : avance par pas de (window_tokens - overlap). Si le texte tient dans
-    window_tokens, renvoie une seule fenêtre ; la dernière fenêtre est bornée à la fin
-    du texte. Exemple : 300 tokens, fenêtre 128, chevauchement 32 (pas 96) donne 3 fenêtres
-    (0..128), (96..224) et (192..300).
+    < fenêtre utile, défaut 32) ; tokenize / detokenize (callables optionnels, défaut mots) ;
+    offsets (callable optionnel renvoyant les bornes (début, fin) en caractères des tokens
+    sans jetons spéciaux) ; count (callable optionnel comptant les tokens d'une fenêtre,
+    jetons spéciaux inclus, pour raccourcir si la retokenisation dépasse window_tokens).
+    Comment : en mode offsets (tokens du modèle), réserve 2 places pour les jetons spéciaux
+    (fenêtre utile = window_tokens - 2 = 126, pas = 94) et découpe directement embed_text
+    par plages de caractères pour garantir un extrait exact. Si count est fourni et dépasse
+    window_tokens, raccourcit fin d'un token à la fois tout en interdisant tout trou
+    (fin <= debut + pas) ou fenêtre vide. En mode mots (défaut pour FakeEmbedder), avance
+    par pas de (window_tokens - overlap).
     Sortie : list[tuple[int, int, str]] de (début, fin, texte_fenêtre) ; liste vide si
     embed_text est vide.
-    Piège : lève ValueError si window_tokens <= 0, overlap < 0 ou overlap >= window_tokens.
+    Piège : lève ValueError si les paramètres sont invalides, si le raccourcissement crée
+    un trou ou une fenêtre vide, ou si la borne de sécurité est atteinte.
     """
+    if offsets is not None:
+        content_window = window_tokens - 2
+        if content_window <= 0 or overlap < 0 or overlap >= content_window:
+            raise ValueError(
+                f"Paramètres invalides : window_tokens={window_tokens}, overlap={overlap}."
+            )
+        offs = offsets(embed_text)
+        if not offs:
+            return []
+        n = len(offs)
+        if n <= content_window and count is None:
+            return [(0, n, embed_text[offs[0][0] : offs[-1][1]])]
+        pas = content_window - overlap
+        fenetres: list[tuple[int, int, str]] = []
+        debut = 0
+        while debut < n:
+            fin = min(debut + content_window, n)
+            char_start = offs[debut][0]
+            texte_fenetre = embed_text[char_start : offs[fin - 1][1]]
+            if count is not None:
+                max_steps = fin - debut
+                steps = 0
+                while count(texte_fenetre) > window_tokens:
+                    steps += 1
+                    if steps > max_steps:
+                        raise ValueError(
+                            f"Borne de sécurité atteinte sur la fenêtre [{debut}, {fin})."
+                        )
+                    fin -= 1
+                    if fin <= debut or (fin < n and fin <= debut + pas):
+                        raise ValueError(
+                            f"Impossible de raccourcir la fenêtre [{debut}, {fin}) "
+                            "sans trou ni fenêtre vide."
+                        )
+                    texte_fenetre = embed_text[char_start : offs[fin - 1][1]]
+            fenetres.append((debut, fin, texte_fenetre))
+            if fin >= n:
+                break
+            debut += pas
+        return fenetres
+
     if window_tokens <= 0 or overlap < 0 or overlap >= window_tokens:
         raise ValueError(f"Paramètres invalides : window_tokens={window_tokens}, overlap={overlap}.")
     tok_fn = tokenize or (lambda s: s.split())
@@ -65,7 +116,7 @@ def make_windows(
     if n <= window_tokens:
         return [(0, n, detok_fn(tokens))]
     pas = window_tokens - overlap
-    fenetres: list[tuple[int, int, str]] = []
+    fenetres = []
     debut = 0
     while debut < n:
         fin = min(debut + window_tokens, n)
@@ -117,6 +168,92 @@ class FakeEmbedder:
         return resultat
 
 
+class ModelTokenizer:
+    """Découpeur réel du modèle d'embeddings sans troncature ni remplissage."""
+
+    def __init__(self, tokenizer_or_path: str | Path | Any) -> None:
+        """Charge une copie du tokenizer HuggingFace sans troncature ni remplissage.
+
+        Entrée : tokenizer_or_path (str | Path vers tokenizer.json, ou objet Tokenizer).
+        Comment : charge depuis le fichier ou clone via to_str() pour ne jamais muter
+        le tokenizer interne de fastembed, puis appelle no_truncation() et no_padding().
+        Sortie : instance ModelTokenizer prête à compter et fournir les offsets.
+        Piège : lève ImportError si le paquet tokenizers est absent.
+        """
+        if isinstance(tokenizer_or_path, str | Path):
+            from tokenizers import Tokenizer
+
+            tok = Tokenizer.from_file(str(tokenizer_or_path))
+            tok.no_truncation()
+            tok.no_padding()
+            self._tok = tok
+        elif hasattr(tokenizer_or_path, "to_str"):
+            from tokenizers import Tokenizer
+
+            tok = Tokenizer.from_str(tokenizer_or_path.to_str())
+            tok.no_truncation()
+            tok.no_padding()
+            self._tok = tok
+        else:
+            self._tok = tokenizer_or_path
+
+    @classmethod
+    def from_fastembed(cls, embedder: FastembedEmbedder) -> ModelTokenizer:
+        """Construit ModelTokenizer depuis le cache ou l'objet TextEmbedding de fastembed.
+
+        Entrée : embedder (FastembedEmbedder déjà initialisé).
+        Comment : cherche tokenizer.json dans embedder.cache_dir (en privilégiant le nom
+        du modèle), sinon clone le tokenizer interne de TextEmbedding via to_str().
+        Sortie : ModelTokenizer sans troncature ni remplissage.
+        Piège : lève FileNotFoundError si aucun tokenizer n'est trouvé.
+        """
+        cache_dir = getattr(embedder, "cache_dir", None)
+        if cache_dir is not None:
+            paths = sorted(Path(cache_dir).rglob("tokenizer.json"))
+            if paths:
+                short_name = embedder.model_name.split("/")[-1].lower()
+                for p in paths:
+                    if short_name in str(p).lower():
+                        return cls(p)
+                return cls(paths[0])
+        inner_tok = getattr(getattr(embedder._model, "model", None), "tokenizer", None)
+        if inner_tok is not None:
+            return cls(inner_tok)
+        raise FileNotFoundError(
+            f"Impossible de trouver tokenizer.json pour {embedder.model_name} dans {cache_dir}."
+        )
+
+    def offsets(self, text: str) -> list[tuple[int, int]]:
+        """Renvoie les bornes en caractères de chaque token sans jetons spéciaux.
+
+        Entrée : text (str).
+        Comment : encode avec add_special_tokens=False et lit enc.offsets.
+        Sortie : list[tuple[int, int]] des plages (début, fin) dans text.
+        """
+        enc = self._tok.encode(text, add_special_tokens=False)
+        return list(enc.offsets)
+
+    def tokenize(self, text: str) -> list[str]:
+        """Découpe un texte en tokens du modèle sans jetons spéciaux.
+
+        Entrée : text (str).
+        Comment : encode avec add_special_tokens=False et lit enc.tokens.
+        Sortie : list[str] des tokens du modèle.
+        """
+        enc = self._tok.encode(text, add_special_tokens=False)
+        return list(enc.tokens)
+
+    def count_tokens(self, text: str, add_special_tokens: bool = False) -> int:
+        """Compte le nombre de tokens du modèle pour un texte donné.
+
+        Entrée : text (str) ; add_special_tokens (bool, défaut False).
+        Comment : encode text et renvoie la longueur de enc.ids sans troncature.
+        Sortie : int >= 0.
+        """
+        enc = self._tok.encode(text, add_special_tokens=add_special_tokens)
+        return len(enc.ids)
+
+
 class FastembedEmbedder:
     """Wrapper léger autour de fastembed (importé uniquement à l'instanciation)."""
 
@@ -129,7 +266,7 @@ class FastembedEmbedder:
 
         Entrée : model_name (str, défaut EMBEDDING_MODEL) ; cache_dir (str | Path).
         Comment : importe fastembed.TextEmbedding dans le constructeur pour éviter toute
-        dépendance locale hors Actions, puis initialise le modèle avec cache_dir.
+        dépendance locale hors Actions, initialise le modèle et charge ModelTokenizer.
         Sortie : instance FastembedEmbedder prête à appeler embed().
         Piège : lève ImportError si le groupe optionnel « embed » n'est pas installé.
         """
@@ -137,19 +274,29 @@ class FastembedEmbedder:
         from fastembed import TextEmbedding
 
         self.model_name = model_name
+        self.cache_dir = Path(cache_dir)
         self.version = getattr(fastembed, "__version__", "unknown")
+        self.max_tokens = EMBEDDING_MAX_TOKENS
         self._model = TextEmbedding(model_name=model_name, cache_dir=str(cache_dir))
+        self._tokenizer = ModelTokenizer.from_fastembed(self)
 
     def embed(self, texts: Sequence[str]) -> list[list[float]]:
         """Vectorise une séquence de textes via fastembed et normalise chaque vecteur.
 
         Entrée : texts (Sequence[str]) de fenêtres ou requêtes.
-        Comment : appelle self._model.embed(list(texts)) puis normalise chaque vecteur à
-        longueur 1. Exemple : 64 fenêtres -> 64 vecteurs de 384 dimensions.
+        Comment : vérifie d'abord qu'aucun texte ne dépasse max_tokens (128, jetons spéciaux
+        inclus), appelle self._model.embed(list(texts)) puis normalise à longueur 1.
         Sortie : list[list[float]] de vecteurs normalisés.
+        Piège : lève ValueError si un texte dépasse max_tokens (avec le compte exact).
         """
         if not texts:
             return []
+        for text in texts:
+            n_tokens = self._tokenizer.count_tokens(text, add_special_tokens=True)
+            if n_tokens > self.max_tokens:
+                raise ValueError(
+                    f"Texte trop long pour {self.model_name} : {n_tokens} tokens > {self.max_tokens}."
+                )
         return [normalize(v.tolist()) for v in self._model.embed(list(texts))]
 
 

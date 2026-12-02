@@ -1,5 +1,6 @@
 """Tests unitaires pour rag/eval_retrieval.py (ancres, deux modes recall@k, bootstrap, verdict)."""
 
+import json
 from pathlib import Path
 
 from rag.embeddings import FakeEmbedder, make_windows
@@ -9,6 +10,7 @@ from rag.eval_retrieval import (
     chunk_hits_anchor,
     evaluate_variant,
     paired_bootstrap_diff,
+    run_evaluation,
     switch_verdict,
 )
 
@@ -123,3 +125,46 @@ def test_agent_tokens_estimate():
     chunks = [{"text": "a b c d"}, {"text": "e f g h i j"}]  # 4 et 6 tokens -> médiane 5
     est = agent_tokens_estimate(chunks, ks=(1, 5))
     assert est == {1: 5, 5: 25}
+
+
+def test_run_evaluation_fake_embedder_writes_window_unit_mots(tmp_path: Path):
+    pages_path = tmp_path / "pages.jsonl"
+    pages_path.write_text(
+        json.dumps(
+            {
+                "page": 117,
+                "lines": [
+                    {"text": "Loi 11 Hors-jeu", "level": 1},
+                    {"text": "Un joueur est en position de hors-jeu.", "level": 0},
+                ],
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    questions_path = tmp_path / "questions.json"
+    questions_path.write_text(
+        json.dumps(
+            [
+                {
+                    "id": "q1",
+                    "type": "single",
+                    "question": "Quand un joueur est-il hors-jeu ?",
+                    "needs": [{"page": 117, "anchor": "position de hors-jeu"}],
+                }
+            ]
+        ),
+        encoding="utf-8",
+    )
+    out_path = tmp_path / "embed-eval.json"
+    rapport = run_evaluation(
+        pages_path=pages_path,
+        questions_path=questions_path,
+        index_dir=tmp_path / "index",
+        out_path=out_path,
+        cache_path=tmp_path / "vectors.json",
+        use_fastembed=False,
+    )
+    assert rapport["window_unit"] == "mots"
+    saved = json.loads(out_path.read_text(encoding="utf-8"))
+    assert saved["window_unit"] == "mots"

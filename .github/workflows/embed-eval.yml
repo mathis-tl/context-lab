@@ -29,8 +29,8 @@ jobs:
       - name: Installer Python 3.12
         run: uv python install 3.12
 
-      - name: Installer les dépendances (groupe embed)
-        run: uv sync --group embed
+      - name: Installer les dépendances (groupes dev et embed)
+        run: uv sync --group dev --group embed
 
       - name: Restaurer le cache modèle fastembed
         uses: actions/cache@v4
@@ -45,6 +45,11 @@ jobs:
           key: vectors-${{ runner.os }}-${{ hashFiles('data/corpus/pages.jsonl', 'data/questions.json', 'rag/chunking.py', 'rag/config.py', 'rag/embeddings.py') }}
           restore-keys: |
             vectors-${{ runner.os }}-
+
+      - name: Vérifier les tests modèle réel (toutes variantes et ancres)
+        env:
+          REAL_MODEL_TESTS: "1"
+        run: uv run pytest tests/test_real_model.py -q
 
       - name: Lancer l'évaluation retrieval
         env:
@@ -75,6 +80,7 @@ jobs:
               "## Résumé M1b2 — Retrieval",
               "",
               f"- Modèle : `{data['model']}`",
+              f"- Unité de fenêtre : `{data.get('window_unit', 'inconnu')}`",
               f"- Budget : `calls={data['budget']['calls']}`, `estimated_tokens={data['budget']['estimated_tokens']}`, `total_texts={data['budget']['total_texts']}`",
               f"- Durée totale : {data['durations_s']['total']} s",
               "",

@@ -11,7 +11,7 @@ dev = [
     "ruff",
 ]
 extract = ["pdfplumber"]
-embed = ["fastembed"]
+embed = ["fastembed", "tokenizers"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

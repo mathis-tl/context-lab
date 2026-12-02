@@ -121,6 +121,7 @@ dev = [
 ]
 embed = [
     { name = "fastembed" },
+    { name = "tokenizers" },
 ]
 extract = [
     { name = "pdfplumber" },
@@ -134,7 +135,10 @@ dev = [
     { name = "pytest" },
     { name = "ruff" },
 ]
-embed = [{ name = "fastembed" }]
+embed = [
+    { name = "fastembed" },
+    { name = "tokenizers" },
+]
 extract = [{ name = "pdfplumber" }]
 
 [[package]]

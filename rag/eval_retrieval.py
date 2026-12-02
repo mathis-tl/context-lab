@@ -31,6 +31,7 @@ from rag.corpus import load_pages
 from rag.embeddings import (
     FakeEmbedder,
     FastembedEmbedder,
+    ModelTokenizer,
     embed_in_batches,
     load_vector_cache,
     make_windows,
@@ -238,11 +239,13 @@ def evaluate_variant(
     cache: dict[str, list[float]] | None = None,
     tokenize: Callable[[str], list[str]] | None = None,
     detokenize: Callable[[list[str]], str] | None = None,
+    offsets: Callable[[str], list[tuple[int, int]]] | None = None,
+    count: Callable[[str], int] | None = None,
 ) -> dict:
     """Indexe une variante par fenêtres et évalue recall@k dans les deux modes.
 
     Entrée : variant (str) ; chunks ; questions ; embedder ; db_path ; ks ; window_tokens ;
-    overlap ; cache optionnel ; tokenize / detokenize optionnels.
+    overlap ; cache optionnel ; tokenize / detokenize / offsets / count optionnels.
     Comment : 1) découpe chaque chunk["embed_text"] en fenêtres ; 2) vectorise les
     fenêtres et les questions via embed_in_batches ; 3) construit l'index sqlite-vec ;
     4) évalue recall_at_k en mode toutes fenêtres et première fenêtre seule.
@@ -256,6 +259,8 @@ def evaluate_variant(
             overlap=overlap,
             tokenize=tokenize,
             detokenize=detokenize,
+            offsets=offsets,
+            count=count,
         )
         for rang, (_, _, w_text) in enumerate(wins):
             fenetres_meta.append((c["id"], rang, w_text))
@@ -322,9 +327,29 @@ def run_evaluation(
     pages = load_pages(pages_path)
     questions = json.loads(questions_path.read_text(encoding="utf-8"))
 
+    embedder: FakeEmbedder | FastembedEmbedder
+    offsets_fn: Callable[[str], list[tuple[int, int]]] | None = None
+    tok_fn: Callable[[str], list[str]] | None = None
+    count_fn: Callable[[str], int] | None = None
+    if use_fastembed:
+        embedder = FastembedEmbedder(model_name=EMBEDDING_MODEL)
+        tokenizer = ModelTokenizer.from_fastembed(embedder)
+        offsets_fn = tokenizer.offsets
+        tok_fn = tokenizer.tokenize
+
+        def _count_special(s: str) -> int:
+            return tokenizer.count_tokens(s, add_special_tokens=True)
+
+        count_fn = _count_special
+    else:
+        embedder = FakeEmbedder()
+
     chunks_par_variante = {v: make_chunks(pages, v) for v in VARIANTS}
     fenetres_par_variante = {
-        v: sum(len(make_windows(c["embed_text"])) for c in cs)
+        v: sum(
+            len(make_windows(c["embed_text"], offsets=offsets_fn, count=count_fn))
+            for c in cs
+        )
         for v, cs in chunks_par_variante.items()
     }
     total_textes = sum(fenetres_par_variante.values()) + len(questions)
@@ -338,9 +363,6 @@ def run_evaluation(
     if total_textes > max_texts:
         raise ValueError(f"Budget dépassé : {total_textes} textes > plafond {max_texts}.")
 
-    embedder: FakeEmbedder | FastembedEmbedder = (
-        FastembedEmbedder(model_name=EMBEDDING_MODEL) if use_fastembed else FakeEmbedder()
-    )
     vec_cache = load_vector_cache(cache_path)
 
     resultats_variantes: dict[str, dict] = {}
@@ -354,6 +376,9 @@ def run_evaluation(
             embedder=embedder,
             db_path=index_dir / f"{v}.sqlite",
             cache=vec_cache,
+            tokenize=tok_fn,
+            offsets=offsets_fn,
+            count=count_fn,
         )
         durees[v] = round(time.monotonic() - tv0, 2)
 
@@ -365,6 +390,7 @@ def run_evaluation(
 
     rapport = {
         "model": getattr(embedder, "model_name", EMBEDDING_MODEL),
+        "window_unit": "tokens" if use_fastembed else "mots",
         "budget": {
             "calls": 0,
             "estimated_tokens": 0,
