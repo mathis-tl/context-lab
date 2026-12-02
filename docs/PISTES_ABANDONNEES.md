@@ -13,3 +13,5 @@ Ce fichier liste en **1 ligne factuelle par piste** les choix testés puis écar
 • **◾️ Coller les sorties complètes de tests et sondes dans les fichiers de spec :** écarté le 30/11 (faisait gonfler les `.md` jusqu'à 62 Ko et noyait l'Architecte ; remplacé par `.claude/check.sh` + `git diff` + retour de 15 lignes max dans `.agent-work/TICKET.md`).
 
 • **◾️ Maintenir un second `Etat.md` à la main dans Obsidian comme source d'entrée pour l'IA :** écarté le 30/11 (provoquait une dérive entre le dépôt et Obsidian ; le dépôt est l'unique source de vérité et `scripts/sync_obsidian.py` met à jour Obsidian automatiquement en sortie).
+
+• **◾️ Retirer seulement les `~~` du texte vectorisé :** écarté le 30/11 (fusionne ancienne et nouvelle règle, ex. p. 182 « six huit » ; remplacé par la décision D : `text` garde `~~…~~` pour l'agent, `embed_text` supprime les passages barrés).

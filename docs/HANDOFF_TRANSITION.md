@@ -1,27 +1,27 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-11-30 (fin de M1a : tickets `M1a5` + nettoyage ; prochaine session dédiée à M1b).
+Mis à jour : 2026-11-30 (fin de `M1b1` : constantes + découpage en chunks avec double texte ; prochain ticket : `M1b2`).
 
 
 
 ## 1. Ce qui a été livré et vérifié (branche `m1-rag`, non poussée)
 
-• **Commits :** `08bd7f0` (architecture documentaire en 5 zones), `e1d721d` (extraction M1a et 40 questions), `280939e` (lignes par ligne d'écriture et barrés `~~`), `b7645c2` (suppression du code de rattrapage devenu inutile).
+• **Fichiers ajoutés ou modifiés (non commités) :** `rag/config.py`, `rag/chunking.py`, `rag/textnorm.py` (`strip_strike_marks`, `drop_struck_text`), `tests/test_chunking.py`, `tests/test_textnorm.py`, `.gitignore` (`.cache/`, `results/index/`).
 
-• **`bash .claude/check.sh` vert :** `ruff`, `149 passed` dans `pytest` (28 tests du code supprimé retirés), `code_map.py --check`.
+• **`bash .claude/check.sh` vert :** `ruff`, `166 passed` dans `pytest`, `code_map.py --check`, synchronisation Obsidian.
 
-• **Corpus (`data/corpus/pages.jsonl`) :** 1 425 lignes sur 68 demi-pages, regroupées par ligne d'écriture (`base = hauteur − matrix[5]`, tolérance 1 pt). 44 passages barrés marqués `~~…~~` (42 traits rouge sombre de 1,0 pt, p. 182–200 ; un trait coupé par un caractère non barré donne deux passages). 4 fins de phrase récupérées (p. 131, 132, 139, 179), puces rattachées au bon élément, mots en gras de la p. 199 replacés dans leur phrase. Écart de complétude maximal : 0,09 % des lettres (p. 182).
+• **Décision D appliquée sur les passages barrés `~~…~~` :** chaque chunk porte `text` (marques `~~` conservées, utilisé pour `n_chars` et les fenêtres) et `embed_text` (`drop_struck_text(text)` sans passages barrés, lève `ValueError` si vide). Aucune coupure `chunk_fixed` ne tombe dans un passage `~~…~~`.
 
-• **Questions :** les 55 ancres des 40 questions sont trouvées mot pour mot ; aucune ne touche un passage barré.
+• **Mesures sur `data/corpus/pages.jsonl` (rapport `python -m rag.chunking`) :**
+  `fixed-400` : 312 chunks (méd. 397, max 400, 33 avec barrés, part max 62,0 %) ;
+  `fixed-800` : 127 chunks (méd. 798, max 800, 22 avec barrés, part max 39,0 %) ;
+  `fixed-1600` : 59 chunks (méd. 1 597, max 1 600, 16 avec barrés, part max 19,4 %) ;
+  `structure` : 122 chunks (méd. 604, max 1 599, 19 avec barrés, part max 46,3 %, somme `n_struck_chars` = 1 395).
 
 
 
-## 2. Points ouverts pour M1b
+## 2. Points ouverts pour M1b2
 
-• **Décision à prendre en premier :** que faire du texte barré (anciennes règles) dans les chunks et les embeddings ? Le garder tel quel, retirer seulement les `~~`, ou le retirer du texte vectorisé. Une sonde courte peut mesurer combien de caractères barrés tombent dans chaque variante de chunk.
+• **Prochain module (`M1b2`) :** `rag/embeddings.py` (`normalize`, `FakeEmbedder`, `FastembedEmbedder`, `embed_in_batches`), `rag/store.py` (`sqlite-vec`), `rag/eval_retrieval.py` (`chunk_hits_anchor` avec `strip_strike_marks`, `recall@k`, bootstrap, troncature) + `tests/test_eval_retrieval.py`.
 
-• **Contrat d'évaluation :** `chunk_hits_anchor` doit ignorer les marques `~~` pour comparer les ancres au texte des chunks.
-
-• **Limites encore acceptées :** les lignes de tableau p. 147–148 ne passent ni par le regroupement par base ni par les `~~` ; l'en-tête p. 147 est fusionné ; l'ordre de lecture local p. 199–200 n'est pas corrigé. Le test de complétude contre le PDF est ignoré si `pdfplumber` ou le PDF (hors dépôt) manque.
-
-• **Avant tout push du dépôt public :** `docs/STATE.md` et `docs/specs/spec-m1-rag-pipeline.md` contiennent des chemins absolus `/Users/...`, à remplacer par des liens relatifs.
+• **Limites connues (inchangées depuis M1a) :** tableaux p. 147–148 hors regroupement par base et hors `~~`, ordre local p. 199–200, chemins absolus dans `docs/` à relativiser avant push public.

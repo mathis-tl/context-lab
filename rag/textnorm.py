@@ -14,6 +14,8 @@ _TABLE = str.maketrans(
     }
 )
 _BLANCS = re.compile(r"\s+")
+_PASSAGES_BARRES = re.compile(r"~~.*?~~", flags=re.DOTALL)
+_ESPACES_MULTIPLES = re.compile(r" +")
 
 
 def normalize_for_match(texte: str) -> str:
@@ -34,3 +36,32 @@ def normalize_for_match(texte: str) -> str:
     s = unicodedata.normalize("NFC", texte).translate(_TABLE).casefold()
     s = _BLANCS.sub(" ", s).strip()
     return unicodedata.normalize("NFC", s)
+
+
+def strip_strike_marks(texte: str) -> str:
+    """Retire uniquement les marques « ~~ » d'un texte, en gardant le texte barré.
+
+    Entrée : texte (str) quelconque, éventuellement vide. Aucune valeur interdite.
+    Comment : remplace chaque occurrence de « ~~ » par une chaîne vide, sans modifier
+    les espaces ni les passages qui étaient entre les marques. Exemple :
+    « un maximum de ~~six~~ huit peuvent » -> « un maximum de six huit peuvent ».
+    Sortie : str sans aucune marque « ~~ ».
+    """
+    return texte.replace("~~", "")
+
+
+def drop_struck_text(texte: str) -> str:
+    """Retire chaque passage barré « ~~…~~ » entier pour préparer le texte vectorisé.
+
+    Entrée : texte (str) quelconque, éventuellement multiligne ou vide. Aucune valeur interdite.
+    Comment : 1) supprime chaque passage « ~~…~~ » (y compris son contenu) ; 2) sur chaque
+    ligne séparée par « \\n », réduit les suites d'espaces à une seule et rogne les espaces
+    de bord sans toucher aux retours à la ligne. Exemple :
+    « un maximum de ~~six~~ huit peuvent » -> « un maximum de huit peuvent ».
+    Sortie : str nettoyée pour l'indexation vectorielle ; chaîne vide si tout était barré.
+    Piège : suppose que les marques « ~~ » vont par paires ; un « ~~ » orphelin reste tel quel.
+    """
+    sans_barres = _PASSAGES_BARRES.sub("", texte)
+    return "\n".join(
+        _ESPACES_MULTIPLES.sub(" ", ligne).strip(" ") for ligne in sans_barres.split("\n")
+    )

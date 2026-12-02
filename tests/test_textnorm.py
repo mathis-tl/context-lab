@@ -1,4 +1,4 @@
-from rag.textnorm import normalize_for_match
+from rag.textnorm import drop_struck_text, normalize_for_match, strip_strike_marks
 
 
 def test_casse_egalisee():
@@ -39,3 +39,21 @@ def test_chaine_vide():
 
 def test_espaces_de_debut_et_fin_rognes():
     assert normalize_for_match("  Un coup franc  ") == "un coup franc"
+
+
+def test_strip_strike_marks_garde_le_texte():
+    assert strip_strike_marks("un maximum de ~~six~~ huit peuvent") == "un maximum de six huit peuvent"
+    assert strip_strike_marks("sans marque") == "sans marque"
+    assert strip_strike_marks("") == ""
+
+
+def test_drop_struck_text_exemple_ticket():
+    assert drop_struck_text("un maximum de ~~six~~ huit peuvent") == "un maximum de huit peuvent"
+
+
+def test_drop_struck_text_bords_et_multiligne():
+    assert drop_struck_text("~~ancien~~ nouveau") == "nouveau"
+    assert drop_struck_text("nouveau ~~ancien~~") == "nouveau"
+    assert drop_struck_text("~~tout barré~~") == ""
+    assert drop_struck_text("ligne 1 ~~barré~~ fin\n~~début~~ ligne 2") == "ligne 1 fin\nligne 2"
+    assert drop_struck_text("a\n\nb") == "a\n\nb"

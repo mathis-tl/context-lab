@@ -22,3 +22,7 @@ data/raw/*
 
 # Système
 .DS_Store
+
+# Cache embeddings et index vectoriels (M1b)
+.cache/
+results/index/

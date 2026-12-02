@@ -1,0 +1,26 @@
+"""Constantes du pipeline RAG (jalon M1b : chunking, embeddings, évaluation)."""
+
+from pathlib import Path
+
+# Corpus par défaut
+DEFAULT_PAGES_PATH = Path("data/corpus/pages.jsonl")
+
+# Embeddings (fastembed dans GitHub Actions uniquement ; FakeEmbedder 16D en local)
+EMBEDDING_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+EMBEDDING_CACHE_DIR = ".cache/fastembed"
+FAKE_EMBEDDING_DIM = 16
+
+# Variantes de découpage en chunks
+FIXED_SIZES = (400, 800, 1600)
+FIXED_OVERLAP = 120
+
+STRUCTURE_SPLIT_LEVEL = 2
+STRUCTURE_MAX_CHARS = 1600
+STRUCTURE_MIN_CHARS = 150
+
+VARIANTS = ("fixed-400", "fixed-800", "fixed-1600", "structure")
+
+# Évaluation retrieval (recall@k et intervalle de confiance bootstrap 95 %)
+KS = (1, 3, 5, 10)
+BOOTSTRAP_RESAMPLES = 1000
+BOOTSTRAP_SEED = 0

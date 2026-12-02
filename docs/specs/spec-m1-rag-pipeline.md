@@ -1,6 +1,6 @@
 # Spécification Vivante : Jalon M1 — Pipeline RAG (Corpus, Questions, Chunking & Éval)
 
-Mis à jour : 2026-11-30 (M1a5). Consolide l'état actif de M1a (extraction & questions) et les spécifications de M1b (chunking, embeddings, base vectorielle `sqlite-vec`, `recall@k`).
+Mis à jour : 2026-11-30 (M1b1). Consolide l'état actif de M1a (extraction & questions) et les spécifications de M1b (chunking, embeddings, base vectorielle `sqlite-vec`, `recall@k`).
 
 
 
@@ -16,7 +16,7 @@ Mis à jour : 2026-11-30 (M1a5). Consolide l'état actif de M1a (extraction & qu
 
 • **Limites :** les lignes de tableau (p. 147–148) n'ont ni regroupement par base ni `~~` ; ordre local de lecture p. 199–200, mots en gras isolés p. 199 et en-tête fusionné p. 147 restent non corrigés. Le test de complétude contre le PDF exige `pdfplumber` et le PDF hors dépôt, sinon il est ignoré.
 
-**3.** **Jeu de questions (`data/questions.json`) :** 40 questions avec champs `id`, `type` (`single` / `multi`), `question`, `answer` (déduite des ancres) et `anchors` (passages exacts attendus pour évaluer le retrieval indépendamment des frontières de chunks). Le filtre anti-contamination (retirer les questions auxquelles le LLM répond sans contexte) est exécuté au jalon M3.
+**3.** **Jeu de questions (`data/questions.json`) :** 40 questions avec champs `id`, `type` (`single` / `multi`), `question`, `answer` (déduite des ancres) et `needs` (liste de `{"page": int, "anchor": str}` : 55 passages exacts attendus au total, pour évaluer le retrieval indépendamment des frontières de chunks). Le filtre anti-contamination (retirer les questions auxquelles le LLM répond sans contexte) est exécuté au jalon M3.
 
 
 
@@ -36,22 +36,20 @@ Mis à jour : 2026-11-30 (M1a5). Consolide l'état actif de M1a (extraction & qu
 
 • Évaluation : `KS = (1, 3, 5, 10)`, bootstrap 95 % sur `recall@5` (`BOOTSTRAP_RESAMPLES = 1000`, `BOOTSTRAP_SEED = 0`), séparation `single`/`multi`, diagnostic de troncature (mots dépassant la limite du modèle d'embeddings), affichage budget (`appels API : 0` + nombre de textes par variante).
 
-### B. Règles de découpage (`rag/chunking.py`)
+### B. Règles de découpage (`rag/chunking.py`, `rag/textnorm.py`)
 
 **1.** **Flux (`make_streams`) :** regroupe les pages de numéros consécutifs (117–161 = flux 1 ; 179–201 = flux 2). Aucun chunk ne chevauche deux flux.
 
-**2.** **Taille fixe (`chunk_fixed`) :** fenêtre de `size` caractères reculant jusqu'à la dernière espace (jamais au milieu d'un mot) ; le chunk suivant commence au début du mot contenant `fin − overlap` (chevauchement $\ge 120$ caractères).
+**2.** **Double texte et passages barrés `~~…~~` (décision D du 30/11) :** chaque chunk porte deux textes : `text` (affiché à l'agent, marques `~~` conservées) et `embed_text` (`drop_struck_text(text)` : passages `~~…~~` retirés pour l'indexation vectorielle, lève `ValueError` si vide). Les tailles (`size`, `n_chars`, `STRUCTURE_MAX_CHARS`, `STRUCTURE_MIN_CHARS`) sont mesurées sur `text`. `strip_strike_marks` retire uniquement les `~~` (pour `chunk_hits_anchor` en M1b2).
 
-**3.** **Par structure (`chunk_structure`) :** une section commence à une ligne de niveau $\le 2$ ; si > 1 600 caractères, coupée d'abord aux lignes de niveau 3 puis aux frontières de lignes sans chevauchement ; si < 150 caractères, fusionnée avec la suivante du même flux (ou précédente si dernière). Aucun ajout des titres parents dans le texte du chunk.
+**3.** **Taille fixe (`chunk_fixed`) :** fenêtre de `size` caractères reculant jusqu'à la dernière espace (jamais au milieu d'un mot) ; le chunk suivant commence au début du mot contenant `fin − overlap` (chevauchement $\ge 120$ caractères). **Jamais de coupure à l'intérieur d'un passage `~~…~~`** : si la fin ou le début du chunk suivant tombe dans un passage `~~…~~`, la borne recule au début de ce passage (nombre pair de `~~` garanti dans chaque `text`).
 
-**4.** **Métadonnées d'un chunk :** `id` (`<variante>-<numéro sur 4 chiffres>`), `variant`, `text`, `page_start`, `page_end`, `section`, `n_chars`.
+**4.** **Par structure (`chunk_structure`) :** une section commence à une ligne de niveau 1 ou 2 ($\le 2$) ; si > 1 600 caractères, coupée d'abord aux lignes de niveau 3 puis aux frontières de lignes sans chevauchement ; si < 150 caractères, fusionnée avec la suivante du même flux (ou précédente si dernière). Aucun ajout des titres parents dans le texte du chunk.
+
+**5.** **Métadonnées d'un chunk :** `id` (`<variante>-<numéro sur 4 chiffres>`), `variant`, `text`, `embed_text`, `page_start`, `page_end`, `section`, `n_chars`, `n_struck_chars` (caractères barrés hors marques `~~`).
 
 ### C. Modules à implémenter pour M1b (tests d'abord)
 
-• `rag/config.py` (constantes).
+• **Fait (`M1b1`) :** `rag/config.py`, `rag/textnorm.py` (`strip_strike_marks`, `drop_struck_text`), `rag/chunking.py` (`make_streams`, `chunk_fixed`, `chunk_structure`, `make_chunks`), `tests/test_chunking.py`.
 
-• `rag/chunking.py` + `tests/test_chunking.py`.
-
-• `rag/embeddings.py` (`normalize`, `FakeEmbedder`, `FastembedEmbedder`, `embed_in_batches`) + `rag/store.py` (`build_index`, `search` sur `sqlite-vec`).
-
-• `rag/eval_retrieval.py` (`chunk_hits_anchor`, `recall_at_k`, bootstrap, diagnostic de troncature) + `tests/test_eval_retrieval.py`.
+• **Restant (`M1b2`) :** `rag/embeddings.py` (`normalize`, `FakeEmbedder`, `FastembedEmbedder`, `embed_in_batches`), `rag/store.py` (`build_index`, `search` sur `sqlite-vec`), `rag/eval_retrieval.py` (`chunk_hits_anchor`, `recall_at_k`, bootstrap, diagnostic de troncature) + `tests/test_eval_retrieval.py`.
