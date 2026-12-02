@@ -1,6 +1,7 @@
-"""Tests réels sur le modèle fastembed (exécutés uniquement avec REAL_MODEL_TESTS=1)."""
+"""Tests réels sur le modèle gemma via fastembed (exécutés uniquement avec REAL_MODEL_TESTS=1)."""
 
 import json
+import math
 import os
 from pathlib import Path
 
@@ -16,110 +17,115 @@ from rag.chunking import make_chunks
 from rag.config import (
     DEFAULT_PAGES_PATH,
     DEFAULT_QUESTIONS_PATH,
+    EMBEDDING_DIM,
+    EMBEDDING_DOC_PREFIX,
+    EMBEDDING_MAX_TOKENS,
+    EMBEDDING_MODEL,
+    EMBEDDING_QUERY_PREFIX,
     VARIANTS,
-    WINDOW_OVERLAP,
-    WINDOW_TOKENS,
 )
 from rag.corpus import load_pages
-from rag.embeddings import FastembedEmbedder, ModelTokenizer, make_windows, normalize
-from rag.eval_retrieval import chunk_hits_anchor
+from rag.embeddings import FastembedEmbedder, ModelTokenizer
+from rag.eval_retrieval import run_evaluation
 
 
 @pytest.fixture(scope="module")
-def real_env() -> dict:
+def real_gemma_env() -> dict:
+    """Charge gemma et calcule les vecteurs de tous les chunks et questions."""
     pages = load_pages(Path(DEFAULT_PAGES_PATH))
     questions = json.loads(Path(DEFAULT_QUESTIONS_PATH).read_text(encoding="utf-8"))
-    emb = FastembedEmbedder()
+    emb = FastembedEmbedder(
+        model_name=EMBEDDING_MODEL,
+        max_tokens=EMBEDDING_MAX_TOKENS,
+        query_prefix=EMBEDDING_QUERY_PREFIX,
+        doc_prefix=EMBEDDING_DOC_PREFIX,
+    )
     tok = ModelTokenizer.from_fastembed(emb)
-
-    def _count(text: str) -> int:
-        return tok.count_tokens(text, add_special_tokens=True)
-
     chunks_by_variant = {v: make_chunks(pages, v) for v in VARIANTS}
-    windows_by_variant = {
-        v: [
-            (
-                c,
-                make_windows(
-                    c["embed_text"],
-                    window_tokens=WINDOW_TOKENS,
-                    overlap=WINDOW_OVERLAP,
-                    offsets=tok.offsets,
-                    count=_count,
-                ),
-            )
-            for c in chunks
-        ]
+    chunk_vecs = {
+        v: emb.embed_documents([c["embed_text"] for c in chunks])
         for v, chunks in chunks_by_variant.items()
     }
+    query_vecs = emb.embed_queries([q["question"] for q in questions])
     return {
         "emb": emb,
         "tok": tok,
-        "count": _count,
         "questions": questions,
-        "windows_by_variant": windows_by_variant,
+        "chunks_by_variant": chunks_by_variant,
+        "chunk_vecs": chunk_vecs,
+        "query_vecs": query_vecs,
     }
 
 
-def test_real_r1_all_windows_under_128_tokens(real_env: dict) -> None:
-    count_fn = real_env["count"]
-    for variant, items in real_env["windows_by_variant"].items():
-        for chunk, wins in items:
-            assert wins, f"{variant} {chunk['id']} : aucune fenêtre"
-            for _, _, w_text in wins:
-                n_tok = count_fn(w_text)
-                assert n_tok <= 128, f"{variant} {chunk['id']} : {n_tok} tokens > 128"
+def test_gemma_charge(real_gemma_env: dict) -> None:
+    """R-G1 : gemma se charge via fastembed sans secret HF et charge son tokenizer."""
+    emb = real_gemma_env["emb"]
+    tok = real_gemma_env["tok"]
+    assert emb.model_name == EMBEDDING_MODEL
+    assert tok.path is not None
 
 
-def test_real_r2_all_chunks_full_token_coverage(real_env: dict) -> None:
-    tok = real_env["tok"]
-    for variant, items in real_env["windows_by_variant"].items():
-        for chunk, wins in items:
-            n_tok = len(tok.offsets(chunk["embed_text"]))
-            couverts: set[int] = set()
-            for debut, fin, _ in wins:
-                couverts.update(range(debut, fin))
-            assert couverts == set(range(n_tok)), f"{variant} {chunk['id']} : trou de couverture"
+def test_gemma_dim_768(real_gemma_env: dict) -> None:
+    """R-G2 : dimension de sortie == EMBEDDING_DIM (768) pour tous les chunks et questions."""
+    for variant, vecs in real_gemma_env["chunk_vecs"].items():
+        for i, v in enumerate(vecs):
+            assert len(v) == EMBEDDING_DIM, f"{variant} chunk #{i} : dim {len(v)} != {EMBEDDING_DIM}"
+    for i, v in enumerate(real_gemma_env["query_vecs"]):
+        assert len(v) == EMBEDDING_DIM, f"question #{i} : dim {len(v)} != {EMBEDDING_DIM}"
 
 
-def test_real_r3_all_55_anchors_preserved_in_windows(real_env: dict) -> None:
-    questions = real_env["questions"]
-    ancres = [need["anchor"] for q in questions for need in q.get("needs", [])]
-    assert len(ancres) == 55
-    for variant, items in real_env["windows_by_variant"].items():
-        all_win_texts = [w_text for _, wins in items for _, _, w_text in wins]
-        for ancre in ancres:
-            assert any(
-                chunk_hits_anchor(w_text, ancre) for w_text in all_win_texts
-            ), f"{variant} : ancre absente des fenêtres : {ancre!r}"
+def test_gemma_max_tokens_2048(real_gemma_env: dict) -> None:
+    """R-G3 : préfixe et spéciaux inclus, aucun chunk ni question ne dépasse 2048 tokens."""
+    tok = real_gemma_env["tok"]
+    total = 0
+    for variant, chunks in real_gemma_env["chunks_by_variant"].items():
+        for c in chunks:
+            total += 1
+            n_tok = tok.count_tokens(
+                f"{EMBEDDING_DOC_PREFIX}{c['embed_text']}",
+                add_special_tokens=True,
+            )
+            assert n_tok <= EMBEDDING_MAX_TOKENS, (
+                f"{variant} {c['id']} : {n_tok} tokens > {EMBEDDING_MAX_TOKENS}"
+            )
+    assert total == 620
+    for i, q in enumerate(real_gemma_env["questions"]):
+        n_tok = tok.count_tokens(
+            f"{EMBEDDING_QUERY_PREFIX}{q['question']}",
+            add_special_tokens=True,
+        )
+        assert n_tok <= EMBEDDING_MAX_TOKENS, (
+            f"question #{i} : {n_tok} tokens > {EMBEDDING_MAX_TOKENS}"
+        )
 
 
-def test_truncation_point_matches_model(real_env: dict) -> None:
-    emb = real_env["emb"]
-    tok = real_env["tok"]
+def test_gemma_normalized(real_gemma_env: dict) -> None:
+    """R-G4 : tous les vecteurs de chunks et de questions ont une norme dans [0.999, 1.001]."""
+    for variant, vecs in real_gemma_env["chunk_vecs"].items():
+        for i, v in enumerate(vecs):
+            norm = math.sqrt(sum(x * x for x in v))
+            assert 0.999 <= norm <= 1.001, f"{variant} chunk #{i} : norme {norm}"
+    for i, v in enumerate(real_gemma_env["query_vecs"]):
+        norm = math.sqrt(sum(x * x for x in v))
+        assert 0.999 <= norm <= 1.001, f"question #{i} : norme {norm}"
 
-    texte_long = ""
-    offs_long: list[tuple[int, int]] = []
-    for items in real_env["windows_by_variant"].values():
-        for chunk, _ in items:
-            offs = tok.offsets(chunk["embed_text"])
-            if len(offs) > 200:
-                texte_long = chunk["embed_text"]
-                offs_long = offs
-                break
-        if texte_long:
-            break
-    assert texte_long, "Aucun chunk de plus de 200 tokens trouvé."
 
-    prefixe_126 = texte_long[: offs_long[125][1]]
-    prefixe_100 = texte_long[: offs_long[99][1]]
-
-    v_long = normalize(next(iter(emb._model.embed([texte_long]))).tolist())
-    v_126 = normalize(next(iter(emb._model.embed([prefixe_126]))).tolist())
-    v_100 = normalize(next(iter(emb._model.embed([prefixe_100]))).tolist())
-
-    sim_126 = sum(a * b for a, b in zip(v_long, v_126, strict=True))
-    sim_100 = sum(a * b for a, b in zip(v_long, v_100, strict=True))
-
-    assert sim_126 >= 0.9999, f"Similarité 126 tokens trop faible : {sim_126}"
-    assert sim_100 < 0.9999, f"Contrôle négatif 100 tokens trop élevé : {sim_100}"
+def test_gemma_recall_matches_option_c(tmp_path: Path) -> None:
+    """R-G5 : embed-eval retrouve les mêmes recall@5 que la mesure Option C (écart <= 0,025)."""
+    attendus = {
+        "fixed-400": 0.650,
+        "fixed-800": 0.675,
+        "fixed-1600": 0.875,
+        "structure": 0.725,
+    }
+    rapport = run_evaluation(
+        index_dir=tmp_path / "index",
+        out_path=tmp_path / "embed-eval.json",
+        cache_path=tmp_path / "vectors.json",
+        use_fastembed=True,
+    )
+    for variant, attendu in attendus.items():
+        obtenu = rapport["variants"][variant]["all_windows"]["recall"][5]
+        assert abs(obtenu - attendu) <= 0.025, (
+            f"{variant} : recall@5={obtenu:.3f} vs attendu={attendu:.3f}"
+        )

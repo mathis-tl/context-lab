@@ -8,7 +8,7 @@ Mis à jour : 2026-12-02. Ce fichier est écrasé sur place à chaque fin de tâ
 
 • **Branche active :** `m1-rag` (dépôt `mathis-tl/context-lab`). M0 (stack et quotas) est terminé et fusionné dans `main` (`b7eb3f4`).
 
-• **Vérification automatique :** `bash .claude/check.sh` (`ruff`, `193 passed, 3 skipped` dans `pytest`, `code_map.py --check`, synchronisation Obsidian). `.venv` local : **32 Mo**.
+• **Vérification automatique :** `bash .claude/check.sh` (`ruff`, `203 passed, 3 skipped` dans `pytest`, `code_map.py --check`, synchronisation Obsidian). `.venv` local : **32 Mo**.
 
 • **Où en est M1 (Pipeline RAG) :**
 
@@ -20,7 +20,9 @@ Mis à jour : 2026-12-02. Ce fichier est écrasé sur place à chaque fin de tâ
 
 **4.** **Partie 2c (`M1b3-C` — Option C, mesurée, commits `4009d97` et `aa3d114` poussés, workflow sur `main` via PR #3) :** run `gemma` `46934188979` : `recall@5` du modèle seul = 0,650 (`fixed-400`), 0,675 (`fixed-800`), 0,875 (`fixed-1600`), 0,725 (`structure`), contre 0,375 à 0,525 pour MiniLM. Run `e5` `46934421970` annulé à 15 minutes, aucun résultat.
 
-**5.** **Décision A (Mathis, 02/12) :** `gemma` (`google/embeddinggemma-300m`) seul, sans mots, devient le modèle de recherche de M1. Pas encore branché dans le code : le pipeline utilise toujours MiniLM.
+**5.** **Partie 2d (`M1b4` — Bascule vers `gemma`, codée en local, non commitée) :** `EMBEDDING_MODEL` basculé sur `google/embeddinggemma-300m` (768 dim, 2 048 tokens, préfixes `query`/`text`), `eval_retrieval.py` vectorise le chunk entier (1 vecteur de rang 0 dans `sqlite-vec`), empreinte de cache isolée par modèle et préfixe, tests `test_real_model.py` (R-G1 à R-G5) prêts pour Actions.
+
+**6.** **Partie 2e (`M1b5` — Reprise sans perte & arrêt propre, codée en local, non commitée) :** sauvegarde atomique du cache après chaque lot (`on_batch` + `os.replace`), `--deadline-seconds` (défaut 780 s, sortie code 3 sur `DeadlineReached`), `actions/cache/restore@v4` + `actions/cache/save@v4` (`if: always()`, clé suffixée `${{ github.run_id }}`) dans `embed-eval.yml` et `option-c-eval.yml`, et garde-fou de durée par caractères sur échantillon réparti (8 textes/variante) dans `eval_option_c.py`.
 
 
 
@@ -34,11 +36,9 @@ Mis à jour : 2026-12-02. Ce fichier est écrasé sur place à chaque fin de tâ
 
 ## 3. Prochaine étape
 
-**1.** **Ticket de bascule vers `gemma` :** brancher `gemma` (chunk entier, préfixes, 768 dim) dans `EMBEDDING_MODEL`, l'index `sqlite-vec` et `embed-eval`, après vérification de la licence du modèle. À écrire par l'Architecte, un ticket par session d'exécution.
+**1.** **Valider M1b4 et M1b5 dans Actions :** après accord et commit/push de Mathis, lancer `embed-eval.yml` pour vérifier R-G1 à R-G5 sur `google/embeddinggemma-300m` (768 dim), puis le test d'acceptation H6 (arrêt volontaire `--deadline-seconds 20`, puis reprise avec `require_cached=true`).
 
-**2.** **Correction de `option-c-eval.yml` :** sauvegarde des vecteurs en cours de route et arrêt propre avant 15 minutes (contrainte 4 du projet), garde-fou de durée sur un échantillon représentatif.
-
-**3.** **Choix de la taille de chunk :** à trancher plus tard par la courbe qualité / tokens (M5) : `fixed-1600` 0,875 pour 2 105 tokens donnés à l'agent (k = 5), `structure` 0,725 pour 828 tokens.
+**2.** **Choix de la taille de chunk :** à trancher plus tard par la courbe qualité / tokens (M5) : `fixed-1600` 0,875 pour 2 105 tokens donnés à l'agent (k = 5), `structure` 0,725 pour 828 tokens.
 
 
 

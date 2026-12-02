@@ -17,9 +17,9 @@ from rag.config import (
     VARIANTS,
 )
 from rag.corpus import load_pages
-from rag.embeddings import FakeEmbedder, FastembedEmbedder
+from rag.embeddings import DeadlineReached, FakeEmbedder, FastembedEmbedder
+from rag.eval_option_c import _check_duration_guard, run_option_c
 from rag.eval_option_c import main as option_c_main
-from rag.eval_option_c import run_option_c
 from rag.eval_retrieval import _question_hit
 from rag.lexical import mix_scores, tfidf_scores
 
@@ -247,3 +247,87 @@ def test_eval_option_c_end_to_end_fake_embedder(tmp_path: Path) -> None:
                 r_data["passage_recall_at_5"], abs=1e-9
             )
     assert rapport["model_key"] == "gemma"
+
+
+def test_projection_par_caracteres(tmp_path: Path) -> None:
+    """H5 : projection par caractères (8 par variante) corrige le biais de > 15 % -> < 5 %."""
+    # Jeu synthétique : fixed-400 a des textes courts (387 car.), les 3 autres longs (1526 car.).
+    texts_by_variant = {
+        "fixed-400": [f"v400_{i:03d} " + "a" * (387 - 9) for i in range(80)],
+        "fixed-800": [f"v800_{i:03d} " + "b" * (773 - 9) for i in range(40)],
+        "fixed-1600": [f"v1600_{i:03d} " + "c" * (1526 - 10) for i in range(40)],
+        "structure": [f"struct_{i:03d} " + "d" * (681 - 10) for i in range(40)],
+    }
+    q_texts = [f"question_{i:03d} " + "q" * 40 for i in range(20)]
+    doc_prefix = "title: none | text: "
+    query_prefix = "task: search result | query: "
+
+    rate = 0.001  # 1 ms par caractère (préfixe inclus)
+    now = [0.0]
+
+    class _CharTimedEmbedder(FakeEmbedder):
+        def embed(self, texts):
+            now[0] += sum(len(t) for t in texts) * rate
+            return super().embed(texts)
+
+    emb = _CharTimedEmbedder()
+    emb.doc_prefix = doc_prefix
+    emb.query_prefix = query_prefix
+
+    all_prefixed_chars = sum(
+        len(f"{doc_prefix}{t}") for ts in texts_by_variant.values() for t in ts
+    ) + sum(len(f"{query_prefix}{q}") for q in q_texts)
+    true_total_seconds = all_prefixed_chars * rate
+
+    # Ancienne méthode (32 premiers textes de fixed-400 projetés par nombre de textes) :
+    first_32_chars = sum(len(f"{doc_prefix}{t}") for t in texts_by_variant["fixed-400"][:32])
+    old_projected = (first_32_chars * rate / 32) * (
+        sum(len(ts) for ts in texts_by_variant.values()) + len(q_texts)
+    )
+    old_error = abs(old_projected - true_total_seconds) / true_total_seconds
+    assert old_error > 0.15
+
+    # Nouvelle méthode : échantillon réparti (8 par variante) et projection par caractères.
+    # On passe un max_seconds juste sous la vraie durée si besoin, ou on capture la valeur
+    # projetée via un max_seconds très grand puis via le message d'erreur pour vérifier < 5 %.
+    vec_cache: dict[str, list[float]] = {}
+    with pytest.raises(RuntimeError, match="Garde-fou durée dépassé") as exc:
+        _check_duration_guard(
+            texts_by_variant=texts_by_variant,
+            q_texts=q_texts,
+            embedder=emb,
+            vec_cache=vec_cache,
+            max_tokens=2048,
+            doc_prefix=doc_prefix,
+            query_prefix=query_prefix,
+            probe_batch=32,
+            max_seconds=0.01,
+            clock=lambda: now[0],
+        )
+    # Extrait la durée projetée du message : "... : <proj>s projetées ..."
+    msg = str(exc.value)
+    proj_str = msg.split(":")[1].split("s projetées")[0].strip()
+    new_projected = float(proj_str)
+    new_error = abs(new_projected - true_total_seconds) / true_total_seconds
+    assert new_error < 0.05
+
+
+def test_option_c_deadline_exits_code_3(tmp_path: Path) -> None:
+    """Option C CLI sort avec le code 3 sur DeadlineReached."""
+    with (
+        patch("rag.eval_option_c.run_option_c", side_effect=DeadlineReached("stop")),
+        patch.object(
+            sys,
+            "argv",
+            [
+                "rag.eval_option_c",
+                "--model",
+                "gemma",
+                "--deadline-seconds",
+                "1",
+            ],
+        ),
+    ):
+        with pytest.raises(SystemExit) as exc:
+            option_c_main()
+        assert exc.value.code == 3

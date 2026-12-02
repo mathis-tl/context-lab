@@ -5,14 +5,19 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
+import tempfile
+import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
 from rag.config import (
     EMBEDDING_CACHE_DIR,
+    EMBEDDING_DOC_PREFIX,
     EMBEDDING_MAX_TOKENS,
     EMBEDDING_MODEL,
+    EMBEDDING_QUERY_PREFIX,
     FAKE_EMBEDDING_DIM,
     WINDOW_OVERLAP,
     WINDOW_TOKENS,
@@ -285,14 +290,14 @@ class FastembedEmbedder:
         model_name: str = EMBEDDING_MODEL,
         cache_dir: str | Path = EMBEDDING_CACHE_DIR,
         max_tokens: int = EMBEDDING_MAX_TOKENS,
-        query_prefix: str = "",
-        doc_prefix: str = "",
+        query_prefix: str = EMBEDDING_QUERY_PREFIX,
+        doc_prefix: str = EMBEDDING_DOC_PREFIX,
     ) -> None:
         """Charge le modèle ONNX fastembed (à utiliser uniquement dans GitHub Actions).
 
         Entrée : model_name (str, défaut EMBEDDING_MODEL) ; cache_dir (str | Path) ;
-        max_tokens (int > 0, défaut EMBEDDING_MAX_TOKENS) ; query_prefix (str) ;
-        doc_prefix (str).
+        max_tokens (int > 0, défaut EMBEDDING_MAX_TOKENS) ; query_prefix (str, défaut
+        EMBEDDING_QUERY_PREFIX) ; doc_prefix (str, défaut EMBEDDING_DOC_PREFIX).
         Comment : importe fastembed.TextEmbedding dans le constructeur pour éviter toute
         dépendance locale hors Actions, initialise le modèle et charge ModelTokenizer.
         Sortie : instance FastembedEmbedder prête à appeler embed().
@@ -334,7 +339,7 @@ class FastembedEmbedder:
         """Vectorise une séquence de textes via fastembed et normalise chaque vecteur.
 
         Entrée : texts (Sequence[str]) de fenêtres ou requêtes.
-        Comment : vérifie d'abord qu'aucun texte ne dépasse max_tokens (128, jetons spéciaux
+        Comment : vérifie d'abord qu'aucun texte ne dépasse max_tokens (jetons spéciaux
         inclus), appelle self._model.embed(list(texts)) puis normalise à longueur 1.
         Sortie : list[list[float]] de vecteurs normalisés.
         Piège : lève ValueError si un texte dépasse max_tokens (avec le compte exact).
@@ -350,22 +355,27 @@ class FastembedEmbedder:
         return [normalize(v.tolist()) for v in self._model.embed(list(texts))]
 
 
+class DeadlineReached(Exception):
+    """Exception levée lorsque l'échéance d'un run d'embeddings est dépassée."""
+
+
 def make_fingerprint(
     model_name: str,
     fastembed_version: str,
-    window_tokens: int,
+    max_tokens: int,
     overlap: int,
     text: str,
+    prefix: str = "",
 ) -> str:
-    """Calcule l'empreinte SHA-256 d'une fenêtre pour indexer le cache de vecteurs.
+    """Calcule l'empreinte SHA-256 d'un texte pour indexer le cache de vecteurs.
 
-    Entrée : model_name (str) ; fastembed_version (str) ; window_tokens (int) ;
-    overlap (int) ; text (str, contenu de la fenêtre).
+    Entrée : model_name (str) ; fastembed_version (str) ; max_tokens (int) ;
+    overlap (int) ; text (str, contenu du texte) ; prefix (str, défaut "").
     Comment : sérialise le tuple en JSON UTF-8 canonique puis applique SHA-256.
     Sortie : str hexadécimale de 64 caractères.
     """
     payload = json.dumps(
-        [model_name, fastembed_version, window_tokens, overlap, text],
+        [model_name, fastembed_version, max_tokens, overlap, prefix, text],
         ensure_ascii=False,
     )
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
@@ -380,19 +390,27 @@ def embed_in_batches(
     overlap: int = WINDOW_OVERLAP,
     prefix: str = "",
     embed_fn: Callable[[Sequence[str]], list[list[float]]] | None = None,
+    on_batch: Callable[[dict[str, list[float]]], None] | None = None,
+    deadline: float | None = None,
+    clock: Callable[[], float] | None = None,
 ) -> tuple[list[list[float]], dict[str, int]]:
     """Vectorise des textes par lots en réutilisant un cache indexé par empreinte.
 
     Entrée : texts (Sequence[str]) ; embedder ; batch_size (int > 0, défaut 64) ;
     cache (dict[str, list[float]] optionnel, modifié sur place) ; window_tokens et overlap ;
     prefix (str optionnel inclus dans l'empreinte de cache) ; embed_fn (callable optionnel,
-    défaut embedder.embed).
+    défaut embedder.embed) ; on_batch (callable optionnel appelé après chaque lot avec le
+    cache à jour) ; deadline (float optionnel en secondes monotonic()) ; clock (horloge
+    injectable pour les tests, défaut time.monotonic).
     Comment : 1) calcule l'empreinte de chaque texte (préfixe inclus) ; 2) sépare les
-    empreintes déjà en cache des textes manquants (dédupliqués) ; 3) appelle embed_fn
-    par lots de batch_size uniquement sur les manquants ; 4) remplit le cache et restitue
-    l'ordre. Exemple : relancer sans changement donne computed=0, cached=len(texts).
+    empreintes déjà en cache des textes manquants (dédupliqués) ; 3) avant chaque lot,
+    vérifie si deadline est atteinte (lève DeadlineReached sans perdre les lots déjà
+    sauvés via on_batch) ; 4) appelle embed_fn par lots de batch_size sur les manquants,
+    met à jour cache puis appelle on_batch(cache) ; 5) restitue l'ordre.
+    Exemple : relancer sans changement donne computed=0, cached=len(texts).
     Sortie : tuple (vecteurs, {"computed": int, "cached": int}).
-    Piège : lève ValueError si batch_size <= 0.
+    Piège : lève ValueError si batch_size <= 0 ; lève DeadlineReached si l'échéance est
+    dépassée avant un lot (les lots déjà terminés restent dans cache et sur disque).
     """
     if batch_size <= 0:
         raise ValueError("batch_size doit être strictement positif.")
@@ -400,9 +418,10 @@ def embed_in_batches(
     model_name = getattr(embedder, "model_name", EMBEDDING_MODEL)
     version = getattr(embedder, "version", "unknown")
     fn = embed_fn if embed_fn is not None else embedder.embed
+    clk = clock if clock is not None else time.monotonic
 
     keys = [
-        make_fingerprint(model_name, version, window_tokens, overlap, f"{prefix}{t}")
+        make_fingerprint(model_name, version, window_tokens, overlap, t, prefix=prefix)
         for t in texts
     ]
     missing_pairs: list[tuple[str, str]] = []
@@ -417,10 +436,16 @@ def embed_in_batches(
             missing_pairs.append((key, text))
 
     for i in range(0, len(missing_pairs), batch_size):
+        if deadline is not None and clk() >= deadline:
+            raise DeadlineReached(
+                f"Échéance atteinte après {i} textes calculés sur {len(missing_pairs)}."
+            )
         lot = missing_pairs[i : i + batch_size]
         vecs = fn([t for _, t in lot])
         for (key, _), vec in zip(lot, vecs, strict=True):
             memo[key] = vec
+        if on_batch is not None:
+            on_batch(memo)
 
     return [memo[k] for k in keys], {"computed": len(missing_pairs), "cached": cached_count}
 
@@ -438,11 +463,25 @@ def load_vector_cache(path: Path) -> dict[str, list[float]]:
 
 
 def save_vector_cache(path: Path, cache: dict[str, list[float]]) -> None:
-    """Enregistre le cache de vecteurs au format JSON sur disque.
+    """Enregistre le cache de vecteurs de façon atomique au format JSON sur disque.
 
     Entrée : path (Path) cible ; cache (dict[str, list[float]]).
-    Comment : crée les répertoires parents si besoin puis écrit le JSON.
+    Comment : crée les répertoires parents, écrit dans un fichier temporaire dans le même
+    dossier puis remplace la cible par os.replace ; nettoie le temporaire en cas d'échec.
     Sortie : None.
+    Piège : lève toute erreur d'écriture ou de sérialisation sans altérer le fichier existant.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(cache), encoding="utf-8")
+    fd, tmp_name = tempfile.mkstemp(
+        dir=path.parent, prefix=f".{path.name}.", suffix=".tmp"
+    )
+    tmp_path = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump(cache, handle)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_path, path)
+    except BaseException:
+        tmp_path.unlink(missing_ok=True)
+        raise

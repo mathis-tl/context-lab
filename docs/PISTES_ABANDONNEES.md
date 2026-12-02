@@ -22,7 +22,7 @@ Ce fichier liste en **1 ligne factuelle par piste** les choix testés puis écar
 
 • **◾️ Run Actions `46906834899` (`embed-eval.yml`, 02/12) :** mesure invalidée (fenêtres découpées par mots via `s.split()` au lieu des tokens du modèle : 903 fenêtres au lieu de ~1 108, troncature silencieuse au-delà de 128 tokens ; corrigé par `M1b2-fix` avec `ModelTokenizer`, fenêtre utile 126 / pas 94 et garde-fou `ValueError` > 128).
 
-• **◾️ MiniLM avec fenêtres de 128 tokens comme modèle de recherche :** écarté le 02/12 (run `46926657076`, `recall@5` sur 40 questions : 0,375 à 0,525 selon la variante, contre 0,650 à 0,875 pour `gemma` sans fenêtres, run `46934188979`).
+• **◾️ MiniLM avec fenêtres de 128 tokens comme modèle de recherche :** écarté le 02/12 (run `46926657076`, `recall@5` sur 40 questions : 0,375 à 0,525 selon la variante, contre 0,650 à 0,875 pour `gemma` sans fenêtres, run `46934188979`) ; remplacé par `google/embeddinggemma-300m` (M1b4, chunk entier, 768 dim).
 
 • **◾️ Mélange modèle + recherche par mots (TF-IDF, poids 0,5) avec `gemma` :** écarté le 02/12 (questions réussies sur 40 : 25, 26, 32, 26 contre 26, 27, 35, 29 pour `gemma` seul, run `46934188979`).
 

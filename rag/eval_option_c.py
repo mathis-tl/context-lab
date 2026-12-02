@@ -21,6 +21,7 @@ from rag.config import (
 )
 from rag.corpus import load_pages
 from rag.embeddings import (
+    DeadlineReached,
     FakeEmbedder,
     FastembedEmbedder,
     ModelTokenizer,
@@ -99,28 +100,52 @@ def _dot_matrix(
 
 
 def _check_duration_guard(
-    all_doc_texts: Sequence[str],
+    texts_by_variant: dict[str, Sequence[str]],
+    q_texts: Sequence[str],
     embedder: FakeEmbedder | FastembedEmbedder,
     vec_cache: dict[str, list[float]],
     max_tokens: int,
     doc_prefix: str,
+    query_prefix: str,
     probe_batch: int,
-    total_texts: int,
     max_seconds: float,
     clock: Callable[[], float],
+    on_batch: Callable[[dict[str, list[float]]], None] | None = None,
+    deadline: float | None = None,
 ) -> float:
-    """Mesure un lot initial et lève RuntimeError si la durée projetée dépasse max_seconds."""
+    """Mesure un échantillon réparti (8 par variante) et projette la durée par caractères."""
     model_name = getattr(embedder, "model_name", "unknown")
     version = getattr(embedder, "version", "unknown")
+
+    all_uncached_chars = 0
+    seen_all: set[str] = set()
+    for ts in texts_by_variant.values():
+        for txt in ts:
+            fp = make_fingerprint(model_name, version, max_tokens, 0, txt, prefix=doc_prefix)
+            if fp not in vec_cache and fp not in seen_all:
+                seen_all.add(fp)
+                all_uncached_chars += len(f"{doc_prefix}{txt}")
+    for q in q_texts:
+        fp = make_fingerprint(model_name, version, max_tokens, 0, q, prefix=query_prefix)
+        if fp not in vec_cache and fp not in seen_all:
+            seen_all.add(fp)
+            all_uncached_chars += len(f"{query_prefix}{q}")
+
+    per_variant = max(1, probe_batch // max(1, len(texts_by_variant)))
     uncached: list[str] = []
-    seen: set[str] = set()
-    for txt in all_doc_texts:
-        fp = make_fingerprint(model_name, version, max_tokens, 0, f"{doc_prefix}{txt}")
-        if fp not in vec_cache and fp not in seen:
-            seen.add(fp)
-            uncached.append(txt)
-            if len(uncached) >= probe_batch:
-                break
+    seen_probe: set[str] = set()
+    for ts in texts_by_variant.values():
+        taken = 0
+        for txt in ts:
+            fp = make_fingerprint(model_name, version, max_tokens, 0, txt, prefix=doc_prefix)
+            if fp not in vec_cache and fp not in seen_probe:
+                seen_probe.add(fp)
+                uncached.append(txt)
+                taken += 1
+                if taken >= per_variant or len(uncached) >= probe_batch:
+                    break
+        if len(uncached) >= probe_batch:
+            break
 
     if not uncached:
         return 0.0
@@ -135,15 +160,20 @@ def _check_duration_guard(
         overlap=0,
         prefix=doc_prefix,
         embed_fn=embedder.embed_documents,
+        on_batch=on_batch,
+        deadline=deadline,
+        clock=clock,
     )
     elapsed = clock() - t0
-    computed = stats["computed"]
-    if computed > 0:
-        projected = (elapsed / computed) * total_texts
+    sampled_chars = sum(len(f"{doc_prefix}{t}") for t in uncached)
+    remaining_chars = max(0, all_uncached_chars - sampled_chars)
+    if stats["computed"] > 0 and sampled_chars > 0:
+        projected = elapsed + (elapsed / sampled_chars) * remaining_chars
         if projected > max_seconds:
             raise RuntimeError(
                 f"Garde-fou durée dépassé : {projected:.1f}s projetées "
-                f"({elapsed:.2f}s pour {computed} textes × {total_texts}) > {max_seconds:.1f}s."
+                f"({elapsed:.2f}s pour {sampled_chars} car., {remaining_chars} car. restants) "
+                f"> {max_seconds:.1f}s."
             )
     return elapsed
 
@@ -159,19 +189,21 @@ def run_option_c(
     max_texts: int = MAX_TEXTS,
     embedder: FakeEmbedder | FastembedEmbedder | None = None,
     clock: Callable[[], float] | None = None,
+    deadline_seconds: float | None = 780.0,
 ) -> dict:
     """Exécute l'évaluation Option C sur les 4 variantes sans fenêtres et écrit le JSON.
 
     Entrée : model_key (« gemma » ou « e5 ») ; chemins corpus/questions/cache/sortie ;
     max_seconds (défaut 600) ; probe_batch (défaut 32) ; max_texts (défaut MAX_TEXTS) ;
-    embedder optionnel (injecté pour les tests) ; clock (horloge injectable).
+    embedder optionnel (injecté pour les tests) ; clock (horloge injectable) ;
+    deadline_seconds (float optionnel, défaut 780 s = 13 min).
     Comment : 1) vérifie le plafond max_texts ; 2) charge le modèle avec ses préfixes ;
-    3) mesure probe_batch textes et interrompt si la durée projetée > max_seconds ;
-    4) vectorise chunks (embed_documents) et questions (embed_queries) avec cache ;
-    5) calcule les 3 classements (modèle, TF-IDF, mélange 0,5) pour chaque variante.
+    3) mesure un échantillon réparti (8 par variante) et projette par caractères ;
+    4) vectorise chunks et questions avec sauvegarde après chaque lot et arrêt sur
+    DeadlineReached ; 5) calcule les 3 classements (modèle, TF-IDF, mélange 0,5).
     Sortie : dict complet écrit aussi dans out_path.
     Piège : lève ValueError si model_key inconnu ou budget dépassé ; RuntimeError si le
-    garde-fou de durée est dépassé.
+    garde-fou de durée est dépassé ; DeadlineReached après sauvegarde si échéance atteinte.
     """
     if model_key not in OPTION_C_MODELS:
         raise ValueError(
@@ -182,6 +214,7 @@ def run_option_c(
 
     clk = clock if clock is not None else time.monotonic
     t_total0 = clk()
+    deadline = (t_total0 + deadline_seconds) if deadline_seconds is not None else None
     cfg = OPTION_C_MODELS[model_key]
     pages = load_pages(pages_path)
     questions = json.loads(questions_path.read_text(encoding="utf-8"))
@@ -213,67 +246,85 @@ def run_option_c(
     dur_load = clk() - t_load0
 
     vec_cache = load_vector_cache(cache_path)
-    all_doc_texts = [c["embed_text"] for v in VARIANTS for c in chunks_by_variant[v]]
-    dur_probe = _check_duration_guard(
-        all_doc_texts=all_doc_texts,
-        embedder=emb,
-        vec_cache=vec_cache,
-        max_tokens=cfg["max_tokens"],
-        doc_prefix=cfg["doc_prefix"],
-        probe_batch=probe_batch,
-        total_texts=total_texts,
-        max_seconds=max_seconds,
-        clock=clk,
-    )
-
-    t_q0 = clk()
+    texts_by_variant = {v: [c["embed_text"] for c in chunks_by_variant[v]] for v in VARIANTS}
     q_texts = [q["question"] for q in questions]
-    q_vecs, q_stats = embed_in_batches(
-        q_texts,
-        emb,
-        cache=vec_cache,
-        window_tokens=cfg["max_tokens"],
-        overlap=0,
-        prefix=cfg["query_prefix"],
-        embed_fn=emb.embed_queries,
-    )
-    dur_queries = clk() - t_q0
+    def _on_batch_save(c: dict[str, list[float]]) -> None:
+        save_vector_cache(cache_path, c)
 
-    t_docs0 = clk()
-    variants_out: dict[str, dict] = {}
-    tokens_agent_out: dict[str, dict[int, int]] = {}
-    for v in VARIANTS:
-        chunks = chunks_by_variant[v]
-        c_texts = [c["embed_text"] for c in chunks]
-        c_vecs, c_stats = embed_in_batches(
-            c_texts,
+    on_batch_save = _on_batch_save
+
+    try:
+        dur_probe = _check_duration_guard(
+            texts_by_variant=texts_by_variant,
+            q_texts=q_texts,
+            embedder=emb,
+            vec_cache=vec_cache,
+            max_tokens=cfg["max_tokens"],
+            doc_prefix=cfg["doc_prefix"],
+            query_prefix=cfg["query_prefix"],
+            probe_batch=probe_batch,
+            max_seconds=max_seconds,
+            clock=clk,
+            on_batch=on_batch_save,
+            deadline=deadline,
+        )
+
+        t_q0 = clk()
+        q_vecs, q_stats = embed_in_batches(
+            q_texts,
             emb,
             cache=vec_cache,
             window_tokens=cfg["max_tokens"],
             overlap=0,
-            prefix=cfg["doc_prefix"],
-            embed_fn=emb.embed_documents,
+            prefix=cfg["query_prefix"],
+            embed_fn=emb.embed_queries,
+            on_batch=on_batch_save,
+            deadline=deadline,
+            clock=clk,
         )
-        m_scores = _dot_matrix(q_vecs, c_vecs)
-        l_scores = tfidf_scores(q_texts, c_texts)
-        x_scores = mix_scores(m_scores, l_scores, alpha=0.5)
+        dur_queries = clk() - t_q0
 
-        tok_est = agent_tokens_estimate(chunks, ks=KS, tokenize=tok_fn)
-        tokens_agent_out[v] = tok_est
-        variants_out[v] = {
-            "n_chunks": len(chunks),
-            "embed_stats": {
-                "computed": c_stats["computed"] + q_stats["computed"],
-                "cached": c_stats["cached"] + q_stats["cached"],
-            },
-            "tokens_agent": tok_est,
-            "rankings": {
-                "model": _score_ranking(chunks, questions, m_scores, ks=KS),
-                "lexical": _score_ranking(chunks, questions, l_scores, ks=KS),
-                "mix": _score_ranking(chunks, questions, x_scores, ks=KS),
-            },
-        }
-    dur_docs = dur_probe + (clk() - t_docs0)
+        t_docs0 = clk()
+        variants_out: dict[str, dict] = {}
+        tokens_agent_out: dict[str, dict[int, int]] = {}
+        for v in VARIANTS:
+            chunks = chunks_by_variant[v]
+            c_texts = texts_by_variant[v]
+            c_vecs, c_stats = embed_in_batches(
+                c_texts,
+                emb,
+                cache=vec_cache,
+                window_tokens=cfg["max_tokens"],
+                overlap=0,
+                prefix=cfg["doc_prefix"],
+                embed_fn=emb.embed_documents,
+                on_batch=on_batch_save,
+                deadline=deadline,
+                clock=clk,
+            )
+            m_scores = _dot_matrix(q_vecs, c_vecs)
+            l_scores = tfidf_scores(q_texts, c_texts)
+            x_scores = mix_scores(m_scores, l_scores, alpha=0.5)
+
+            tok_est = agent_tokens_estimate(chunks, ks=KS, tokenize=tok_fn)
+            tokens_agent_out[v] = tok_est
+            variants_out[v] = {
+                "n_chunks": len(chunks),
+                "embed_stats": {
+                    "computed": c_stats["computed"] + q_stats["computed"],
+                    "cached": c_stats["cached"] + q_stats["cached"],
+                },
+                "tokens_agent": tok_est,
+                "rankings": {
+                    "model": _score_ranking(chunks, questions, m_scores, ks=KS),
+                    "lexical": _score_ranking(chunks, questions, l_scores, ks=KS),
+                    "mix": _score_ranking(chunks, questions, x_scores, ks=KS),
+                },
+            }
+        dur_docs = dur_probe + (clk() - t_docs0)
+    except DeadlineReached:
+        save_vector_cache(cache_path, vec_cache)
+        raise
 
     save_vector_cache(cache_path, vec_cache)
 
@@ -323,6 +374,7 @@ def main() -> None:
     parser.add_argument("--max-seconds", type=float, default=600.0)
     parser.add_argument("--probe-batch", type=int, default=32)
     parser.add_argument("--max-texts", type=int, default=MAX_TEXTS)
+    parser.add_argument("--deadline-seconds", type=float, default=780.0)
     args = parser.parse_args()
 
     try:
@@ -333,7 +385,14 @@ def main() -> None:
             max_seconds=args.max_seconds,
             probe_batch=args.probe_batch,
             max_texts=args.max_texts,
+            deadline_seconds=args.deadline_seconds,
         )
+    except DeadlineReached as err:
+        print(
+            f"Arrêt propre avant coupure (incomplet, relancer) : {err}",
+            file=sys.stderr,
+        )
+        sys.exit(3)
     except (ValueError, RuntimeError) as err:
         print(f"Erreur Option C : {err}", file=sys.stderr)
         sys.exit(1)

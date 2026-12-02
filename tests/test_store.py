@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from rag.config import EMBEDDING_DIM
 from rag.embeddings import FakeEmbedder, make_windows
 from rag.store import build_index, search
 
@@ -54,3 +55,22 @@ def test_store_best_window_and_first_window_only(tmp_path: Path):
     assert all(r["winning_window"] == 0 for r in res_first)
     # Sur la fenêtre 0, A n'a que "bruit" (score <= 0 par rapport à la requête ou différent de la fenêtre 1)
     assert res_first[0]["score"] < res_all[0]["score"]
+
+
+def test_store_accepts_and_retrieves_embedding_dim_768(tmp_path: Path):
+    emb = FakeEmbedder(dim=EMBEDDING_DIM)
+    chunk_cible = _make_sample_chunk("fixed-1600-0001", "Un joueur hors-jeu touche le ballon")
+    chunk_autre = _make_sample_chunk("fixed-1600-0002", "Coup d'envoi au centre du terrain")
+    chunks = [chunk_autre, chunk_cible]
+
+    c_vecs = emb.embed_documents([c["embed_text"] for c in chunks])
+    window_vectors = [(c["id"], 0, vec) for c, vec in zip(chunks, c_vecs, strict=True)]
+
+    db_path = tmp_path / "gemma768.sqlite"
+    build_index(db_path, chunks, window_vectors, dim=EMBEDDING_DIM)
+
+    q_vec = emb.embed_queries(["hors-jeu touche le ballon"])[0]
+    assert len(q_vec) == EMBEDDING_DIM
+    res = search(db_path, q_vec, k=2, first_window_only=False)
+    assert res[0]["id"] == "fixed-1600-0001"
+    assert res[0]["winning_window"] == 0

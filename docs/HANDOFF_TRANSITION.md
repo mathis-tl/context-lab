@@ -1,6 +1,6 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-02 (fin de `M1b3-C` : option C mesurée pour `gemma`, décision A de Mathis : `gemma` seul).
+Mis à jour : 2026-12-02 (fin de `M1b5` : reprise sans perte, arrêt propre code 3 et garde-fou par caractères codés en local, `check.sh` vert).
 
 
 
@@ -20,11 +20,11 @@ Mis à jour : 2026-12-02 (fin de `M1b3-C` : option C mesurée pour `gemma`, déc
 
 ## 2. Points en suspens
 
-• **Bascule non codée :** `EMBEDDING_MODEL` et le pipeline `embed-eval` (fenêtres, `store.py`, `eval_retrieval.py`) utilisent encore MiniLM. Un ticket doit brancher `gemma` (chunk entier, préfixes, 768 dim) dans l'index `sqlite-vec`.
+• **Bascule vers `gemma` (`M1b4`, local, non commité) :** `rag/config.py` (`EMBEDDING_MODEL`, `EMBEDDING_DIM=768`, `EMBEDDING_MAX_TOKENS=2048`, préfixes lus depuis `OPTION_C_MODELS["gemma"]`), `rag/embeddings.py` (`FastembedEmbedder` préfixé par défaut, `make_fingerprint` inclut `max_tokens` et `prefix`), `rag/eval_retrieval.py` (chunk entier via `embed_documents`, questions via `embed_queries`, 1 ligne rang 0 dans `sqlite-vec` 768 dim), `.github/workflows/embed-eval.yml` et `tests/test_real_model.py` (R-G1 à R-G5). `bash .claude/check.sh` vert (`196 passed, 3 skipped`), `.venv` inchangé (32 Mo).
 
-• **Défaut du workflow `option-c-eval.yml` :** les vecteurs en cache ne sont enregistrés qu'à la fin d'un run réussi ; un run annulé perd tout (contredit la contrainte 4 de reprise). À corriger, ainsi que le garde-fou de durée qui mesure seulement les 32 premiers textes.
+• **Reprise sans perte & arrêt propre (`M1b5`, local, non commité) :** `rag/embeddings.py` (`DeadlineReached`, `on_batch` et `deadline`/`clock` dans `embed_in_batches`, `save_vector_cache` atomique via fichier temporaire + `os.replace`), `rag/eval_retrieval.py` et `rag/eval_option_c.py` (`--deadline-seconds` défaut 780 s, sauvegarde par lot + finale, sortie code 3 ; garde-fou `eval_option_c.py` réparti 8 textes/variante et projeté par caractères), `.github/workflows/embed-eval.yml` et `option-c-eval.yml` (`actions/cache/restore@v4` + `actions/cache/save@v4` avec `if: always()` et clé suffixée `github.run_id`, taille JSON dans le résumé). `bash .claude/check.sh` vert (`203 passed, 3 skipped`), `.venv` inchangé (32 Mo).
 
-• **Licence du modèle `gemma` :** à vérifier avant publication du dépôt public.
+• **Run `embed-eval.yml` (M1b4 + acceptation H6 M1b5) :** à lancer manuellement sur GitHub Actions après accord explicite et commit/push de Mathis (1 run avec `deadline_seconds=20` puis reprise par défaut avec `require_cached=true`).
 
 • **Marge statistique :** 40 questions, une question = 2,5 points ; seul l'écart de `fixed-1600` aux autres variantes est net, pas celui entre `fixed-400`, `fixed-800` et `structure`.
 

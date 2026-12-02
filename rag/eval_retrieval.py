@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import random
+import sys
 import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -18,23 +19,25 @@ from rag.config import (
     DEFAULT_PAGES_PATH,
     DEFAULT_QUESTIONS_PATH,
     EMBEDDING_CACHE_DIR,
+    EMBEDDING_DIM,
+    EMBEDDING_DOC_PREFIX,
+    EMBEDDING_MAX_TOKENS,
     EMBEDDING_MODEL,
+    EMBEDDING_QUERY_PREFIX,
     KS,
     MAX_TEXTS,
     SWITCH_MIN_BEST_RECALL,
     SWITCH_MIN_DIFF,
     VARIANTS,
-    WINDOW_OVERLAP,
-    WINDOW_TOKENS,
 )
 from rag.corpus import load_pages
 from rag.embeddings import (
+    DeadlineReached,
     FakeEmbedder,
     FastembedEmbedder,
     ModelTokenizer,
     embed_in_batches,
     load_vector_cache,
-    make_windows,
     save_vector_cache,
 )
 from rag.store import build_index, search
@@ -234,56 +237,55 @@ def evaluate_variant(
     embedder: FakeEmbedder | FastembedEmbedder,
     db_path: Path,
     ks: Sequence[int] = KS,
-    window_tokens: int = WINDOW_TOKENS,
-    overlap: int = WINDOW_OVERLAP,
     cache: dict[str, list[float]] | None = None,
     tokenize: Callable[[str], list[str]] | None = None,
-    detokenize: Callable[[list[str]], str] | None = None,
-    offsets: Callable[[str], list[tuple[int, int]]] | None = None,
-    count: Callable[[str], int] | None = None,
+    on_batch: Callable[[dict[str, list[float]]], None] | None = None,
+    deadline: float | None = None,
+    clock: Callable[[], float] | None = None,
 ) -> dict:
-    """Indexe une variante par fenêtres et évalue recall@k dans les deux modes.
+    """Indexe une variante (chunk entier, 1 vecteur par chunk) et évalue recall@k.
 
-    Entrée : variant (str) ; chunks ; questions ; embedder ; db_path ; ks ; window_tokens ;
-    overlap ; cache optionnel ; tokenize / detokenize / offsets / count optionnels.
-    Comment : 1) découpe chaque chunk["embed_text"] en fenêtres ; 2) vectorise les
-    fenêtres et les questions via embed_in_batches ; 3) construit l'index sqlite-vec ;
-    4) évalue recall_at_k en mode toutes fenêtres et première fenêtre seule.
+    Entrée : variant (str) ; chunks ; questions ; embedder ; db_path ; ks ;
+    cache optionnel ; tokenize optionnel ; on_batch, deadline et clock optionnels.
+    Comment : 1) vectorise chaque chunk["embed_text"] entier via embed_documents et les
+    questions via embed_queries (avec cache par empreinte incluant modèle et préfixe) ;
+    2) insère exactement une ligne de fenêtre de rang 0 par chunk dans sqlite-vec ;
+    3) évalue recall_at_k (le score d'un chunk est la similarité de ce seul vecteur).
     Sortie : dict contenant all_windows, first_window, stats d'embeddings et tokens agent.
     """
-    fenetres_meta: list[tuple[str, int, str]] = []
-    for c in chunks:
-        wins = make_windows(
-            c["embed_text"],
-            window_tokens=window_tokens,
-            overlap=overlap,
-            tokenize=tokenize,
-            detokenize=detokenize,
-            offsets=offsets,
-            count=count,
-        )
-        for rang, (_, _, w_text) in enumerate(wins):
-            fenetres_meta.append((c["id"], rang, w_text))
+    max_tokens = getattr(embedder, "max_tokens", EMBEDDING_MAX_TOKENS)
+    doc_prefix = getattr(embedder, "doc_prefix", "")
+    query_prefix = getattr(embedder, "query_prefix", "")
 
     w_vecs, w_stats = embed_in_batches(
-        [w[2] for w in fenetres_meta],
+        [c["embed_text"] for c in chunks],
         embedder,
         cache=cache,
-        window_tokens=window_tokens,
-        overlap=overlap,
+        window_tokens=max_tokens,
+        overlap=0,
+        prefix=doc_prefix,
+        embed_fn=embedder.embed_documents,
+        on_batch=on_batch,
+        deadline=deadline,
+        clock=clock,
     )
     q_vecs, q_stats = embed_in_batches(
         [q["question"] for q in questions],
         embedder,
         cache=cache,
-        window_tokens=window_tokens,
-        overlap=overlap,
+        window_tokens=max_tokens,
+        overlap=0,
+        prefix=query_prefix,
+        embed_fn=embedder.embed_queries,
+        on_batch=on_batch,
+        deadline=deadline,
+        clock=clock,
     )
 
-    dim = len(w_vecs[0]) if w_vecs else getattr(embedder, "dim", 16)
+    dim = len(w_vecs[0]) if w_vecs else getattr(embedder, "dim", EMBEDDING_DIM)
     window_vectors = [
-        (cid, rang, vec)
-        for (cid, rang, _), vec in zip(fenetres_meta, w_vecs, strict=True)
+        (c["id"], 0, vec)
+        for c, vec in zip(chunks, w_vecs, strict=True)
     ]
     build_index(db_path, chunks, window_vectors, dim=dim)
 
@@ -292,7 +294,7 @@ def evaluate_variant(
     return {
         "variant": variant,
         "n_chunks": len(chunks),
-        "n_windows": len(fenetres_meta),
+        "n_windows": len(chunks),
         "embed_stats": {
             "computed": w_stats["computed"] + q_stats["computed"],
             "cached": w_stats["cached"] + q_stats["cached"],
@@ -311,53 +313,48 @@ def run_evaluation(
     cache_path: Path = Path(EMBEDDING_CACHE_DIR) / "vectors.json",
     use_fastembed: bool = False,
     max_texts: int = MAX_TEXTS,
+    deadline_seconds: float | None = 780.0,
 ) -> dict:
     """Exécute le banc d'essai retrieval complet sur les 4 variantes et écrit le JSON.
 
     Entrée : pages_path, questions_path, index_dir, out_path, cache_path, use_fastembed
-    (False = FakeEmbedder local, True = FastembedEmbedder dans Actions), max_texts (3000).
+    (False = FakeEmbedder local, True = FastembedEmbedder dans Actions), max_texts (3000),
+    deadline_seconds (float optionnel, défaut 780 s = 13 min).
     Comment : 1) prépare les chunks et fenêtres des 4 variantes et affiche le budget
     avant calcul (calls: 0, estimated_tokens: 0, textes par variante) ; 2) refuse si le
-    total dépasse max_texts ; 3) calcule ou lit en cache les vecteurs ; 4) évalue les
-    deux modes et calcule le verdict du critère de bascule.
+    total dépasse max_texts ; 3) calcule ou lit en cache les vecteurs en sauvegardant
+    après chaque lot ; 4) évalue les deux modes et calcule le verdict du critère de bascule.
     Sortie : dict complet des résultats écrit aussi dans out_path.
-    Piège : lève ValueError si le nombre total de textes dépasse max_texts.
+    Piège : lève ValueError si le nombre total de textes dépasse max_texts ; lève
+    DeadlineReached après sauvegarde finale du cache si deadline_seconds est dépassé.
     """
     t0 = time.monotonic()
+    deadline = (t0 + deadline_seconds) if deadline_seconds is not None else None
     pages = load_pages(pages_path)
     questions = json.loads(questions_path.read_text(encoding="utf-8"))
 
     embedder: FakeEmbedder | FastembedEmbedder
-    offsets_fn: Callable[[str], list[tuple[int, int]]] | None = None
     tok_fn: Callable[[str], list[str]] | None = None
-    count_fn: Callable[[str], int] | None = None
     if use_fastembed:
-        embedder = FastembedEmbedder(model_name=EMBEDDING_MODEL)
+        embedder = FastembedEmbedder(
+            model_name=EMBEDDING_MODEL,
+            max_tokens=EMBEDDING_MAX_TOKENS,
+            query_prefix=EMBEDDING_QUERY_PREFIX,
+            doc_prefix=EMBEDDING_DOC_PREFIX,
+        )
         tokenizer = ModelTokenizer.from_fastembed(embedder)
-        offsets_fn = tokenizer.offsets
         tok_fn = tokenizer.tokenize
-
-        def _count_special(s: str) -> int:
-            return tokenizer.count_tokens(s, add_special_tokens=True)
-
-        count_fn = _count_special
     else:
         embedder = FakeEmbedder()
 
     chunks_par_variante = {v: make_chunks(pages, v) for v in VARIANTS}
-    fenetres_par_variante = {
-        v: sum(
-            len(make_windows(c["embed_text"], offsets=offsets_fn, count=count_fn))
-            for c in cs
-        )
-        for v, cs in chunks_par_variante.items()
-    }
+    fenetres_par_variante = {v: len(cs) for v, cs in chunks_par_variante.items()}
     total_textes = sum(fenetres_par_variante.values()) + len(questions)
 
     print("Budget prévu (embeddings locaux sans API) :")
     print(f"  calls: 0, estimated_tokens: 0, max_texts: {max_texts}")
     for v, n_w in fenetres_par_variante.items():
-        print(f"  {v}: {len(chunks_par_variante[v])} chunks, {n_w} fenêtres")
+        print(f"  {v}: {len(chunks_par_variante[v])} chunks, {n_w} vecteurs")
     print(f"  questions: {len(questions)} | total textes: {total_textes}")
 
     if total_textes > max_texts:
@@ -367,20 +364,25 @@ def run_evaluation(
 
     resultats_variantes: dict[str, dict] = {}
     durees: dict[str, float] = {}
-    for v in VARIANTS:
-        tv0 = time.monotonic()
-        resultats_variantes[v] = evaluate_variant(
-            variant=v,
-            chunks=chunks_par_variante[v],
-            questions=questions,
-            embedder=embedder,
-            db_path=index_dir / f"{v}.sqlite",
-            cache=vec_cache,
-            tokenize=tok_fn,
-            offsets=offsets_fn,
-            count=count_fn,
-        )
-        durees[v] = round(time.monotonic() - tv0, 2)
+    try:
+        for v in VARIANTS:
+            tv0 = time.monotonic()
+            resultats_variantes[v] = evaluate_variant(
+                variant=v,
+                chunks=chunks_par_variante[v],
+                questions=questions,
+                embedder=embedder,
+                db_path=index_dir / f"{v}.sqlite",
+                cache=vec_cache,
+                tokenize=tok_fn,
+                on_batch=lambda c: save_vector_cache(cache_path, c),
+                deadline=deadline,
+                clock=time.monotonic,
+            )
+            durees[v] = round(time.monotonic() - tv0, 2)
+    except DeadlineReached:
+        save_vector_cache(cache_path, vec_cache)
+        raise
 
     save_vector_cache(cache_path, vec_cache)
 
@@ -409,8 +411,10 @@ def run_evaluation(
 def main() -> None:
     """Point d'entrée CLI pour lancer l'évaluation retrieval (local ou Actions).
 
-    Entrée : arguments CLI (--fastembed, --max-texts, --out, --index-dir, --cache).
-    Comment : analyse les options avec argparse puis exécute run_evaluation.
+    Entrée : arguments CLI (--fastembed, --max-texts, --out, --index-dir, --cache,
+    --deadline-seconds).
+    Comment : analyse les options avec argparse puis exécute run_evaluation ; sort avec
+    le code 3 si l'échéance est dépassée (cache sauvegardé pour reprise).
     Sortie : None (écrit le JSON de résultats et affiche un résumé).
     """
     parser = argparse.ArgumentParser(description="Évaluation retrieval M1b2")
@@ -419,15 +423,24 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=Path("results/embed-eval.json"))
     parser.add_argument("--index-dir", type=Path, default=DEFAULT_INDEX_DIR)
     parser.add_argument("--cache", type=Path, default=Path(EMBEDDING_CACHE_DIR) / "vectors.json")
+    parser.add_argument("--deadline-seconds", type=float, default=780.0)
     args = parser.parse_args()
 
-    rapport = run_evaluation(
-        index_dir=args.index_dir,
-        out_path=args.out,
-        cache_path=args.cache,
-        use_fastembed=args.fastembed,
-        max_texts=args.max_texts,
-    )
+    try:
+        rapport = run_evaluation(
+            index_dir=args.index_dir,
+            out_path=args.out,
+            cache_path=args.cache,
+            use_fastembed=args.fastembed,
+            max_texts=args.max_texts,
+            deadline_seconds=args.deadline_seconds,
+        )
+    except DeadlineReached as err:
+        print(
+            f"Arrêt propre avant coupure (incomplet, relancer) : {err}",
+            file=sys.stderr,
+        )
+        sys.exit(3)
     print(f"Verdict bascule : {rapport['verdict']}")
 
 
