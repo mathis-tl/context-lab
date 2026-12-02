@@ -142,6 +142,26 @@ class FakeEmbedder:
         self.dim = dim
         self.model_name = "fake-embedder"
         self.version = "1"
+        self.query_prefix = ""
+        self.doc_prefix = ""
+
+    def embed_queries(self, texts: Sequence[str]) -> list[list[float]]:
+        """Préfixe les requêtes avec query_prefix puis appelle embed().
+
+        Entrée : texts (Sequence[str]) de questions.
+        Comment : préfixe chaque texte par self.query_prefix puis délègue à embed().
+        Sortie : list[list[float]] de vecteurs normalisés.
+        """
+        return self.embed([f"{self.query_prefix}{t}" for t in texts])
+
+    def embed_documents(self, texts: Sequence[str]) -> list[list[float]]:
+        """Préfixe les documents avec doc_prefix puis appelle embed().
+
+        Entrée : texts (Sequence[str]) de chunks.
+        Comment : préfixe chaque texte par self.doc_prefix puis délègue à embed().
+        Sortie : list[list[float]] de vecteurs normalisés.
+        """
+        return self.embed([f"{self.doc_prefix}{t}" for t in texts])
 
     def embed(self, texts: Sequence[str]) -> list[list[float]]:
         """Calcule des vecteurs déterministes et normalisés par hachage de mots.
@@ -183,6 +203,7 @@ class ModelTokenizer:
         if isinstance(tokenizer_or_path, str | Path):
             from tokenizers import Tokenizer
 
+            self.path: Path | None = Path(tokenizer_or_path)
             tok = Tokenizer.from_file(str(tokenizer_or_path))
             tok.no_truncation()
             tok.no_padding()
@@ -190,11 +211,13 @@ class ModelTokenizer:
         elif hasattr(tokenizer_or_path, "to_str"):
             from tokenizers import Tokenizer
 
+            self.path = None
             tok = Tokenizer.from_str(tokenizer_or_path.to_str())
             tok.no_truncation()
             tok.no_padding()
             self._tok = tok
         else:
+            self.path = None
             self._tok = tokenizer_or_path
 
     @classmethod
@@ -261,10 +284,15 @@ class FastembedEmbedder:
         self,
         model_name: str = EMBEDDING_MODEL,
         cache_dir: str | Path = EMBEDDING_CACHE_DIR,
+        max_tokens: int = EMBEDDING_MAX_TOKENS,
+        query_prefix: str = "",
+        doc_prefix: str = "",
     ) -> None:
         """Charge le modèle ONNX fastembed (à utiliser uniquement dans GitHub Actions).
 
-        Entrée : model_name (str, défaut EMBEDDING_MODEL) ; cache_dir (str | Path).
+        Entrée : model_name (str, défaut EMBEDDING_MODEL) ; cache_dir (str | Path) ;
+        max_tokens (int > 0, défaut EMBEDDING_MAX_TOKENS) ; query_prefix (str) ;
+        doc_prefix (str).
         Comment : importe fastembed.TextEmbedding dans le constructeur pour éviter toute
         dépendance locale hors Actions, initialise le modèle et charge ModelTokenizer.
         Sortie : instance FastembedEmbedder prête à appeler embed().
@@ -276,9 +304,31 @@ class FastembedEmbedder:
         self.model_name = model_name
         self.cache_dir = Path(cache_dir)
         self.version = getattr(fastembed, "__version__", "unknown")
-        self.max_tokens = EMBEDDING_MAX_TOKENS
+        self.max_tokens = max_tokens
+        self.query_prefix = query_prefix
+        self.doc_prefix = doc_prefix
         self._model = TextEmbedding(model_name=model_name, cache_dir=str(cache_dir))
         self._tokenizer = ModelTokenizer.from_fastembed(self)
+
+    def embed_queries(self, texts: Sequence[str]) -> list[list[float]]:
+        """Préfixe les requêtes avec query_prefix puis vectorise via embed().
+
+        Entrée : texts (Sequence[str]) de questions.
+        Comment : ajoute self.query_prefix devant chaque question puis appelle embed(),
+        qui vérifie la borne max_tokens avec préfixe et jetons spéciaux inclus.
+        Sortie : list[list[float]] de vecteurs normalisés.
+        """
+        return self.embed([f"{self.query_prefix}{t}" for t in texts])
+
+    def embed_documents(self, texts: Sequence[str]) -> list[list[float]]:
+        """Préfixe les documents avec doc_prefix puis vectorise via embed().
+
+        Entrée : texts (Sequence[str]) de chunks.
+        Comment : ajoute self.doc_prefix devant chaque chunk puis appelle embed(),
+        qui vérifie la borne max_tokens avec préfixe et jetons spéciaux inclus.
+        Sortie : list[list[float]] de vecteurs normalisés.
+        """
+        return self.embed([f"{self.doc_prefix}{t}" for t in texts])
 
     def embed(self, texts: Sequence[str]) -> list[list[float]]:
         """Vectorise une séquence de textes via fastembed et normalise chaque vecteur.
@@ -328,15 +378,19 @@ def embed_in_batches(
     cache: dict[str, list[float]] | None = None,
     window_tokens: int = WINDOW_TOKENS,
     overlap: int = WINDOW_OVERLAP,
+    prefix: str = "",
+    embed_fn: Callable[[Sequence[str]], list[list[float]]] | None = None,
 ) -> tuple[list[list[float]], dict[str, int]]:
     """Vectorise des textes par lots en réutilisant un cache indexé par empreinte.
 
     Entrée : texts (Sequence[str]) ; embedder ; batch_size (int > 0, défaut 64) ;
-    cache (dict[str, list[float]] optionnel, modifié sur place) ; window_tokens et overlap.
-    Comment : 1) calcule l'empreinte de chaque texte ; 2) sépare les empreintes déjà en
-    cache des textes manquants (dédupliqués) ; 3) appelle embedder.embed par lots de
-    batch_size uniquement sur les manquants ; 4) remplit le cache et restitue l'ordre.
-    Exemple : relancer sans changement donne computed=0, cached=len(texts).
+    cache (dict[str, list[float]] optionnel, modifié sur place) ; window_tokens et overlap ;
+    prefix (str optionnel inclus dans l'empreinte de cache) ; embed_fn (callable optionnel,
+    défaut embedder.embed).
+    Comment : 1) calcule l'empreinte de chaque texte (préfixe inclus) ; 2) sépare les
+    empreintes déjà en cache des textes manquants (dédupliqués) ; 3) appelle embed_fn
+    par lots de batch_size uniquement sur les manquants ; 4) remplit le cache et restitue
+    l'ordre. Exemple : relancer sans changement donne computed=0, cached=len(texts).
     Sortie : tuple (vecteurs, {"computed": int, "cached": int}).
     Piège : lève ValueError si batch_size <= 0.
     """
@@ -345,8 +399,12 @@ def embed_in_batches(
     memo = cache if cache is not None else {}
     model_name = getattr(embedder, "model_name", EMBEDDING_MODEL)
     version = getattr(embedder, "version", "unknown")
+    fn = embed_fn if embed_fn is not None else embedder.embed
 
-    keys = [make_fingerprint(model_name, version, window_tokens, overlap, t) for t in texts]
+    keys = [
+        make_fingerprint(model_name, version, window_tokens, overlap, f"{prefix}{t}")
+        for t in texts
+    ]
     missing_pairs: list[tuple[str, str]] = []
     seen_missing: set[str] = set()
     cached_count = 0
@@ -360,7 +418,7 @@ def embed_in_batches(
 
     for i in range(0, len(missing_pairs), batch_size):
         lot = missing_pairs[i : i + batch_size]
-        vecs = embedder.embed([t for _, t in lot])
+        vecs = fn([t for _, t in lot])
         for (key, _), vec in zip(lot, vecs, strict=True):
             memo[key] = vec
 

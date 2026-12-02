@@ -32,3 +32,21 @@ BOOTSTRAP_RESAMPLES = 1000
 BOOTSTRAP_SEED = 0
 SWITCH_MIN_DIFF = 0.10
 SWITCH_MIN_BEST_RECALL = 0.80
+
+# Option C : modèles d'embeddings à contexte long (test comparatif Actions uniquement)
+OPTION_C_MODELS = {
+    "gemma": {
+        "model": "google/embeddinggemma-300m",
+        "dim": 768,
+        "max_tokens": 2048,
+        "query_prefix": "task: search result | query: ",
+        "doc_prefix": "title: none | text: ",
+    },
+    "e5": {
+        "model": "intfloat/multilingual-e5-large",
+        "dim": 1024,
+        "max_tokens": 512,
+        "query_prefix": "query: ",
+        "doc_prefix": "passage: ",
+    },
+}
