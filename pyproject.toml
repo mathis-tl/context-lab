@@ -3,7 +3,7 @@ name = "context-lab"
 version = "0.0.0"
 description = "Context Lab : banc d'essai de contexte pour un agent RAG."
 requires-python = ">=3.12,<3.13"
-dependencies = []
+dependencies = ["sqlite-vec"]
 
 [dependency-groups]
 dev = [
@@ -11,6 +11,7 @@ dev = [
     "ruff",
 ]
 extract = ["pdfplumber"]
+embed = ["fastembed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

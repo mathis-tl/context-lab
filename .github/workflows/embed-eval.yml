@@ -1,0 +1,106 @@
+name: embed-eval
+
+# Évaluation retrieval M1b2 (fastembed + sqlite-vec) : déclenchement manuel uniquement.
+# Aucun secret requis : le modèle d'embeddings tourne localement dans le runner.
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_texts:
+        description: "Plafond de textes à vectoriser (défaut 3000)"
+        required: false
+        default: "3000"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  embed-eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v7
+
+      - name: Installer uv
+        uses: astral-sh/setup-uv@v10.4.0
+
+      - name: Installer Python 3.12
+        run: uv python install 3.12
+
+      - name: Installer les dépendances (groupe embed)
+        run: uv sync --group embed
+
+      - name: Restaurer le cache modèle fastembed
+        uses: actions/cache@v4
+        with:
+          path: .cache/fastembed
+          key: fastembed-${{ runner.os }}-${{ hashFiles('pyproject.toml', 'rag/config.py') }}
+
+      - name: Restaurer le cache des vecteurs
+        uses: actions/cache@v4
+        with:
+          path: .cache/vectors.json
+          key: vectors-${{ runner.os }}-${{ hashFiles('data/corpus/pages.jsonl', 'data/questions.json', 'rag/chunking.py', 'rag/config.py', 'rag/embeddings.py') }}
+          restore-keys: |
+            vectors-${{ runner.os }}-
+
+      - name: Lancer l'évaluation retrieval
+        env:
+          MAX_TEXTS: ${{ inputs.max_texts }}
+        run: |
+          uv run python -m rag.eval_retrieval \
+            --fastembed \
+            --max-texts "$MAX_TEXTS" \
+            --cache .cache/vectors.json \
+            --index-dir results/index \
+            --out results/embed-eval.json
+
+      - name: Résumé du job
+        if: ${{ always() }}
+        run: |
+          uv run python - << 'EOF'
+          import json
+          import os
+          from pathlib import Path
+
+          out = Path("results/embed-eval.json")
+          if not out.exists():
+              print("Aucun résultat généré.")
+              raise SystemExit(0)
+
+          data = json.loads(out.read_text(encoding="utf-8"))
+          lines = [
+              "## Résumé M1b2 — Retrieval",
+              "",
+              f"- Modèle : `{data['model']}`",
+              f"- Budget : `calls={data['budget']['calls']}`, `estimated_tokens={data['budget']['estimated_tokens']}`, `total_texts={data['budget']['total_texts']}`",
+              f"- Durée totale : {data['durations_s']['total']} s",
+              "",
+              "| Variante | Chunks | Fenêtres | Calculés / Cache | R@5 toutes fenêtres | R@5 1re fenêtre | Tokens agent (k=5) |",
+              "|---|---|---|---|---|---|---|",
+          ]
+          for v, info in data["variants"].items():
+              r5_all = info["all_windows"]["recall"]["5"]
+              r5_first = info["first_window"]["recall"]["5"]
+              tok5 = info["agent_tokens"]["5"]
+              st = info["embed_stats"]
+              lines.append(
+                  f"| `{v}` | {info['n_chunks']} | {info['n_windows']} | {st['computed']} / {st['cached']} | {r5_all:.3f} | {r5_first:.3f} | {tok5} |"
+              )
+          lines.append("")
+          lines.append(f"**Verdict bascule :** `{data['verdict']['switch']}` ({data['verdict']['reason']})")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("\n".join(lines) + "\n")
+          EOF
+
+      - name: Publier les index et résultats
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: embed-eval-results
+          path: |
+            results/embed-eval.json
+            results/index/*.sqlite
+          if-no-files-found: warn
