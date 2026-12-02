@@ -1,7 +1,7 @@
 # Spec M1a3 : fin de la correction de M1a (bas de page, tableaux, texte barré, puces, 3 réponses)
 
 **Jalon :** M1, correction de la partie 1, suite de `specs/M1a2-correction.md` (lire son rapport : il décrit l'état de départ). La partie 2 (`specs/M1b-index-eval.md`) attend la fin de celle-ci. Ne pas la commencer.
-**Prérequis :** branche `m1-rag` ; `.claude/check.sh` vert au départ (132 tests au 2026-11-29). Sinon : « Bloqué » dans le rapport, arrêt. Le PDF est dans `/Users/mathistelle/Downloads/Lois du Jeu 2026_27_pages doubles.pdf` (jamais copié dans le dépôt).
+**Prérequis :** branche `m1-rag` ; `.claude/check.sh` vert au départ (132 tests au 2026-11-29). Sinon : « Bloqué » dans le rapport, arrêt. Le PDF est dans `~/Downloads/Lois du Jeu 2026_27_pages doubles.pdf` (jamais copié dans le dépôt).
 **Exécutant :** petit modèle, en local. 0 appel API, aucune dépendance nouvelle.
 **Rapport :** remplir la section « Rapport » en fin de fichier, dans ce même fichier.
 **Git :** ne rien commiter.

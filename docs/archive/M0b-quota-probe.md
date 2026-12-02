@@ -106,7 +106,7 @@ Dépôt GitHub public, secrets, fusion de la PR avant le premier `workflow_dispa
 Rouge, avant `lab/quota_probe.py` (`uv run pytest -q`) :
 ```
 ERROR collecting tests/test_quota_probe.py
-E   ImportError: cannot import name 'quota_probe' from 'lab' (/Users/mathistelle/context-projet/lab/__init__.py)
+E   ImportError: cannot import name 'quota_probe' from 'lab' (lab/__init__.py)
 !!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
 1 error in 0.06s
 ```

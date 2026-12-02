@@ -22,9 +22,9 @@ Mis à jour : 2026-12-02. Ce fichier est écrasé sur place à chaque fin de tâ
 
 ## 2. Spécifications vivantes (`docs/specs/`)
 
-**1.** **[docs/stack.md](file:///Users/mathistelle/context-projet/docs/stack.md)** : choix techniques sourcés, quotas et règle d'éviction des caches GitHub (7 jours / 10 Go LRU).
+**1.** **[docs/stack.md](docs/stack.md)** : choix techniques sourcés, quotas et règle d'éviction des caches GitHub (7 jours / 10 Go LRU).
 
-**2.** **[docs/specs/spec-m1-rag-pipeline.md](file:///Users/mathistelle/context-projet/docs/specs/spec-m1-rag-pipeline.md)** : spécification complète du jalon M1 (corpus, questions, chunking, `sqlite-vec`, `fastembed`, fenêtres 128/32, `recall@k`).
+**2.** **[docs/specs/spec-m1-rag-pipeline.md](docs/specs/spec-m1-rag-pipeline.md)** : spécification complète du jalon M1 (corpus, questions, chunking, `sqlite-vec`, `fastembed`, fenêtres 128/32, `recall@k`).
 
 
 

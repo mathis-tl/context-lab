@@ -1,7 +1,7 @@
 # Spec M1a4 : géométrie verticale des caractères (barré, puces, bas de page)
 
 **Jalon :** M1, correction de la partie 1, suite de `specs/M1a3-extraction.md` (lire son rapport : état de départ). La partie 2 (`specs/M1b-index-eval.md`) attend la fin de celle-ci. Ne pas la commencer.
-**Prérequis :** branche `m1-rag` ; `.claude/check.sh` vert au départ (160 tests au 2026-11-29). Le PDF est dans `/Users/mathistelle/Downloads/Lois du Jeu 2026_27_pages doubles.pdf` (jamais copié dans le dépôt).
+**Prérequis :** branche `m1-rag` ; `.claude/check.sh` vert au départ (160 tests au 2026-11-29). Le PDF est dans `~/Downloads/Lois du Jeu 2026_27_pages doubles.pdf` (jamais copié dans le dépôt).
 **Exécutant :** petit modèle, en local. 0 appel API, aucune dépendance nouvelle.
 **Rapport :** remplir la section « Rapport » en fin de fichier, dans ce même fichier.
 **Git :** ne rien commiter.

@@ -1,7 +1,7 @@
 # Spec M1a : corpus (extraits des Lois du Jeu 2026/27) et questions de retrieval
 
 **Jalon :** M1, partie 1 sur 2. La partie 2 est `specs/M1b-index-eval.md` (chunking, embeddings, base, recall@k). Ne pas la commencer.
-**Prérequis :** branche `m1-rag` (créée par la session d'architecture). Le PDF source est dans `/Users/mathistelle/Downloads/Lois du Jeu 2026_27_pages doubles.pdf` (22,5 Mo). Il n'est jamais copié dans le dépôt. Si le fichier est absent : « Bloqué » dans le rapport, arrêt.
+**Prérequis :** branche `m1-rag` (créée par la session d'architecture). Le PDF source est dans `~/Downloads/Lois du Jeu 2026_27_pages doubles.pdf` (22,5 Mo). Il n'est jamais copié dans le dépôt. Si le fichier est absent : « Bloqué » dans le rapport, arrêt.
 **Exécutant :** petit modèle, en local. Aucun appel API, aucun LLM appelé par le code (0 appel consommé). Les questions de T5 sont rédigées par toi, l'exécutant, en lisant les extraits.
 **Rapport :** remplir la section « Rapport » en fin de fichier, dans ce même fichier.
 **Git :** ne rien commiter (la session d'architecture s'en charge).
@@ -139,7 +139,7 @@ ERROR tests/test_corpus.py
 1 error in 0.06s
 
 Rouge T3, second passage (rag/corpus.py présent, a_une_lettre absent ; ligne 588) :
-E   ImportError: cannot import name 'a_une_lettre' from 'rag.corpus' (/Users/mathistelle/context-projet/rag/corpus.py)
+E   ImportError: cannot import name 'a_une_lettre' from 'rag.corpus' (rag/corpus.py)
 
 Rouge T5 (tests/test_questions.py, avant rag/questions.py ; une seule exécution, ligne 698) :
 E   ModuleNotFoundError: No module named 'rag.questions'

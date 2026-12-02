@@ -1,7 +1,7 @@
 # Spec M1a2 : correction de M1a (réponses attendues, 14 questions, extraction du PDF)
 
 **Jalon :** M1, correction de la partie 1. La partie 2 (`specs/M1b-index-eval.md`) attend la fin de celle-ci. Ne pas la commencer.
-**Prérequis :** branche `m1-rag` ; M1a exécutée (fichiers `rag/*.py`, `data/corpus/pages.jsonl`, `data/questions.json` présents). Le PDF source est dans `/Users/mathistelle/Downloads/Lois du Jeu 2026_27_pages doubles.pdf` (jamais copié dans le dépôt). Si `.claude/check.sh` ne passe pas avant ton premier changement : « Bloqué » dans le rapport, arrêt.
+**Prérequis :** branche `m1-rag` ; M1a exécutée (fichiers `rag/*.py`, `data/corpus/pages.jsonl`, `data/questions.json` présents). Le PDF source est dans `~/Downloads/Lois du Jeu 2026_27_pages doubles.pdf` (jamais copié dans le dépôt). Si `.claude/check.sh` ne passe pas avant ton premier changement : « Bloqué » dans le rapport, arrêt.
 **Exécutant :** petit modèle, en local. 0 appel API, aucun LLM appelé par le code.
 **Rapport :** remplir la section « Rapport » en fin de fichier, dans ce même fichier.
 **Git :** ne rien commiter (la session d'architecture s'en charge).

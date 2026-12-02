@@ -24,4 +24,4 @@ Mis à jour : 2026-12-02 (fin d'exécution `M1b2` par Sonnet : code, tests et wo
 
 • **Lancement Actions :** pousser et lancer manuellement `embed-eval.yml` pour mesurer les vrais `recall@k` (`toutes fenêtres` vs `première fenêtre seule`) et vérifier le verdict du critère de bascule vers l'option C.
 
-• **Limites inchangées :** tableaux p. 147–148 hors regroupement par base et hors `~~`, ordre local p. 199–200. Chemins absolus `/Users/...` dans `docs/` à relativiser avant tout push public.
+• **Limites inchangées :** tableaux p. 147–148 hors regroupement par base et hors `~~`, ordre local p. 199–200. Chemins absolus relativisés dans `docs/` (02/12) avant le push de `m1-rag`.

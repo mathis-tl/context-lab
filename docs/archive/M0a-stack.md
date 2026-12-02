@@ -77,7 +77,7 @@ Le fichier doit rester sous 250 lignes. Docstrings : sans objet (pas de code).
 
 **Résultat en une phrase :** la stack est proposée et sourcée (`docs/stack.md` en brouillon), mais le fichier n'a pas pu être écrit dans le worktree `m0-stack-quotas` ni les cases de la spec cochées, car ce worktree est verrouillé par une session vivante (pid 18795).
 
-**Bloqué :** écriture dans `/Users/mathistelle/context-projet/.claude/worktrees/m0-stack-quotas` (`docs/stack.md`, section Rapport et cases de `specs/M0a-stack.md`).
+**Bloqué :** écriture dans `.claude/worktrees/m0-stack-quotas` (`docs/stack.md`, section Rapport et cases de `specs/M0a-stack.md`).
 - Cause : `EnterWorktree` a refusé l'entrée avec « belongs to another running Claude Code session (locked: "claude session m0-stack-quotas (pid 18795 start Fri Nov 27 14:30:58 2026)") ». `ps` confirme que le pid 18795 tourne (`claude bg-spare`). `git worktree list` affiche `locked`.
 - Ce qui débloquerait : libérer le verrou (fin de la session 18795, ou décision de Mathis) ; ensuite, copier `$CLAUDE_JOB_DIR/tmp/docs/stack.md` dans `docs/stack.md` du worktree et reporter ce rapport dans la spec.
 - Je n'ai pas forcé le verrou ni écrit dans le worktree.
@@ -92,7 +92,7 @@ Le fichier doit rester sous 250 lignes. Docstrings : sans objet (pas de code).
 
 **Fichiers créés ou modifiés :**
 - Dans le dépôt : aucun. Aucun `.venv` (vérifié : 0). `git status` du worktree : vide.
-- Hors dépôt : `/Users/mathistelle/.claude/jobs/586bba7e/tmp/docs/stack.md` (brouillon, 6 sections) ; `/Users/mathistelle/.claude/jobs/586bba7e/tmp/docs/rapport-M0a.md` (ce rapport).
+- Hors dépôt : `~/.claude/jobs/586bba7e/tmp/docs/stack.md` (brouillon, 6 sections) ; `~/.claude/jobs/586bba7e/tmp/docs/rapport-M0a.md` (ce rapport).
 
 **Commandes de mesure et sorties (mesurées) :**
 

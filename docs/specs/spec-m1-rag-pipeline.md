@@ -6,7 +6,7 @@ Mis à jour : 2026-12-02 (M1b1 commité, troncature 128 tokens, décision B). Co
 
 ## 1. Partie M1a : Corpus IFAB & Jeu de Questions (`rag/extract_pdf.py`, `rag/corpus.py`, `rag/questions.py`)
 
-**1.** **Source PDF (hors dépôt Git) :** `/Users/mathistelle/Downloads/Lois du Jeu 2026_27_pages doubles.pdf` (*Lois du Jeu IFAB 2026/27*, français, en vigueur au 01/07/2026). Pages imprimées retenues : **117 à 161** (flux 1) et **179 à 201** (flux 2), soit **68 demi-pages**.
+**1.** **Source PDF (hors dépôt Git) :** `~/Downloads/Lois du Jeu 2026_27_pages doubles.pdf` (*Lois du Jeu IFAB 2026/27*, français, en vigueur au 01/07/2026). Pages imprimées retenues : **117 à 161** (flux 1) et **179 à 201** (flux 2), soit **68 demi-pages**.
 
 **2.** **Extraction (`data/corpus/pages.jsonl`) :** chaque ligne JSONL contient `{"page": int, "lines": [{"text", "level"}]}` (niveau 0 = corps, niveaux 1–3 = titres, `|` pour les tableaux p. 147–148). Extraction actuelle : 1 425 lignes sur 68 demi-pages, `x_tolerance = 2,2 pt` pour les espaces entre mots, complétude $\le 2\text{ \%}$ d'écart (lettres du PDF contre lettres du corpus) sur 68/68 pages ; l'écart mesuré maximal est de 0,09 % (p. 182).
 
