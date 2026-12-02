@@ -134,7 +134,7 @@ Trois répartitions possibles. Les dollars sont ceux de la section 2 (300 appels
 - **Carte bancaire (Gemini) :** non demandée pour créer la clé ; projets importés possiblement à vérifier pour le gratuit.
 - **Usage par projet public** : non vérifié pour Gemini. Vercel Hobby est réservé au non commercial.
 - **Gemini et données :** le palier gratuit autorise l'usage des données pour améliorer les produits. Point à trancher avant d'envoyer des contenus de corpus.
-- **Français du modèle fastembed :** non confirmé sur la fiche lue.
+- **Longueur lue par le modèle fastembed (vérifié le 2026-12-02) :** `paraphrase-multilingual-MiniLM-L12-v2` ne lit que les **128 premiers tokens** d'un texte (environ 400 à 500 caractères de français), le reste est ignoré. Trois sources concordantes : `sentence_bert_config.json` du modèle (`max_seq_length = 128`), `tokenizer_config.json` de la version ONNX téléchargée par fastembed (`Qdrant/...-onnx-Q`, `max_length = 128`, coupe à droite), code de fastembed 0.9.1 (prend la plus petite limite déclarée). Effet sur nos chunks : voir `docs/specs/spec-m1-rag-pipeline.md` §2 A et la section 9 ci-dessous. Le niveau en français reste à mesurer par le `recall@k` de M1b2.
 - **Rétention par défaut des artefacts GitHub :** non trouvée.
 - **Fenêtre de contexte Gemini :** seuls les Gemini 4 l'indiquent (1 M tokens). Pour `gemini-3.1-flash-lite`, à lire sur sa page modèle.
 - **Comportement 429 sous charge, poids de l'environnement GitHub Actions :** aucun 429 obtenu au probe du 2026-11-28 (voir section 8) ; le comportement sous charge réelle reste à observer. Poids de l'environnement Actions : non mesuré.
@@ -180,3 +180,9 @@ Source : `results/quota-probe.json` (sonde `lab/quota_probe.py`, 20 appels par m
 - **Aucun 429**, y compris sur la rafale de l'agent : la limite de 15 requêtes/min de la console n'a pas été atteinte avec 5 appels. Les limites quotidiennes (500 et 14 400) ne sont pas mesurables avec 20 appels.
 - **Aucun en-tête de quota** dans les réponses : le suivi du quota devra être fait côté client.
 - **Aucune contradiction** avec les limites lues dans la console.
+
+## 9. Leçons de méthode (à vérifier dans tout projet RAG)
+
+Erreurs commises ici et rattrapées, gardées comme liste de contrôle pour un prochain projet du même type.
+
+- **Longueur maximale lue par le modèle d'embeddings, à comparer à la taille des chunks avant toute comparaison de tailles.** Le modèle a été choisi en M0 sur sa licence, son poids et l'absence de PyTorch, sans lire sa limite d'entrée (128 tokens). M1 prévoyait des chunks jusqu'à 1 600 caractères (environ 410 tokens médians). Sans correction, `fixed-1600` aurait eu 44 ancres sur 55 invisibles pour la recherche, et la comparaison des tailles aurait été faussée d'avance. Détecté le 2026-12-02 par une sonde du découpeur en tokens, avant tout calcul de vecteurs : coût nul. Où lire la limite : `max_seq_length` (`sentence_bert_config.json`) et `max_length` / `model_max_length` (`tokenizer_config.json`) ; retenir la plus petite valeur.

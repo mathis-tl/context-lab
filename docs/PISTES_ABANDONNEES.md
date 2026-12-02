@@ -15,3 +15,5 @@ Ce fichier liste en **1 ligne factuelle par piste** les choix testés puis écar
 • **◾️ Maintenir un second `Etat.md` à la main dans Obsidian comme source d'entrée pour l'IA :** écarté le 30/11 (provoquait une dérive entre le dépôt et Obsidian ; le dépôt est l'unique source de vérité et `scripts/sync_obsidian.py` met à jour Obsidian automatiquement en sortie).
 
 • **◾️ Retirer seulement les `~~` du texte vectorisé :** écarté le 30/11 (fusionne ancienne et nouvelle règle, ex. p. 182 « six huit » ; remplacé par la décision D : `text` garde `~~…~~` pour l'agent, `embed_text` supprime les passages barrés).
+
+• **◾️ Comparer les tailles de chunks avec un modèle d'embeddings qui tronque à 128 tokens, sans fenêtres (option A) :** écarté le 02/12 (`fixed-1600` : 44 ancres sur 55 invisibles pour la recherche, `fixed-800` : 14 sur 55 ; remplacé par la décision B : fenêtres de 128 tokens, score = meilleure fenêtre).

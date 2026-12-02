@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-11-30. Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-02. Ce fichier est écrasé sur place à chaque fin de tâche.
 
 
 
@@ -14,9 +14,9 @@ Mis à jour : 2026-11-30. Ce fichier est écrasé sur place à chaque fin de tâ
 
 **1.** **Partie 1 (`M1a` — Corpus & Questions, terminé) :** 68 demi-pages des *Lois du Jeu IFAB 2026/27* (p. 117–161 et 179–201) extraites en 1 425 lignes (44 passages barrés `~~…~~`), avec 40 questions et 55 ancres.
 
-**2.** **Partie 2a (`M1b1` — Constantes & Chunking, fait, non commité) :** `rag/config.py`, `rag/textnorm.py` (`strip_strike_marks`, `drop_struck_text`), `rag/chunking.py` (`fixed-400/800/1600` et `structure` avec double texte `text` / `embed_text`).
+**2.** **Partie 2a (`M1b1` — Constantes & Chunking, commité `bf91abd`) :** `rag/config.py`, `rag/textnorm.py` (`strip_strike_marks`, `drop_struck_text`), `rag/chunking.py` (`fixed-400/800/1600` et `structure` avec double texte `text` / `embed_text`).
 
-**3.** **Partie 2b (`M1b2` — Embeddings, `sqlite-vec` & `recall@k`, à faire) :** `rag/embeddings.py`, `rag/store.py`, `rag/eval_retrieval.py` + `tests/test_eval_retrieval.py`.
+**3.** **Partie 2b (`M1b2` — Embeddings, `sqlite-vec` & `recall@k`, spec à écrire) :** `rag/embeddings.py`, `rag/store.py`, `rag/eval_retrieval.py` + `tests/test_eval_retrieval.py`. Le modèle d'embeddings ne lit que 128 tokens par texte : la recherche passera par des fenêtres de 128 tokens (décision B du 02/12, spec M1 §2 A).
 
 
 
@@ -30,7 +30,11 @@ Mis à jour : 2026-11-30. Ce fichier est écrasé sur place à chaque fin de tâ
 
 ## 3. Prochaine étape
 
-**1.** Revue du diff `M1b1` par l'Architecte, commit atomique, puis rédaction du ticket `M1b2` (embeddings + `sqlite-vec` + `recall@k`).
+**1.** **Session Architecture suivante :** rédiger la spec détaillée `M1b2` puis `.agent-work/TICKET.md` selon la décision B (fenêtres de 128 tokens, score du chunk = meilleure fenêtre, `recall@k` publié en `toutes fenêtres` et `première fenêtre seule`). À trancher dans la spec : taille et chevauchement des fenêtres, critère chiffré de bascule vers l'option C.
+
+**2.** **Après les résultats M1b2 :** si les gros chunks sont favorisés par leurs multiples fenêtres, vérifier si un modèle qui lit plus loin tient dans Actions (option C : `embeddinggemma-300m` 1,24 Go ou `multilingual-e5-large` 2,24 Go).
+
+**3.** **Leçon de méthode notée :** `docs/stack.md` §9 (vérifier la longueur lue par le modèle d'embeddings avant de comparer des tailles de chunks).
 
 
 

@@ -1,6 +1,6 @@
 # Spécification Vivante : Jalon M1 — Pipeline RAG (Corpus, Questions, Chunking & Éval)
 
-Mis à jour : 2026-11-30 (M1b1). Consolide l'état actif de M1a (extraction & questions) et les spécifications de M1b (chunking, embeddings, base vectorielle `sqlite-vec`, `recall@k`).
+Mis à jour : 2026-12-02 (M1b1 commité, troncature 128 tokens, décision B). Consolide l'état actif de M1a (extraction & questions) et les spécifications de M1b (chunking, embeddings, base vectorielle `sqlite-vec`, `recall@k`).
 
 
 
@@ -34,6 +34,17 @@ Mis à jour : 2026-11-30 (M1b1). Consolide l'état actif de M1a (extraction & qu
 
 • Variantes comparées : `fixed-400`, `fixed-800`, `fixed-1600` (`FIXED_OVERLAP = 120` caractères) et `structure` (`STRUCTURE_SPLIT_LEVEL = 2`, `STRUCTURE_MAX_CHARS = 1600`, `STRUCTURE_MIN_CHARS = 150`).
 
+• **Troncature à 128 tokens (mesurée le 02/12, sources dans `docs/stack.md` §5) :** `EMBEDDING_MAX_TOKENS = 128` (constante à ajouter en M1b2). Le modèle ignore tout ce qui dépasse. Mesure sur `embed_text` avec le vrai découpeur en tokens du modèle (une ancre est « lisible » si elle tient entièrement dans les 128 premiers tokens d'au moins un chunk) :
+
+| Variante | Tokens médians par chunk | Chunks tronqués | Ancres lisibles (sur 55) |
+|---|---|---|---|
+| `fixed-400` | 105 | 2 / 312 | 55 |
+| `fixed-800` | 208 | 126 / 127 | 41 |
+| `fixed-1600` | 414 | 58 / 59 | 11 |
+| `structure` | 158 | 70 / 122 | 32 |
+
+• **Décision B de Mathis (02/12) — fenêtres de recherche :** chaque chunk est découpé, pour la recherche uniquement, en fenêtres de 128 tokens au plus ; chaque fenêtre a son vecteur ; le score d'un chunk est celui de sa meilleure fenêtre ; l'agent reçoit toujours le chunk entier (`text`). Deux mesures publiées côte à côte : `toutes fenêtres` (décision B) et `première fenêtre seule` (= effet de la troncature, option A). **Biais connu :** un gros chunk a plusieurs fenêtres, donc plusieurs chances d'être bien classé ; à juger en croisant `recall@k` et tokens donnés à l'agent. **Si ce biais se confirme :** vérifier si un modèle qui lit plus loin tient dans Actions (option C : `google/embeddinggemma-300m`, 1,24 Go, 2 048 tokens, préfixes `query`/`text` ; ou `intfloat/multilingual-e5-large`, 2,24 Go, 512 tokens). Taille des fenêtres, chevauchement et critère chiffré de bascule vers C : à fixer dans la spec M1b2 (session suivante).
+
 • Évaluation : `KS = (1, 3, 5, 10)`, bootstrap 95 % sur `recall@5` (`BOOTSTRAP_RESAMPLES = 1000`, `BOOTSTRAP_SEED = 0`), séparation `single`/`multi`, diagnostic de troncature (mots dépassant la limite du modèle d'embeddings), affichage budget (`appels API : 0` + nombre de textes par variante).
 
 ### B. Règles de découpage (`rag/chunking.py`, `rag/textnorm.py`)
@@ -52,4 +63,4 @@ Mis à jour : 2026-11-30 (M1b1). Consolide l'état actif de M1a (extraction & qu
 
 • **Fait (`M1b1`) :** `rag/config.py`, `rag/textnorm.py` (`strip_strike_marks`, `drop_struck_text`), `rag/chunking.py` (`make_streams`, `chunk_fixed`, `chunk_structure`, `make_chunks`), `tests/test_chunking.py`.
 
-• **Restant (`M1b2`) :** `rag/embeddings.py` (`normalize`, `FakeEmbedder`, `FastembedEmbedder`, `embed_in_batches`), `rag/store.py` (`build_index`, `search` sur `sqlite-vec`), `rag/eval_retrieval.py` (`chunk_hits_anchor`, `recall_at_k`, bootstrap, diagnostic de troncature) + `tests/test_eval_retrieval.py`.
+• **Restant (`M1b2`, spec détaillée à écrire en début de session suivante selon la décision B) :** `rag/embeddings.py` (`normalize`, `FakeEmbedder`, `FastembedEmbedder`, `embed_in_batches`, découpage en fenêtres de 128 tokens), `rag/store.py` (`build_index`, `search` sur `sqlite-vec`, score = meilleure fenêtre), `rag/eval_retrieval.py` (`chunk_hits_anchor` sur `needs[].anchor` avec `strip_strike_marks`, `recall_at_k` en `toutes fenêtres` et `première fenêtre`, bootstrap, diagnostic de troncature) + `tests/test_eval_retrieval.py`.
