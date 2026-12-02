@@ -36,6 +36,8 @@ Résultat visé : « À qualité égale, l'agent utilise X % de tokens en moins 
 
 • Sépare strictement **Sonde (Research)** et **Implémentation (Plan)** : si une hypothèse sur les données, le PDF ou une API n'est pas prouvée, ne jamais rédiger une spec multi-tâches d'avance. Faire d'abord tourner une sonde Python courte en lecture seule (`$CLAUDE_JOB_DIR/tmp/` ou `/tmp`, 20 lignes de sortie max), présenter les résultats avec les 4 blocs Parnas, attendre la décision de Mathis, puis écrire `.agent-work/TICKET.md`.
 
+• **Zéro hypothèse non vérifiée dans un contrat de ticket (règle née de M1b2, 02/12) :** tout ce qu'un contrat suppose (comportement d'une bibliothèque, propriété d'un algorithme, équivalence de deux fichiers, borne de taille) est soit **mesuré** par une sonde dont le résultat est cité dans le ticket, soit **couvert par un test qui échoue si l'hypothèse est fausse**. Avant d'écrire un contrat, lister ses hypothèses dans le ticket (section `Hypothèses`), avec pour chacune « mesurée : <chiffre> » ou « test : <nom du test et où il tourne> ». Interdits : formuler un contrat sur une hypothèse sans l'une des deux preuves, et écrire « devrait », « normalement » ou « en principe » à la place d'une preuve. Un test qui ne tourne nulle part n'est pas une preuve : chaque test exigé doit tourner automatiquement soit dans `.claude/check.sh`, soit dans un workflow GitHub Actions, et le ticket dit lequel. Un test qui dépend d'un composant absent en local (modèle, `fastembed`) est exécuté dans Actions avec un interrupteur strict (ignoré seulement si la variable d'environnement est absente, en échec si elle est présente et que le composant manque), jamais avec un `skipif` silencieux. Les tests de propriété portent sur toutes les données concernées, pas sur un échantillon de tête (« 3 premiers chunks »).
+
 • Gère les revues (`git diff --stat` et `git diff`) et les commits atomiques (messages conventionnels, jamais de secret ni de `*.local.*`, jamais de push sur `main` ni de merge sans demande explicite).
 
 **3.** **Session Exécution (Sonnet — jamais Haiku sur de la logique non triviale) :**
@@ -75,6 +77,8 @@ Résultat visé : « À qualité égale, l'agent utilise X % de tokens en moins 
 
 ◾️ **Ce que ça implique pour ton architecture**
 **1.** Une seule question claire pour trancher — **STOP : attendre la réponse de Mathis avant d'écrire `.agent-work/TICKET.md` ou de modifier un fichier.**
+
+**6.** **Vocabulaire :** dire « chunk » (jamais « morceau ») pour un extrait du corpus découpé pour la recherche.
 
 
 
