@@ -1,6 +1,6 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-02 (fin de `M1b5` : reprise sans perte, arrêt propre code 3 et garde-fou par caractères codés en local, `check.sh` vert).
+Mis à jour : 2026-12-02 (fin de `M1b4` et `M1b5` : gemma branché, reprise sans perte, validés dans Actions, commit `718708e`).
 
 
 
@@ -20,11 +20,11 @@ Mis à jour : 2026-12-02 (fin de `M1b5` : reprise sans perte, arrêt propre code
 
 ## 2. Points en suspens
 
-• **Bascule vers `gemma` (`M1b4`, local, non commité) :** `rag/config.py` (`EMBEDDING_MODEL`, `EMBEDDING_DIM=768`, `EMBEDDING_MAX_TOKENS=2048`, préfixes lus depuis `OPTION_C_MODELS["gemma"]`), `rag/embeddings.py` (`FastembedEmbedder` préfixé par défaut, `make_fingerprint` inclut `max_tokens` et `prefix`), `rag/eval_retrieval.py` (chunk entier via `embed_documents`, questions via `embed_queries`, 1 ligne rang 0 dans `sqlite-vec` 768 dim), `.github/workflows/embed-eval.yml` et `tests/test_real_model.py` (R-G1 à R-G5). `bash .claude/check.sh` vert (`196 passed, 3 skipped`), `.venv` inchangé (32 Mo).
+• **M1b4 et M1b5 (commit `718708e` sur `m1-rag`, poussé) :** gemma remplace MiniLM (`rag/config.py`, `eval_retrieval.py`, empreinte de cache) ; sauvegarde du cache par lot, `--deadline-seconds` 780 s (code 3), garde-fou par caractères (`embeddings.py`, `eval_option_c.py`, deux workflows). `check.sh` vert (`203 passed, 3 skipped`), `.venv` 32 Mo.
 
-• **Reprise sans perte & arrêt propre (`M1b5`, local, non commité) :** `rag/embeddings.py` (`DeadlineReached`, `on_batch` et `deadline`/`clock` dans `embed_in_batches`, `save_vector_cache` atomique via fichier temporaire + `os.replace`), `rag/eval_retrieval.py` et `rag/eval_option_c.py` (`--deadline-seconds` défaut 780 s, sauvegarde par lot + finale, sortie code 3 ; garde-fou `eval_option_c.py` réparti 8 textes/variante et projeté par caractères), `.github/workflows/embed-eval.yml` et `option-c-eval.yml` (`actions/cache/restore@v4` + `actions/cache/save@v4` avec `if: always()` et clé suffixée `github.run_id`, taille JSON dans le résumé). `bash .claude/check.sh` vert (`203 passed, 3 skipped`), `.venv` inchangé (32 Mo).
+• **Preuves Actions :** run 1 `46984583641` (échéance 20 s, code 3 après 256 textes sur 312, cache sauvegardé) puis run 2 `46985891650` (reprise, `fixed-400` 96 calculés / 256 en cache) ; 5 tests réels R-G1 à R-G5 verts dans chaque run ; `recall@5` 0,650 / 0,675 / 0,875 / 0,725 ; run 2 en 7 min 33 s (tests réels 5 min). Poids : `onnx-community/embeddinggemma-300m-ONNX`, non gated.
 
-• **Run `embed-eval.yml` (M1b4 + acceptation H6 M1b5) :** à lancer manuellement sur GitHub Actions après accord explicite et commit/push de Mathis (1 run avec `deadline_seconds=20` puis reprise par défaut avec `require_cached=true`).
+• **Non vérifié :** `option-c-eval.yml` modifié mais jamais relancé ; taille du cache JSON non lue ; texte des conditions Gemma non relu par l'IA ; compte-rendu bilingue de M1b4 perdu (`TICKET.md` écrasé par M1b5).
 
 • **Marge statistique :** 40 questions, une question = 2,5 points ; seul l'écart de `fixed-1600` aux autres variantes est net, pas celui entre `fixed-400`, `fixed-800` et `structure`.
 

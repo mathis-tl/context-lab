@@ -20,9 +20,9 @@ Mis à jour : 2026-12-02. Ce fichier est écrasé sur place à chaque fin de tâ
 
 **4.** **Partie 2c (`M1b3-C` — Option C, mesurée, commits `4009d97` et `aa3d114` poussés, workflow sur `main` via PR #3) :** run `gemma` `46934188979` : `recall@5` du modèle seul = 0,650 (`fixed-400`), 0,675 (`fixed-800`), 0,875 (`fixed-1600`), 0,725 (`structure`), contre 0,375 à 0,525 pour MiniLM. Run `e5` `46934421970` annulé à 15 minutes, aucun résultat.
 
-**5.** **Partie 2d (`M1b4` — Bascule vers `gemma`, codée en local, non commitée) :** `EMBEDDING_MODEL` basculé sur `google/embeddinggemma-300m` (768 dim, 2 048 tokens, préfixes `query`/`text`), `eval_retrieval.py` vectorise le chunk entier (1 vecteur de rang 0 dans `sqlite-vec`), empreinte de cache isolée par modèle et préfixe, tests `test_real_model.py` (R-G1 à R-G5) prêts pour Actions.
+**5.** **Partie 2d (`M1b4` — Bascule vers `gemma`, commit `718708e`) :** `EMBEDDING_MODEL` basculé sur `google/embeddinggemma-300m` (768 dim, 2 048 tokens, préfixes `query`/`text`), `eval_retrieval.py` vectorise le chunk entier (1 vecteur de rang 0 dans `sqlite-vec`), empreinte de cache isolée par modèle et préfixe, tests `test_real_model.py` (R-G1 à R-G5) verts dans Actions (runs `46984583641` et `46985891650`). `recall@5` du pipeline = 0,650 / 0,675 / 0,875 / 0,725 (`fixed-400` / `fixed-800` / `fixed-1600` / `structure`), identique à l'option C. Poids : `onnx-community/embeddinggemma-300m-ONNX` via `fastembed` 0.9.1, non gated. Licence « gemma » acceptée par Mathis le 02/12 (conditions non relues par l'IA).
 
-**6.** **Partie 2e (`M1b5` — Reprise sans perte & arrêt propre, codée en local, non commitée) :** sauvegarde atomique du cache après chaque lot (`on_batch` + `os.replace`), `--deadline-seconds` (défaut 780 s, sortie code 3 sur `DeadlineReached`), `actions/cache/restore@v4` + `actions/cache/save@v4` (`if: always()`, clé suffixée `${{ github.run_id }}`) dans `embed-eval.yml` et `option-c-eval.yml`, et garde-fou de durée par caractères sur échantillon réparti (8 textes/variante) dans `eval_option_c.py`.
+**6.** **Partie 2e (`M1b5` — Reprise sans perte & arrêt propre, commit `718708e`) :** sauvegarde atomique du cache après chaque lot (`on_batch` + `os.replace`), `--deadline-seconds` (défaut 780 s, sortie code 3 sur `DeadlineReached`), `actions/cache/restore@v4` + `actions/cache/save@v4` (`if: always()`, clé suffixée `${{ github.run_id }}`) dans `embed-eval.yml` et `option-c-eval.yml`, et garde-fou de durée par caractères sur échantillon réparti (8 textes/variante) dans `eval_option_c.py`. Acceptation H6 vérifiée dans Actions : run 1 arrêté en code 3 après 256 textes sur 312, run 2 reprend avec `cached` > 0 (`fixed-400` : 96 calculés, 256 en cache). Seul `embed-eval.yml` a tourné ; `option-c-eval.yml` n'a pas été relancé.
 
 
 
@@ -30,15 +30,17 @@ Mis à jour : 2026-12-02. Ce fichier est écrasé sur place à chaque fin de tâ
 
 **1.** **[docs/stack.md](docs/stack.md)** : choix techniques sourcés, quotas, éviction des caches GitHub (7 jours / 10 Go LRU) et leçons de méthode (§9).
 
-**2.** **[docs/specs/spec-m1-rag-pipeline.md](docs/specs/spec-m1-rag-pipeline.md)** : spécification complète du jalon M1 (corpus, questions, chunking, `sqlite-vec`, `fastembed`, fenêtres ≤ 128, `recall@k`, protocole Option C).
+**2.** **[docs/specs/spec-m1-rag-pipeline.md](docs/specs/spec-m1-rag-pipeline.md)** : spécification complète du jalon M1 (corpus, questions, chunking, `sqlite-vec`, `fastembed`, `recall@k`, protocole Option C ; modèle gemma, fenêtres abandonnées).
 
 
 
 ## 3. Prochaine étape
 
-**1.** **Valider M1b4 et M1b5 dans Actions :** après accord et commit/push de Mathis, lancer `embed-eval.yml` pour vérifier R-G1 à R-G5 sur `google/embeddinggemma-300m` (768 dim), puis le test d'acceptation H6 (arrêt volontaire `--deadline-seconds 20`, puis reprise avec `require_cached=true`).
+**1.** **Fusion de `m1-rag` dans `main` (clôture de M1) :** par PR, fusion faite par Mathis. Ensuite, M2 (agent LangGraph).
 
-**2.** **Choix de la taille de chunk :** à trancher plus tard par la courbe qualité / tokens (M5) : `fixed-1600` 0,875 pour 2 105 tokens donnés à l'agent (k = 5), `structure` 0,725 pour 828 tokens.
+**2.** **Choix de la taille de chunk :** à trancher plus tard par la courbe qualité / tokens (M5), car il faut l'agent (M2) et le juge (M3) pour mesurer la qualité des réponses : `fixed-1600` 0,875 pour 2 105 tokens donnés à l'agent (k = 5), `structure` 0,725 pour 828 tokens.
+
+**3.** **Avant de rendre le dépôt public :** relire les conditions Gemma (`https://ai.google.dev/gemma/terms`, redirigé vers `gemma.ai`, non confirmé officiel par l'IA).
 
 
 
