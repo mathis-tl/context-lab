@@ -1,25 +1,33 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-02 (fin d'exécution `M1b3-C` par Sonnet : protocole Option C implémenté, non commité).
+Mis à jour : 2026-12-02 (fin de `M1b3-C` : option C mesurée pour `gemma`, décision A de Mathis : `gemma` seul).
 
 
 
-## 1. Ce qui a été livré (branche `m1-rag`, non commité)
+## 1. Ce qui s'est passé
 
-• **`rag/config.py` & `rag/embeddings.py` :** ajout de `OPTION_C_MODELS` (`gemma`, `e5`) ; `FastembedEmbedder` enrichi avec `max_tokens`, `query_prefix`, `doc_prefix`, `embed_queries`, `embed_documents` (préfixe vérifié dans `max_tokens` avec jetons spéciaux) ; `ModelTokenizer` conserve `self.path` ; `embed_in_batches` accepte `prefix` et `embed_fn`.
+• **Commits sur `m1-rag` (poussés) :** `4009d97` (code, tests, workflow `option-c-eval.yml`) et `aa3d114` (docs). PR #3 (workflow seul, branche `option-c-workflow`) fusionné par Mathis dans `main` (`10c1f96`). GitHub a mis environ 2 minutes à enregistrer le workflow après la fusion.
 
-• **`rag/lexical.py` (nouveau) :** `tfidf_scores` en Python pur (sans `numpy`) et `mix_scores` par z-scores (`alpha=0.5`, écart nul remplacé par 1).
+• **Run `gemma` (`46934188979`, vert, 99 s, 0 appel API) :** `recall@5` du modèle seul sur 40 questions = 0,650 (`fixed-400`), 0,675 (`fixed-800`), **0,875 (`fixed-1600`)**, 0,725 (`structure`). Référence MiniLM avec fenêtres : 0,375, 0,500, 0,525, 0,500. `fixed-1600` : intervalle bootstrap à 95 % [0,750 ; 0,975]. Questions simples 23/25 et multi 12/15 en `fixed-1600`. Tokens donnés à l'agent (k = 5) : 522, 1 055, 2 105, 828 (`fixed-400`, `fixed-800`, `fixed-1600`, `structure`). Tests réels R-C1 à R-C4 verts.
 
-• **`rag/eval_option_c.py` (nouveau) :** évaluation sans fenêtres des 4 variantes (660 textes), 3 classements (`model`, `lexical`, `mix`), `passage_recall_at_5` (55 ancres), garde-fous `MAX_TEXTS` et durée projetée après `--probe-batch`.
+• **Mots (TF-IDF) et mélange 0,5 avec `gemma` :** mots seuls 21, 21, 25, 23 questions sur 40 ; mélange 25, 26, 32, 26, donc inférieur au modèle seul (26, 27, 35, 29). Mélange non retenu.
 
-• **`tests/test_option_c.py`, `tests/test_real_option_c.py` & `.github/workflows/option-c-eval.yml` (nouveaux) :** 6 tests locaux (dont `T-L1` = 21, 21, 25, 23 sur 40 questions), 4 tests réels sous `REAL_MODEL_TESTS=1` + `OPTION_C_MODEL`, workflow `workflow_dispatch` avec contrôle ressources (≥ 8 Go disque, ≥ 7 Go RAM).
+• **Run `e5` (`46934421970`) :** annulé à la limite de 15 minutes. Tests réels passés en 7 min 39 s, évaluation coupée après 7 min 26 s. **Aucun résultat `e5`.**
 
-• **Vérifications :** `.claude/check.sh` vert (**193 passed, 3 skipped**, `ruff` et `code_map.py` OK). `.venv` local : **32 Mo**. Durée réelle et scores `gemma`/`e5` dans Actions : **non mesurés**.
+• **Décision A (Mathis, 02/12) :** `gemma` seul sans mots devient le modèle de recherche de M1. `e5` n'est pas mesuré.
 
 
 
-## 2. Points en suspens pour la prochaine session (Architecture / Mathis)
+## 2. Points en suspens
 
-• **Revue et commit :** relire `git diff`, commiter `M1b3-C` sur `m1-rag` (aucun commit effectué), puis pousser sur accord de Mathis.
+• **Bascule non codée :** `EMBEDDING_MODEL` et le pipeline `embed-eval` (fenêtres, `store.py`, `eval_retrieval.py`) utilisent encore MiniLM. Un ticket doit brancher `gemma` (chunk entier, préfixes, 768 dim) dans l'index `sqlite-vec`.
 
-• **Lancement Actions :** lancer `option-c-eval.yml` pour `gemma` et `e5` afin de mesurer `R-C1..R-C4`, les durées réelles et les `recall@k` comparés à MiniLM.
+• **Défaut du workflow `option-c-eval.yml` :** les vecteurs en cache ne sont enregistrés qu'à la fin d'un run réussi ; un run annulé perd tout (contredit la contrainte 4 de reprise). À corriger, ainsi que le garde-fou de durée qui mesure seulement les 32 premiers textes.
+
+• **Licence du modèle `gemma` :** à vérifier avant publication du dépôt public.
+
+• **Marge statistique :** 40 questions, une question = 2,5 points ; seul l'écart de `fixed-1600` aux autres variantes est net, pas celui entre `fixed-400`, `fixed-800` et `structure`.
+
+• **Choix de la taille de chunk :** non tranché (`fixed-1600` 0,875 pour 2 105 tokens, `structure` 0,725 pour 828 tokens) ; à arbitrer par la courbe qualité / tokens de M5.
+
+• **Hygiène :** URL du PDF IFAB dans `data/corpus/SOURCE.md`, clé de test du 27/11 à vérifier révoquée, relancer `quota-probe` depuis `main`. Branche distante `option-c-workflow` à supprimer si Mathis le souhaite.

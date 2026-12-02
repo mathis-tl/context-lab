@@ -73,7 +73,9 @@ Mis à jour : 2026-12-02 (M1b1 commité, troncature 128 tokens, décision B). Co
 
 ### D. Option C : protocole de test (`M1b3-C`)
 
-• **Modèles testés (Actions uniquement, non adoptés dans le pipeline) :** `google/embeddinggemma-300m` (`gemma`, 768 dim, 2 048 tokens, 1,24 Go ; préfixes `"task: search result | query: "` et `"title: none | text: "`) et `intfloat/multilingual-e5-large` (`e5`, 1 024 dim, 512 tokens, 2,24 Go ; préfixes `"query: "` et `"passage: "`), déclarés dans `OPTION_C_MODELS` (`rag/config.py`).
+• **Résultat et décision (02/12) :** run `gemma` `46934188979` (99 s, 0 appel API) : `recall@5` du modèle seul sur 40 questions = 0,650 (`fixed-400`), 0,675 (`fixed-800`), 0,875 (`fixed-1600`), 0,725 (`structure`) ; `fixed-1600` : intervalle à 95 % [0,750 ; 0,975]. Mots seuls 21, 21, 25, 23 questions ; mélange 0,5 : 25, 26, 32, 26 (inférieur au modèle seul : 26, 27, 35, 29). Run `e5` `46934421970` annulé à 15 minutes, non mesuré. Décision A de Mathis : `gemma` seul, sans mots, devient le modèle de recherche de M1 ; le branchement dans le pipeline reste à faire.
+
+• **Modèles testés (Actions uniquement ; `gemma` retenu par la décision ci-dessus, pas encore branché dans le pipeline) :** `google/embeddinggemma-300m` (`gemma`, 768 dim, 2 048 tokens, 1,24 Go ; préfixes `"task: search result | query: "` et `"title: none | text: "`) et `intfloat/multilingual-e5-large` (`e5`, 1 024 dim, 512 tokens, 2,24 Go ; préfixes `"query: "` et `"passage: "`), déclarés dans `OPTION_C_MODELS` (`rag/config.py`).
 
 • **Préfixes & Cache (`rag/embeddings.py`) :** `FastembedEmbedder` ajoute `embed_queries` / `embed_documents` (préfixe puis `embed()`, qui vérifie `max_tokens` avec préfixe et jetons spéciaux inclus) ; `embed_in_batches` inclut le préfixe dans l'empreinte de cache.
 
@@ -81,4 +83,4 @@ Mis à jour : 2026-12-02 (M1b1 commité, troncature 128 tokens, décision B). Co
 
 • **Évaluation & Garde-fous (`rag/eval_option_c.py`, `.github/workflows/option-c-eval.yml`) :** 1 vecteur par chunk entier (sans fenêtres) sur les 4 variantes (620 chunks + 40 questions = 660 textes), 3 classements (`model`, `lexical`, `mix`), `recall@k`, `passage_recall_at_5` (55 ancres), durées et `tokens_agent`. Garde-fous : `MAX_TEXTS = 3000`, projection de durée après `--probe-batch` textes (`> --max-seconds` -> échec), ressources runner (disque ≥ 8 Go, RAM ≥ 7 Go), tests réels bloquants `tests/test_real_option_c.py` (`REAL_MODEL_TESTS=1`, `OPTION_C_MODEL`).
 
-• **Ce qui n'est PAS adopté :** aucune bascule de modèle, aucun réglage de poids `alpha`, aucun index `sqlite-vec` pour ces modèles.
+• **Ce qui n'est PAS fait :** bascule de `EMBEDDING_MODEL` vers `gemma`, index `sqlite-vec` pour `gemma`, mesure de `e5`. **Défaut connu du workflow :** les vecteurs en cache ne sont enregistrés qu'à la fin d'un run réussi, et le garde-fou de durée ne mesure que les 32 premiers textes (petits chunks de `fixed-400`). Aucun réglage du poids `alpha` (mélange non retenu).

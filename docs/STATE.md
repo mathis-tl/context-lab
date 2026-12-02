@@ -18,7 +18,9 @@ Mis à jour : 2026-12-02. Ce fichier est écrasé sur place à chaque fin de tâ
 
 **3.** **Partie 2b (`M1b2-fix2` — Embeddings MiniLM & `recall@k`, run Actions `46926657076` vert) :** `recall@5` toutes fenêtres = 0,375 (`fixed-400`), 0,500 (`fixed-800`), 0,525 (`fixed-1600`), 0,500 (`structure`).
 
-**4.** **Partie 2c (`M1b3-C` — Protocole Option C, implémenté, non commité) :** `rag/lexical.py`, `rag/eval_option_c.py`, préfixes `FastembedEmbedder`, `tests/test_option_c.py`, `tests/test_real_option_c.py`, `.github/workflows/option-c-eval.yml`. Aucune bascule adoptée dans le pipeline.
+**4.** **Partie 2c (`M1b3-C` — Option C, mesurée, commits `4009d97` et `aa3d114` poussés, workflow sur `main` via PR #3) :** run `gemma` `46934188979` : `recall@5` du modèle seul = 0,650 (`fixed-400`), 0,675 (`fixed-800`), 0,875 (`fixed-1600`), 0,725 (`structure`), contre 0,375 à 0,525 pour MiniLM. Run `e5` `46934421970` annulé à 15 minutes, aucun résultat.
+
+**5.** **Décision A (Mathis, 02/12) :** `gemma` (`google/embeddinggemma-300m`) seul, sans mots, devient le modèle de recherche de M1. Pas encore branché dans le code : le pipeline utilise toujours MiniLM.
 
 
 
@@ -32,9 +34,11 @@ Mis à jour : 2026-12-02. Ce fichier est écrasé sur place à chaque fin de tâ
 
 ## 3. Prochaine étape
 
-**1.** **Session Architecture (Opus) :** revue de `git diff`, commit atomique de `M1b3-C` sur `m1-rag`, puis décision de Mathis pour pousser et lancer `option-c-eval.yml` (`gemma` et `e5`) dans GitHub Actions.
+**1.** **Ticket de bascule vers `gemma` :** brancher `gemma` (chunk entier, préfixes, 768 dim) dans `EMBEDDING_MODEL`, l'index `sqlite-vec` et `embed-eval`, après vérification de la licence du modèle. À écrire par l'Architecte, un ticket par session d'exécution.
 
-**2.** **Décision MiniLM vs Option C :** comparer les mesures `option-c-eval.yml` (modèle, TF-IDF, mélange 0,5, durées) à la référence MiniLM (`0,525` sur `fixed-1600`).
+**2.** **Correction de `option-c-eval.yml` :** sauvegarde des vecteurs en cours de route et arrêt propre avant 15 minutes (contrainte 4 du projet), garde-fou de durée sur un échantillon représentatif.
+
+**3.** **Choix de la taille de chunk :** à trancher plus tard par la courbe qualité / tokens (M5) : `fixed-1600` 0,875 pour 2 105 tokens donnés à l'agent (k = 5), `structure` 0,725 pour 828 tokens.
 
 
 
