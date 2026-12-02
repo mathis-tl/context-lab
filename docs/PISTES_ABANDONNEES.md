@@ -19,3 +19,7 @@ Ce fichier liste en **1 ligne factuelle par piste** les choix testés puis écar
 • **◾️ Comparer les tailles de chunks avec un modèle d'embeddings qui tronque à 128 tokens, sans fenêtres (option A) :** écarté le 02/12 (`fixed-1600` : 44 ancres sur 55 invisibles pour la recherche, `fixed-800` : 14 sur 55 ; remplacé par la décision B : fenêtres de 128 tokens, score = meilleure fenêtre).
 
 • **◾️ Fenêtres de 128 tokens sans chevauchement :** écarté le 02/12 (seule une phrase d'1 token est garantie entière dans une fenêtre ; avec 32 tokens de chevauchement, toute ancre de 33 tokens ou moins l'est ; coût estimé : environ 1 fenêtre de plus par chunk de 1 600 caractères).
+
+• **◾️ Run Actions `46906834899` (`embed-eval.yml`, 02/12) :** mesure invalidée (fenêtres découpées par mots via `s.split()` au lieu des tokens du modèle : 903 fenêtres au lieu de ~1 108, troncature silencieuse au-delà de 128 tokens ; corrigé par `M1b2-fix` avec `ModelTokenizer`, fenêtre utile 126 / pas 94 et garde-fou `ValueError` > 128).
+
+• **◾️ Fenêtre de 126 tokens fixe sans recomptage après découpe :** écartée le 02/12 (retokeniser une fenêtre isolée peut ajouter 1 token : 23 fenêtres sur 263 à 129 tokens pour `fixed-1600`, 13/268 pour `structure`, 2/263 pour `fixed-800` ; corrigé par `M1b2-fix2` via paramètre `count` dans `make_windows`).
