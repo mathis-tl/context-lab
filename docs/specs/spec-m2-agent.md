@@ -1,17 +1,17 @@
 # Spécification M2 — Agent LangGraph avec trace complète
 
-Statut : implémenté en local (`check.sh` vert : `238 passed, 4 skipped`), en attente d'acceptation dans GitHub Actions.
+Statut : implémenté en local (`check.sh` vert : `242 passed, 4 skipped`), en attente d'acceptation dans GitHub Actions.
 
 ## 1. Configuration (`agent/config.py`)
 
 - `AGENT_LLM` : fournisseur `gemini`, modèle `gemini-3.5-flash-lite` (`AGENT_MODEL_REPLI = "gemini-3.1-flash-lite"` en repli manuel), `rpm=15`, `rpd=500` (quotas 3.5 non vérifiés), `temperature=0.0`, `max_output_tokens=1024`. Changer de modèle = modifier une ligne.
-- `LLM_RETRY_BACKOFFS = (5.0, 10.0, 20.0, 40.0)` (au plus 4 réessais, soit 5 tentatives).
+- `LLM_RETRY_BACKOFFS = (5.0, 10.0, 20.0, 40.0)` (au plus 4 réessais, soit 5 tentatives) ; `MAX_RETRY_WAIT_S = 120.0` (plafond absolu d'une attente avant réessai en secondes).
 - Paramètres par défaut M2 : `AGENT_VARIANT = "fixed-1600"`, `AGENT_K = 5`, `MAX_TOURS = 2`, `MAX_CALLS_PER_QUESTION = 5`, `ESTIMATED_TOKENS_PER_CALL = 3500`, `DEFAULT_DEADLINE_SECONDS = 780.0`, `DEFAULT_MAX_CALLS = 200`.
 
 ## 2. Client LLM, cache et budget (`agent/llm.py`)
 
 - Réutilise `attente_retry_after`, `extract_tokens`, `check_budget` et `transport_gemini` de `lab/quota_probe.py` (`transport_gemini` lit désormais le corps d'erreur HTTP en UTF-8, masque la clé par `***` et tronque à 300 caractères).
-- Gestion des erreurs HTTP (`LLMCallError`) : réessais sur `{429, 500, 502, 503, 504}` (attente `Retry-After` numérique prioritaire, sinon `LLM_RETRY_BACKOFFS`), échec immédiat classe `"fatale"` sur `{400, 401, 403, 404}`, échec immédiat classe `"inconnue"` sur tout autre code (y compris `0` réseau).
+- Gestion des erreurs HTTP (`LLMCallError`) : réessais sur `{429, 500, 502, 503, 504}` (attente `Retry-After` numérique prioritaire, sinon `LLM_RETRY_BACKOFFS`, plafonnée à `MAX_RETRY_WAIT_S = 120.0` s ; lève `DeadlineReached` avant de dormir si `clock() + delay >= deadline`), échec immédiat classe `"fatale"` sur `{400, 401, 403, 404}`, échec immédiat classe `"inconnue"` sur tout autre code (y compris `0` réseau).
 - Chaque tentative compte dans `calls_made` ; `DeadlineReached`, `MaxCallsReached` et la pause RPM (`60 / rpm = 4,0 s`) sont vérifiés avant chaque tentative. Un échec n'écrit rien dans le cache.
 - Cache `.cache/llm.json` indexé par SHA-256 de `[provider, model, params, prompt]`, écrit de façon atomique (`mkstemp` + `os.fsync` + `os.replace`) après chaque appel réussi.
 - Budget affiché avant exécution (`calls`, `estimated_tokens`, `max_calls`) et refus (code `2`) si `planned_calls > max_calls`.

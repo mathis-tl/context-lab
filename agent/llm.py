@@ -17,6 +17,7 @@ from agent.config import (
     DEFAULT_LLM_CACHE_PATH,
     ESTIMATED_TOKENS_PER_CALL,
     LLM_RETRY_BACKOFFS,
+    MAX_RETRY_WAIT_S,
 )
 from lab.quota_probe import (
     Reponse,
@@ -260,6 +261,14 @@ class CachedLLMClient:
         return cleaned[:300]
 
     def _retry_delay(self, en_tetes: dict[str, str], attempt_idx: int) -> float:
+        """Calcule la durée d'attente brute avant un réessai HTTP.
+
+        Entrée : en_tetes (dict[str, str]) de la réponse ; attempt_idx (int >= 0).
+        Comment : utilise l'en-tête numérique Retry-After si présent et >= 0, sinon
+        le palier correspondant de LLM_RETRY_BACKOFFS (5, 10, 20, 40 s).
+        Sortie : durée d'attente brute en secondes (float >= 0.0).
+        Piège : ne plafonne ni à MAX_RETRY_WAIT_S ni à self.deadline (fait par l'appelant).
+        """
         raw_ra = next((v for k, v in en_tetes.items() if k.lower() == "retry-after"), None)
         if raw_ra is not None:
             try:
@@ -284,6 +293,17 @@ class CachedLLMClient:
     def _call_real_with_retry(
         self, prompt: str, params: dict[str, Any]
     ) -> tuple[str, dict[str, int] | None]:
+        """Exécute un appel LLM réel (ou FakeLLM) avec réessais bornés et garde-fous.
+
+        Entrée : prompt (str) ; params (dict avec temperature et max_output_tokens).
+        Comment : vérifie deadline, max_calls et rythme RPM avant chaque tentative,
+        compte chaque envoi dans calls_made, puis sur code réessayable (429/5xx)
+        borne l'attente à MAX_RETRY_WAIT_S (120 s) et lève DeadlineReached avant de
+        dormir si clock() + delay >= deadline.
+        Sortie : tuple (text, usage | None).
+        Piège : lève LLMCallError (fatale, inconnue, retry_epuise), MaxCallsReached ou
+        DeadlineReached sans rien écrire dans le cache.
+        """
         if self._fake_llm is not None:
             self._enforce_guards_and_rpm()
             text, usage = self._fake_llm.generate(prompt, params)
@@ -321,7 +341,10 @@ class CachedLLMClient:
             if rep.status in RETRY_HTTP_CODES:
                 if attempt >= max_retries:
                     raise LLMCallError(rep.status, corps, essais, "retry_epuise")
-                self.sleep(self._retry_delay(rep.en_tetes, attempt))
+                delay = min(self._retry_delay(rep.en_tetes, attempt), MAX_RETRY_WAIT_S)
+                if self.deadline is not None and self.clock() + delay >= self.deadline:
+                    raise DeadlineReached("Attente de réessai au-delà de l'échéance.")
+                self.sleep(delay)
                 continue
             raise LLMCallError(rep.status, corps, essais, "inconnue")
 
@@ -337,7 +360,8 @@ class CachedLLMClient:
         tentative dans calls_made, réessaie sur 429/5xx selon LLM_RETRY_BACKOFFS (ou
         Retry-After), puis sauve le cache atomiquement en cas de succès uniquement.
         Sortie : LLMResult(text, usage, from_cache).
-        Piège : lève DeadlineReached, MaxCallsReached ou LLMCallError sans écrire au cache.
+        Piège : lève DeadlineReached (y compris si une attente de réessai dépasse
+        l'échéance), MaxCallsReached ou LLMCallError sans écrire au cache.
         """
         params = {
             "temperature": self.config["temperature"],

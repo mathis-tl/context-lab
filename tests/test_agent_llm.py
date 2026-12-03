@@ -16,6 +16,7 @@ from agent.llm import (
     check_llm_budget,
 )
 from lab.quota_probe import Reponse
+from rag.embeddings import DeadlineReached
 
 
 class FakeClock:
@@ -322,3 +323,87 @@ def test_corps_tronque_et_cle_masquee(tmp_path: Path) -> None:
     assert secret not in err.corps
     assert "***" in err.corps
     assert len(err.corps) <= 300
+
+
+def test_retry_after_depasse_echeance_leve_deadline(tmp_path: Path) -> None:
+    """Un Retry-After au-delà de l'échéance lève DeadlineReached sans dormir."""
+    clk = FakeClock()
+    cache_path = tmp_path / "llm.json"
+    client = CachedLLMClient(
+        config=AGENT_LLM,
+        cache_path=cache_path,
+        max_calls=10,
+        deadline=clk() + 100.0,
+        clock=clk,
+        sleep=clk.sleep,
+        send=lambda m, u, b: Reponse(429, {"Retry-After": "3600"}, "quota"),
+    )
+    with pytest.raises(DeadlineReached):
+        client.generate("prompt")
+
+    assert all(s < 100.0 for s in clk.sleeps)
+    assert client.calls_made == 1
+    assert client.cache == {}
+    assert not cache_path.exists()
+
+
+def test_attente_palier_depasse_echeance_leve_deadline(tmp_path: Path) -> None:
+    """Un palier fixe au-delà de l'échéance lève DeadlineReached avant de dormir 5 s."""
+    clk = FakeClock()
+    client = CachedLLMClient(
+        config=AGENT_LLM,
+        cache_path=tmp_path / "llm.json",
+        max_calls=10,
+        deadline=clk() + 3.0,
+        clock=clk,
+        sleep=clk.sleep,
+        send=lambda m, u, b: Reponse(503, {}, "surcharge"),
+    )
+    with pytest.raises(DeadlineReached):
+        client.generate("prompt")
+
+    assert clk.sleeps == []
+    assert client.calls_made == 1
+
+
+def test_retry_after_plafonne_sans_echeance(tmp_path: Path) -> None:
+    """Sans échéance, un Retry-After de 3600 s est plafonné à 120.0 s puis réussit."""
+    clk = FakeClock()
+    reponses = [
+        Reponse(429, {"Retry-After": "3600"}, "quota"),
+        Reponse(200, {}, _ok_body("passé")),
+    ]
+    client = CachedLLMClient(
+        config=AGENT_LLM,
+        cache_path=tmp_path / "llm.json",
+        max_calls=10,
+        clock=clk,
+        sleep=clk.sleep,
+        send=lambda m, u, b: reponses.pop(0),
+    )
+    res = client.generate("prompt")
+    assert res.text == "passé"
+    assert client.calls_made == 2
+    assert clk.sleeps == [120.0]
+
+
+def test_retry_after_sous_echeance_attend(tmp_path: Path) -> None:
+    """Un Retry-After de 2 s sous l'échéance attend 2.0 s puis réussit."""
+    clk = FakeClock()
+    reponses = [
+        Reponse(429, {"Retry-After": "2"}, "quota"),
+        Reponse(200, {}, _ok_body("ok")),
+    ]
+    client = CachedLLMClient(
+        config=AGENT_LLM,
+        cache_path=tmp_path / "llm.json",
+        max_calls=10,
+        deadline=clk() + 100.0,
+        clock=clk,
+        sleep=clk.sleep,
+        send=lambda m, u, b: reponses.pop(0),
+    )
+    res = client.generate("prompt")
+    assert res.text == "ok"
+    assert client.calls_made == 2
+    assert clk.sleeps[0] == 2.0

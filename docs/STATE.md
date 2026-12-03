@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-03 (fin d'exécution ticket M2-fix2 sur `m2-agent`). Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-03 (fin d'exécution ticket M2-fix3 sur `m2-agent`). Ce fichier est écrasé sur place à chaque fin de tâche.
 
 
 
@@ -8,9 +8,9 @@ Mis à jour : 2026-12-03 (fin d'exécution ticket M2-fix2 sur `m2-agent`). Ce fi
 
 • **`main` (dépôt `mathis-tl/context-lab`) :** à jour de `ccd1c22` (docs). M0 (`b7eb3f4`) et M1 (PR #4, `cc805f7`) sont terminés et fusionnés.
 
-• **Branche `m2-agent` (M2 + M2-fix2 implémentés en local, non commités pour M2-fix2) :** basée sur `main` + cherry-pick `f92094b`, plus les corrections M2-fix2 : `transport_gemini` garde le corps d'erreur masqué/tronqué (300 car.), `CachedLLMClient` réessaie sur `{429, 500, 502, 503, 504}` (5/10/20/40 s ou `Retry-After`) avec comptage de chaque tentative, `run.py` journalise `errors.jsonl` + trace et sort en code `4` (erreur fatale ou 3 échecs d'affilée) ou `3` (fin avec échec/reprise), agent passé à `gemini-3.5-flash-lite` (`AGENT_MODEL_REPLI = "gemini-3.1-flash-lite"`).
+• **Branche `m2-agent` (dernier commit `14af712`, M2-fix3 implémenté en local, non commité) :** `MAX_RETRY_WAIT_S = 120.0` dans `agent/config.py`, et dans `agent/llm.py::_call_real_with_retry` toute attente avant réessai (`Retry-After` ou palier `LLM_RETRY_BACKOFFS`) est bornée à 120 s et lève `DeadlineReached` avant de dormir si elle atteint ou dépasse `self.deadline`.
 
-• **Vérification locale :** `bash .claude/check.sh` vert (`238 passed, 4 skipped`), `.venv` = **73 Mo**.
+• **Vérification locale :** `bash .claude/check.sh` vert (`242 passed, 4 skipped`), `.venv` = **73 Mo**.
 
 • **Non mesuré à ce jour :** comportement de `gemini-3.5-flash-lite` sur prompts longs de l'agent, quotas réels de 3.5 dans la console AI Studio, taux de JSON lisible (H3), relance à 0 appel dans Actions (H5), run complet des 40 questions.
 
@@ -28,7 +28,7 @@ Mis à jour : 2026-12-03 (fin d'exécution ticket M2-fix2 sur `m2-agent`). Ce fi
 
 ## 3. Prochaine étape
 
-**1.** **Revue & commit (session Architecture Opus) :** relire `git diff` sur `m2-agent`, commiter M2-fix2.
+**1.** **Revue & commit (session Architecture Opus) :** relire `git diff` sur `m2-agent`, commiter M2-fix3.
 
 **2.** **Acceptation Actions (accord de Mathis + lecture des quotas 3.5 en console) :** run A (`tests/test_real_agent.py`, 15 appels max), run complet (200 appels max), relance avec `require_zero_calls` (H5).
 
