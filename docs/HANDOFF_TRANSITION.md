@@ -1,29 +1,25 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-03 (fin de session Architecture M2).
+Mis à jour : 2026-12-03 (fin d'exécution ticket M2-fix2 sur `m2-agent`).
 
 
 
 ## 1. Ce qui s'est passé
 
-• **Ticket M2 écrit, exécuté par Sonnet, puis ticket M2-fix** (test de l'invariant `concat(segments) == prompt` sur les 40 questions et 4 chemins, case `real_tests` du workflow, `.venv` remesuré). Relu par Opus : `check.sh` vert, un compte-rendu initial inexact (H7 couvert sur 3 questions seulement ; `.venv` annoncé 62 Mo contre 73 mesurés). Tickets archivés dans `.agent-work/TICKET-M1b5-clos.md` et `.agent-work/TICKET-M2.md` (non versionnés) ; `.agent-work/TICKET.md` contient le compte-rendu de M2-fix.
+• **Branche `m2-agent` créée depuis `main` (`ccd1c22`) avec cherry-pick `f92094b`** (conflits sur `docs/STATE.md` et `docs/HANDOFF_TRANSITION.md` résolus en gardant `main`).
 
-• **Run A raté deux fois** (run `47145869826`, tentatives 1 et 2) : HTTP 503 au premier appel Gemini, pas de réessai, run interrompu. **Sonde `quota-probe` relancée** (run `47151569616`) : `gemini-3.1-flash-lite` 20 appels sur 20 en 503 (le 28/11 : 20 sur 20 en 200), Gemma 14 sur 20 en 503. **Sonde courte** (run `47154778383`, branche `probe-35`) : 503 « high demand » sur 3.1, 200 sur `gemini-3.5-flash-lite`.
+• **Ticket M2-fix2 exécuté (sans commit) :**
+  - `lab/quota_probe.py::transport_gemini` lit le corps des `HTTPError` (UTF-8), masque toute occurrence de la clé par `***` et tronque à 300 caractères.
+  - `agent/config.py` passe `AGENT_LLM["model"]` à `gemini-3.5-flash-lite`, ajoute `AGENT_MODEL_REPLI = "gemini-3.1-flash-lite"` et `LLM_RETRY_BACKOFFS = (5.0, 10.0, 20.0, 40.0)`.
+  - `agent/llm.py` introduit `LLMCallError` (`retry_epuise`, `fatale`, `inconnue`), réessaie sur `{429, 500, 502, 503, 504}` (priorité `Retry-After` numérique), compte chaque tentative dans `calls_made` et vérifie `deadline`, `max_calls` et RPM avant chaque tentative.
+  - `agent/trace.py`, `agent/graph.py` et `agent/run.py` tracent l'erreur, écrivent `errors.jsonl`, remettent à 0 le compteur d'échecs consécutifs sur succès, sortent en code `4` (erreur `fatale` ou 3 échecs d'affilée) ou `3` (fin avec au moins un échec), et laissent les questions en échec hors `answers.jsonl` pour reprise.
 
-• **Erreur de méthode reconnue :** le ticket M2 ne traitait que le 429 alors que `docs/stack.md` §8 montrait déjà des 503 sur Gemma. Leçon écrite dans `docs/stack.md` §9 et `docs/PISTES_ABANDONNEES.md`, mémoire Claude `feedback-codes-erreur-api`.
-
-• **Fait technique :** `gh workflow run` renvoie 404 pour un workflow absent de `main`. Contournement utilisé : déclencheur `push` temporaire sur branche jetable.
+• **Vérification :** `bash .claude/check.sh` vert (`238 passed, 4 skipped`), les 13 tests nommés du ticket passent (`20 passed, 3 skipped, 219 deselected`), `.venv` = `73M`.
 
 
 
 ## 2. Points en suspens
 
-• **Branches locales et distantes :** `m2-run-a` (M2 + déclencheur temporaire), `probe-35` (workflow de sonde jetable). Ne rien y pousser (chaque push relance des appels), ne jamais fusionner. Pour reprendre M2 proprement, partir du commit `f92094b` (sans le déclencheur) : `git switch -c m2-agent f92094b`.
+• **Non commité sur `m2-agent` :** modifications M2-fix2 en attente de revue et commit par Opus.
 
-• **Modifications non commitées dans `main` :** `CLAUDE.md` (à Mathis), `docs/stack.md`, `docs/PISTES_ABANDONNEES.md`, `docs/STATE.md`, `docs/HANDOFF_TRANSITION.md`. Les deux derniers existent aussi, en version M2 de Sonnet, sur `m2-run-a` : conflit prévisible à la fusion, à résoudre en gardant ces versions-ci.
-
-• **Décision à confirmer par Mathis en début de session :** passage de l'agent à `gemini-3.5-flash-lite` (impacte `CLAUDE.md` et `docs/stack.md`). Il a répondu « ok on fait ça dans une autre session » : à reposer en une phrase avant d'écrire M2-fix2.
-
-• **Non vérifié :** taux de JSON lisible et compteurs de tokens sur vrais prompts, comportement de `gemini-3.5-flash-lite` sur prompts longs, durée de la saturation de 3.1, avertissements « Cache save failed » du run A (probable : fichiers de cache absents, non vérifié).
-
-• **Hygiène (Mathis) :** voir `docs/STATE.md` §4.
+• **Non vérifié :** comportement réel de `gemini-3.5-flash-lite` sur prompts longs de l'agent, quotas 3.5 dans la console AI Studio, taux de JSON lisible (H3), relance à 0 appel dans Actions (H5).

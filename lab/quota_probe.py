@@ -382,9 +382,11 @@ def transport_gemini(cle: str) -> Callable[[str, str, bytes | None], Reponse]:
 
     Entrée : cle, valeur du secret GEMINI_API_KEY (chaîne non vide ; jamais affichée ni journalisée).
     Comment : chaque appel envoie la clé dans l'en-tête x-goog-api-key, avec un délai de 60 s.
-    Une erreur HTTP devient une Reponse avec son code, sans recopier le texte d'erreur. Une erreur réseau devient statut 0.
+    Une erreur HTTP devient une Reponse avec son code et son corps lu en UTF-8 (remplacement des
+    octets invalides), toute occurrence de la clé masquée par « *** » puis tronqué à 300 caractères.
+    Une erreur réseau devient statut 0.
     Sortie : fonction send(methode, url, corps) -> Reponse.
-    Piège : le corps d'une erreur HTTP n'est pas lu, pour qu'un texte d'erreur contenant la clé ne puisse pas remonter.
+    Piège : le corps d'erreur est tronqué à 300 caractères ; ne jamais lever la restriction de masquage.
     """
 
     def envoyer(methode: str, url: str, corps: bytes | None) -> Reponse:
@@ -399,7 +401,10 @@ def transport_gemini(cle: str) -> Callable[[str, str, bytes | None], Reponse]:
                 texte = reponse.read().decode("utf-8", errors="replace")
                 return Reponse(reponse.status, _en_tetes_minuscules(reponse.headers), texte)
         except urllib.error.HTTPError as erreur:
-            return Reponse(erreur.code, _en_tetes_minuscules(erreur.headers), "")
+            brut = erreur.read().decode("utf-8", errors="replace")
+            if cle:
+                brut = brut.replace(cle, "***")
+            return Reponse(erreur.code, _en_tetes_minuscules(erreur.headers), brut[:300])
         except OSError:
             return Reponse(0, {}, "")
 

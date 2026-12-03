@@ -28,6 +28,7 @@ from agent.graph import build_agent_graph, run_question
 from agent.llm import (
     CachedLLMClient,
     FakeLLM,
+    LLMCallError,
     MaxCallsReached,
     check_llm_budget,
     print_budget_plan,
@@ -125,9 +126,11 @@ def run_agent(
     clock, sleep, send, env (injectables pour les tests).
     Comment : 1) charge les questions déjà répondues pour reprendre sans doublon ;
     2) affiche et vérifie le budget ; 3) construit l'index sqlite-vec via cache vecteurs ;
-    4) exécute le graphe question par question en écrivant answers.jsonl et traces/ ;
-    5) écrit summary.json et renvoie 3 sur échéance/plafond, 0 si tout est terminé.
-    Sortie : code de sortie entier (0 complet, 2 budget refusé, 3 échéance ou plafond).
+    4) exécute le graphe question par question en écrivant answers.jsonl, errors.jsonl
+    et traces/ ; 5) écrit summary.json et renvoie 0 si tout est terminé, 2 si budget
+    refusé, 3 sur échéance/plafond ou fin avec échec(s), 4 sur erreur fatale ou 3 échecs
+    consécutifs.
+    Sortie : code de sortie entier (0, 2, 3 ou 4).
     """
     clk = clock or time.monotonic
     deadline = clk() + deadline_seconds if deadline_seconds is not None else None
@@ -212,8 +215,14 @@ def run_agent(
         vector_cache=vec_cache,
     )
 
+    errors_path = out_dir / "errors.jsonl"
     exit_code = 0
-    with open(answers_path, "a", encoding="utf-8") as handle:
+    consecutive_failures = 0
+    had_failure = False
+    with (
+        open(answers_path, "a", encoding="utf-8") as handle,
+        open(errors_path, "a", encoding="utf-8") as err_handle,
+    ):
         for q in remaining:
             if deadline is not None and clk() >= deadline:
                 exit_code = 3
@@ -223,6 +232,23 @@ def run_agent(
             except (DeadlineReached, MaxCallsReached):
                 exit_code = 3
                 break
+            except LLMCallError as exc:
+                err_row = {
+                    "qid": q["id"],
+                    "status": exc.status,
+                    "essais": exc.essais,
+                    "classe": exc.classe,
+                    "corps": exc.corps,
+                }
+                err_handle.write(json.dumps(err_row, ensure_ascii=False) + "\n")
+                err_handle.flush()
+                consecutive_failures += 1
+                had_failure = True
+                if exc.classe == "fatale" or consecutive_failures >= 3:
+                    exit_code = 4
+                    break
+                continue
+            consecutive_failures = 0
             row = {
                 "qid": q["id"],
                 "reponse": state["reponse"],
@@ -238,6 +264,9 @@ def run_agent(
             handle.flush()
             done_qids.add(q["id"])
             save_vector_cache(Path(vector_cache_path), vec_cache)
+
+    if exit_code == 0 and had_failure:
+        exit_code = 3
 
     _write_summary(out_dir, client, len(questions), len(done_qids))
     return exit_code
@@ -260,7 +289,7 @@ def main(argv: list[str] | None = None) -> int:
 
     Entrée : argv (list[str] | None, défaut sys.argv).
     Comment : analyse les arguments et délègue à run_agent().
-    Sortie : code de sortie entier (0, 2 ou 3).
+    Sortie : code de sortie entier (0, 2, 3 ou 4).
     """
     args = _parse_args(argv)
     return run_agent(

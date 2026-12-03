@@ -10,7 +10,7 @@ from typing import Any, TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from agent.config import AGENT_K, MAX_TOURS
-from agent.llm import CachedLLMClient
+from agent.llm import CachedLLMClient, LLMCallError
 from agent.trace import assemble_prompt, make_segment, write_trace
 from rag.embeddings import FakeEmbedder, FastembedEmbedder, embed_in_batches
 from rag.store import search
@@ -115,7 +115,29 @@ def _call_json_with_retry(
     last_text = ""
 
     for attempt in range(2):
-        res = llm.generate(prompt)
+        try:
+            res = llm.generate(prompt)
+        except LLMCallError as exc:
+            call_idx += 1
+            write_trace(
+                traces_dir=traces_dir,
+                qid=state["qid"],
+                call_idx=call_idx,
+                node=node,
+                prompt=prompt,
+                segments=segs,
+                response="",
+                usage=None,
+                from_cache=False,
+                parse_error=False,
+                error={
+                    "status": exc.status,
+                    "essais": exc.essais,
+                    "classe": exc.classe,
+                    "corps": exc.corps,
+                },
+            )
+            raise
         call_idx += 1
         last_text = res.text
         parsed = parse_json_tolerant(res.text)

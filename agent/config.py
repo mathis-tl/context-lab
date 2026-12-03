@@ -5,7 +5,7 @@ from pathlib import Path
 # Changer de fournisseur ou de modèle = modifier ce dictionnaire (1 ligne pour le modèle).
 AGENT_LLM = {
     "provider": "gemini",
-    "model": "gemini-3.1-flash-lite",
+    "model": "gemini-3.5-flash-lite",
     "url_base": "https://generativelanguage.googleapis.com/v1beta",
     "secret_env": "GEMINI_API_KEY",
     "rpm": 15,
@@ -13,6 +13,8 @@ AGENT_LLM = {
     "temperature": 0.0,
     "max_output_tokens": 1024,
 }
+AGENT_MODEL_REPLI = "gemini-3.1-flash-lite"
+LLM_RETRY_BACKOFFS = (5.0, 10.0, 20.0, 40.0)
 
 # Valeurs par défaut de M2 (le choix final de taille de chunk reste à M5).
 AGENT_VARIANT = "fixed-1600"

@@ -133,7 +133,7 @@ Le code et sa docstring sont rédigés dans le même geste. `.claude/check.sh` v
 
 ## Stack & Jalons (dans l'ordre)
 
-**1.** **Stack validée (M0, voir `docs/stack.md`) :** Agent Gemini 3.1 Flash Lite, Juge Gemma 4 31B, réserve xAI 5 $, embeddings `fastembed` (`paraphrase-multilingual-MiniLM-L12-v2`, dans Actions uniquement), base `sqlite-vec`, Python 3.12, `uv`, `pytest`, `ruff`, site Astro sur Vercel Hobby.
+**1.** **Stack validée (M0, voir `docs/stack.md`) :** Agent Gemini 3.5 Flash Lite (repli `gemini-3.1-flash-lite`), Juge Gemma 4 31B, réserve xAI 5 $, embeddings `fastembed` (`paraphrase-multilingual-MiniLM-L12-v2`, dans Actions uniquement), base `sqlite-vec`, Python 3.12, `uv`, `pytest`, `ruff`, site Astro sur Vercel Hobby.
 
 **2.** **M0 — Stack et quotas :** terminé et fusionné (`b7eb3f4`).
 

@@ -16,20 +16,42 @@ from agent.config import (
     AGENT_LLM,
     DEFAULT_LLM_CACHE_PATH,
     ESTIMATED_TOKENS_PER_CALL,
+    LLM_RETRY_BACKOFFS,
 )
 from lab.quota_probe import (
-    MAX_RETRIES_429,
     Reponse,
-    call_with_retry,
+    attente_retry_after,
     check_budget,
     extract_tokens,
     transport_gemini,
 )
 from rag.embeddings import DeadlineReached
 
+RETRY_HTTP_CODES = frozenset({429, 500, 502, 503, 504})
+FATAL_HTTP_CODES = frozenset({400, 401, 403, 404})
+
 
 class MaxCallsReached(Exception):
     """Exception levée lorsque le plafond --max-calls est atteint en cours de run."""
+
+
+class LLMCallError(RuntimeError):
+    """Erreur HTTP ou réseau lors d'un appel LLM après épuisement ou refus de réessai.
+
+    Entrée : status (int, 0 si réseau) ; corps (str masqué et tronqué à 300 car.) ;
+    essais (int >= 1) ; classe ('retry_epuise', 'fatale' ou 'inconnue').
+    Comment : conserve les métadonnées d'échec pour journalisation dans errors.jsonl et trace.
+    Sortie : instance LLMCallError.
+    """
+
+    def __init__(self, status: int, corps: str, essais: int, classe: str) -> None:
+        self.status = status
+        self.corps = corps
+        self.essais = essais
+        self.classe = classe
+        super().__init__(
+            f"Échec appel LLM ({classe}, HTTP {status}, essais={essais}) : {corps}"
+        )
 
 
 @dataclass
@@ -231,9 +253,43 @@ class CachedLLMClient:
         self._send = transport_gemini(api_key)
         return self._send
 
-    def _call_real(self, prompt: str, params: dict[str, Any]) -> tuple[str, dict[str, int] | None]:
+    def _sanitize_error_body(self, corps: str) -> str:
+        secret_name = self.config.get("secret_env", "")
+        api_key = self._env.get(secret_name, "") if secret_name else ""
+        cleaned = corps.replace(api_key, "***") if api_key else corps
+        return cleaned[:300]
+
+    def _retry_delay(self, en_tetes: dict[str, str], attempt_idx: int) -> float:
+        raw_ra = next((v for k, v in en_tetes.items() if k.lower() == "retry-after"), None)
+        if raw_ra is not None:
+            try:
+                if float(raw_ra) >= 0:
+                    return attente_retry_after(en_tetes)
+            except (TypeError, ValueError):
+                pass
+        return float(LLM_RETRY_BACKOFFS[attempt_idx])
+
+    def _enforce_guards_and_rpm(self) -> None:
+        if self.deadline is not None and self.clock() >= self.deadline:
+            raise DeadlineReached("Échéance atteinte avant appel LLM.")
+        if self.calls_made >= self.max_calls:
+            raise MaxCallsReached(f"Plafond de {self.max_calls} appels atteint.")
+
+        min_interval = 60.0 / float(self.config["rpm"])
+        if self._last_real_call is not None:
+            elapsed = self.clock() - self._last_real_call
+            if elapsed < min_interval:
+                self.sleep(min_interval - elapsed)
+
+    def _call_real_with_retry(
+        self, prompt: str, params: dict[str, Any]
+    ) -> tuple[str, dict[str, int] | None]:
         if self._fake_llm is not None:
-            return self._fake_llm.generate(prompt, params)
+            self._enforce_guards_and_rpm()
+            text, usage = self._fake_llm.generate(prompt, params)
+            self._last_real_call = self.clock()
+            self.calls_made += 1
+            return text, usage
 
         url = f"{self.config['url_base']}/models/{self.config['model']}:generateContent"
         payload = json.dumps(
@@ -247,19 +303,29 @@ class CachedLLMClient:
             ensure_ascii=False,
         ).encode("utf-8")
         send = self._get_transport()
-        issue = call_with_retry(
-            lambda: send("POST", url, payload),
-            MAX_RETRIES_429,
-            self.sleep,
-        )
-        rep = issue["reponse"]
-        if issue["statut"] != "ok":
-            raise RuntimeError(
-                f"Échec appel Gemini ({issue['statut']}, HTTP {rep.status}, 429={issue['nb_429']})."
-            )
-        text = _extract_gemini_text(rep.corps)
-        usage = _map_usage(extract_tokens(rep.corps))
-        return text, usage
+        max_retries = len(LLM_RETRY_BACKOFFS)
+
+        for attempt in range(max_retries + 1):
+            self._enforce_guards_and_rpm()
+            rep = send("POST", url, payload)
+            self._last_real_call = self.clock()
+            self.calls_made += 1
+            essais = attempt + 1
+
+            if 200 <= rep.status < 300:
+                return _extract_gemini_text(rep.corps), _map_usage(extract_tokens(rep.corps))
+
+            corps = self._sanitize_error_body(rep.corps)
+            if rep.status in FATAL_HTTP_CODES:
+                raise LLMCallError(rep.status, corps, essais, "fatale")
+            if rep.status in RETRY_HTTP_CODES:
+                if attempt >= max_retries:
+                    raise LLMCallError(rep.status, corps, essais, "retry_epuise")
+                self.sleep(self._retry_delay(rep.en_tetes, attempt))
+                continue
+            raise LLMCallError(rep.status, corps, essais, "inconnue")
+
+        raise AssertionError("Boucle de réessai terminée sans résultat ni exception.")
 
     def generate(self, prompt: str) -> LLMResult:
         """Exécute un appel LLM ou le sert depuis le cache si l'empreinte existe.
@@ -267,11 +333,11 @@ class CachedLLMClient:
         Entrée : prompt (str) complet envoyé au modèle.
         Comment : 1) calcule l'empreinte ; 2) si présente dans self.cache, incrémente
         cache_hits et renvoie sans pause ni appel réseau (usage=None) ; 3) sinon vérifie
-        deadline et max_calls, respecte la pause minimale de 60/rpm secondes depuis le
-        dernier appel réel, appelle le modèle, sauve le cache atomiquement et met à jour
-        calls_made et total_usage.
+        deadline, max_calls et pause RPM avant chaque tentative réelle, compte chaque
+        tentative dans calls_made, réessaie sur 429/5xx selon LLM_RETRY_BACKOFFS (ou
+        Retry-After), puis sauve le cache atomiquement en cas de succès uniquement.
         Sortie : LLMResult(text, usage, from_cache).
-        Piège : lève DeadlineReached ou MaxCallsReached avant d'envoyer un appel réel.
+        Piège : lève DeadlineReached, MaxCallsReached ou LLMCallError sans écrire au cache.
         """
         params = {
             "temperature": self.config["temperature"],
@@ -287,20 +353,7 @@ class CachedLLMClient:
             self.cache_hits += 1
             return LLMResult(text=self.cache[key]["text"], usage=None, from_cache=True)
 
-        if self.deadline is not None and self.clock() >= self.deadline:
-            raise DeadlineReached("Échéance atteinte avant appel LLM.")
-        if self.calls_made >= self.max_calls:
-            raise MaxCallsReached(f"Plafond de {self.max_calls} appels atteint.")
-
-        min_interval = 60.0 / float(self.config["rpm"])
-        if self._last_real_call is not None:
-            elapsed = self.clock() - self._last_real_call
-            if elapsed < min_interval:
-                self.sleep(min_interval - elapsed)
-
-        text, usage = self._call_real(prompt, params)
-        self._last_real_call = self.clock()
-        self.calls_made += 1
+        text, usage = self._call_real_with_retry(prompt, params)
         if usage:
             self.total_usage["prompt_tokens"] += usage.get("prompt_tokens", 0)
             self.total_usage["output_tokens"] += usage.get("output_tokens", 0)

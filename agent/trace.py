@@ -65,12 +65,14 @@ def write_trace(
     from_cache: bool,
     parse_error: bool,
     sources_invalides: list[str] | None = None,
+    error: dict[str, Any] | None = None,
 ) -> tuple[str, Path]:
     """Enregistre la trace JSON complète d'un appel LLM dans traces/<qid>-<n>.json.
 
     Entrée : traces_dir (Path) ; qid (str) ; call_idx (int >= 1) ; node (str) ;
     prompt (str) ; segments (list[dict]) ; response (str) ; usage (dict | None si cache) ;
-    from_cache (bool) ; parse_error (bool) ; sources_invalides (list[str] optionnelle).
+    from_cache (bool) ; parse_error (bool) ; sources_invalides (list[str] optionnelle) ;
+    error (dict optionnel décrivant un échec LLMCallError).
     Comment : vérifie l'invariant concat(segments) == prompt puis écrit le fichier JSON.
     Sortie : tuple (trace_id, path).
     Piège : lève ValueError si la concaténation des segments ne reproduit pas prompt.
@@ -91,5 +93,7 @@ def write_trace(
         "parse_error": parse_error,
         "sources_invalides": list(sources_invalides or []),
     }
+    if error is not None:
+        payload["error"] = error
     out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     return trace_id, out_path

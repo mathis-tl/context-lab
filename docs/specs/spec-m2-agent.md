@@ -1,25 +1,26 @@
 # Spécification M2 — Agent LangGraph avec trace complète
 
-Statut : implémenté en local (`check.sh` vert : `218 passed, 4 skipped`), en attente d'acceptation dans GitHub Actions.
+Statut : implémenté en local (`check.sh` vert : `238 passed, 4 skipped`), en attente d'acceptation dans GitHub Actions.
 
 ## 1. Configuration (`agent/config.py`)
 
-- `AGENT_LLM` : fournisseur `gemini`, modèle `gemini-3.1-flash-lite`, `rpm=15`, `rpd=500`, `temperature=0.0`, `max_output_tokens=1024`. Changer de modèle = modifier une ligne.
+- `AGENT_LLM` : fournisseur `gemini`, modèle `gemini-3.5-flash-lite` (`AGENT_MODEL_REPLI = "gemini-3.1-flash-lite"` en repli manuel), `rpm=15`, `rpd=500` (quotas 3.5 non vérifiés), `temperature=0.0`, `max_output_tokens=1024`. Changer de modèle = modifier une ligne.
+- `LLM_RETRY_BACKOFFS = (5.0, 10.0, 20.0, 40.0)` (au plus 4 réessais, soit 5 tentatives).
 - Paramètres par défaut M2 : `AGENT_VARIANT = "fixed-1600"`, `AGENT_K = 5`, `MAX_TOURS = 2`, `MAX_CALLS_PER_QUESTION = 5`, `ESTIMATED_TOKENS_PER_CALL = 3500`, `DEFAULT_DEADLINE_SECONDS = 780.0`, `DEFAULT_MAX_CALLS = 200`.
 
 ## 2. Client LLM, cache et budget (`agent/llm.py`)
 
-- Réutilise `call_with_retry`, `extract_tokens`, `check_budget` et `transport_gemini` de `lab/quota_probe.py`.
-- Cache `.cache/llm.json` indexé par SHA-256 de `[provider, model, params, prompt]`, écrit de façon atomique (`mkstemp` + `os.fsync` + `os.replace`) après chaque appel réel.
+- Réutilise `attente_retry_after`, `extract_tokens`, `check_budget` et `transport_gemini` de `lab/quota_probe.py` (`transport_gemini` lit désormais le corps d'erreur HTTP en UTF-8, masque la clé par `***` et tronque à 300 caractères).
+- Gestion des erreurs HTTP (`LLMCallError`) : réessais sur `{429, 500, 502, 503, 504}` (attente `Retry-After` numérique prioritaire, sinon `LLM_RETRY_BACKOFFS`), échec immédiat classe `"fatale"` sur `{400, 401, 403, 404}`, échec immédiat classe `"inconnue"` sur tout autre code (y compris `0` réseau).
+- Chaque tentative compte dans `calls_made` ; `DeadlineReached`, `MaxCallsReached` et la pause RPM (`60 / rpm = 4,0 s`) sont vérifiés avant chaque tentative. Un échec n'écrit rien dans le cache.
+- Cache `.cache/llm.json` indexé par SHA-256 de `[provider, model, params, prompt]`, écrit de façon atomique (`mkstemp` + `os.fsync` + `os.replace`) après chaque appel réussi.
 - Budget affiché avant exécution (`calls`, `estimated_tokens`, `max_calls`) et refus (code `2`) si `planned_calls > max_calls`.
-- Rythme : pause minimale de `60 / rpm = 4,0 s` entre deux appels réels ; `0 s` pour un appel servi par le cache.
-- Garde-fous en cours de run : `DeadlineReached` (de `rag/embeddings.py`) et `MaxCallsReached` arrêtent proprement avec code de sortie `3`.
 - Clé lue depuis `GEMINI_API_KEY`, jamais affichée ni écrite sur disque. `FakeLLM` permet les tests locaux sans réseau.
 
 ## 3. Format de trace (`agent/trace.py`)
 
-- Un fichier `traces/<qid>-<n>.json` par appel LLM (réel ou servi par le cache) :
-  - `qid`, `node`, `prompt`, `segments`, `response`, `usage` (`{prompt_tokens, output_tokens, total}` ou `null` si cache), `from_cache`, `parse_error`, `sources_invalides`.
+- Un fichier `traces/<qid>-<n>.json` par appel LLM (réel, caché ou en échec `LLMCallError`) :
+  - `qid`, `node`, `prompt`, `segments`, `response`, `usage` (`{prompt_tokens, output_tokens, total}` ou `null` si cache/échec), `from_cache`, `parse_error`, `sources_invalides`, et `error` (`{status, essais, classe, corps}`) si `LLMCallError`.
 - Chaque segment suit `{id, type, source, text, n_tokens_est}` avec `type` dans `("system", "question", "chunk", "tool_output", "history")` (pas de `memory` en M2) et `n_tokens_est = ceil(len(text) / 4)`.
 - Invariant garanti : `"".join(s["text"] for s in segments) == prompt` caractère pour caractère.
 
@@ -34,5 +35,5 @@ Statut : implémenté en local (`check.sh` vert : `218 passed, 4 skipped`), en a
 ## 5. Exécution CLI et reprise (`agent/run.py` & `.github/workflows/agent-run.yml`)
 
 - CLI : `--max-calls`, `--deadline-seconds`, `--variant`, `--questions`, `--limit`, `--out`, `--fake`.
-- Reprise : saute les `qid` déjà présents dans `answers.jsonl`, flush après chaque question, écrit `summary.json`. Code `0` si complet, `2` si budget refusé, `3` sur échéance ou plafond.
+- Reprise : saute les `qid` déjà présents dans `answers.jsonl`, flush après chaque question, écrit `summary.json`. Sur `LLMCallError`, n'écrit pas la question dans `answers.jsonl` (retentée à la reprise), l'enregistre dans `errors.jsonl` (`qid`, `status`, `essais`, `classe`, `corps`) et dans la trace. Code `0` si complet, `2` si budget refusé, `3` sur échéance/plafond ou fin avec au moins un échec, `4` sur erreur `fatale` (400/401/403/404) ou 3 échecs consécutifs.
 - Workflow `agent-run.yml` : `workflow_dispatch` (entrées `max_calls`, `deadline_seconds`, `limit`, `require_zero_calls`, `real_tests`), `timeout-minutes: 15`, caches `fastembed`, `vectors.json` et `llm.json` (`restore@v4` + `save@v4` `if: always()`), artefact `results/agent-run/`. Lorsque `real_tests=true`, exécute `tests/test_real_agent.py -q -s` (run A) avec `REAL_LLM_TESTS=1` et publie le taux d'analyse JSON dans `$GITHUB_STEP_SUMMARY` sans lancer l'agent complet.

@@ -281,3 +281,195 @@ def test_segments_egaux_prompt_tous_chemins(tmp_path: Path) -> None:
 
     assert has_tool_output
     assert has_history
+
+
+def _gemini_ok_response(prompt_text: str) -> Reponse:
+    if "Tu dois formuler une requête de recherche" in prompt_text:
+        text = '{"requete": "arbitre hors-jeu"}'
+    elif "Tu dois évaluer si le contexte suffit" in prompt_text:
+        text = '{"assez": true, "action": null, "requete": null, "page": null}'
+    else:
+        text = '{"reponse": "Réponse synthétique.", "sources": []}'
+    payload = {
+        "candidates": [{"content": {"parts": [{"text": text}]}}],
+        "usageMetadata": {
+            "promptTokenCount": 10,
+            "candidatesTokenCount": 5,
+            "totalTokenCount": 15,
+        },
+    }
+    return Reponse(200, {}, json.dumps(payload))
+
+
+def _prompt_from_body(body: bytes | None) -> str:
+    if not body:
+        return ""
+    data = json.loads(body.decode("utf-8"))
+    return str(data["contents"][0]["parts"][0]["text"])
+
+
+def test_question_en_echec_puis_succes(tmp_path: Path) -> None:
+    """1 question en échec 503 puis 1 succès : continue, écrit errors.jsonl et renvoie code 3."""
+    out_dir = tmp_path / "out"
+    calls = 0
+
+    def mock_send(method: str, url: str, body: bytes | None) -> Reponse:
+        nonlocal calls
+        calls += 1
+        if calls <= 5:
+            return Reponse(503, {}, '{"error": {"message": "high demand"}}')
+        return _gemini_ok_response(_prompt_from_body(body))
+
+    rc = run_agent(
+        questions_path=Path("data/questions.json"),
+        out_dir=out_dir,
+        variant="fixed-1600",
+        max_calls=20,
+        deadline_seconds=780.0,
+        limit=2,
+        use_fake_embedder=True,
+        cache_path=tmp_path / "llm.json",
+        vector_cache_path=tmp_path / "vectors.json",
+        index_dir=tmp_path / "index",
+        sleep=lambda _: None,
+        send=mock_send,
+    )
+    assert rc == 3
+    answers = (out_dir / "answers.jsonl").read_text(encoding="utf-8").strip().splitlines()
+    errors = (out_dir / "errors.jsonl").read_text(encoding="utf-8").strip().splitlines()
+    assert len(answers) == 1
+    assert len(errors) == 1
+    err = json.loads(errors[0])
+    assert err["status"] == 503
+    assert err["essais"] == 5
+    assert "high demand" in err["corps"]
+    traces_err = [
+        json.loads(p.read_text(encoding="utf-8"))
+        for p in (out_dir / "traces").glob("*.json")
+        if json.loads(p.read_text(encoding="utf-8")).get("error") is not None
+    ]
+    assert len(traces_err) == 1
+    assert traces_err[0]["error"]["status"] == 503
+
+
+def test_trois_echecs_affilee_code_4(tmp_path: Path) -> None:
+    """3 échecs consécutifs arrêtent immédiatement le run avec code 4."""
+    out_dir = tmp_path / "out"
+    calls = 0
+
+    def mock_send(method: str, url: str, body: bytes | None) -> Reponse:
+        nonlocal calls
+        calls += 1
+        return Reponse(503, {}, "saturation")
+
+    rc = run_agent(
+        questions_path=Path("data/questions.json"),
+        out_dir=out_dir,
+        variant="fixed-1600",
+        max_calls=30,
+        deadline_seconds=780.0,
+        limit=4,
+        use_fake_embedder=True,
+        cache_path=tmp_path / "llm.json",
+        vector_cache_path=tmp_path / "vectors.json",
+        index_dir=tmp_path / "index",
+        sleep=lambda _: None,
+        send=mock_send,
+    )
+    assert rc == 4
+    assert calls == 15
+    errors = (out_dir / "errors.jsonl").read_text(encoding="utf-8").strip().splitlines()
+    assert len(errors) == 3
+    answers = (out_dir / "answers.jsonl").read_text(encoding="utf-8").strip().splitlines()
+    assert len(answers) == 0
+
+
+def test_401_arret_immediat_code_4(tmp_path: Path) -> None:
+    """Une erreur fatale 401 arrête immédiatement dès la 1re question avec code 4."""
+    out_dir = tmp_path / "out"
+    calls = 0
+
+    def mock_send(method: str, url: str, body: bytes | None) -> Reponse:
+        nonlocal calls
+        calls += 1
+        return Reponse(401, {}, "unauthorized")
+
+    rc = run_agent(
+        questions_path=Path("data/questions.json"),
+        out_dir=out_dir,
+        variant="fixed-1600",
+        max_calls=20,
+        deadline_seconds=780.0,
+        limit=3,
+        use_fake_embedder=True,
+        cache_path=tmp_path / "llm.json",
+        vector_cache_path=tmp_path / "vectors.json",
+        index_dir=tmp_path / "index",
+        sleep=lambda _: None,
+        send=mock_send,
+    )
+    assert rc == 4
+    assert calls == 1
+    errors = (out_dir / "errors.jsonl").read_text(encoding="utf-8").strip().splitlines()
+    assert len(errors) == 1
+    assert json.loads(errors[0])["status"] == 401
+
+
+def test_question_en_echec_retentee_a_la_reprise(tmp_path: Path) -> None:
+    """H7 : une question en échec n'est pas marquée faite et est retentée à la reprise."""
+    out_dir = tmp_path / "out"
+    cache_path = tmp_path / "llm.json"
+    vec_cache = tmp_path / "vectors.json"
+    idx_dir = tmp_path / "index"
+    calls_run1 = 0
+
+    def mock_send_run1(method: str, url: str, body: bytes | None) -> Reponse:
+        nonlocal calls_run1
+        calls_run1 += 1
+        if calls_run1 <= 5:
+            return Reponse(503, {}, "high demand")
+        return _gemini_ok_response(_prompt_from_body(body))
+
+    rc1 = run_agent(
+        questions_path=Path("data/questions.json"),
+        out_dir=out_dir,
+        variant="fixed-1600",
+        max_calls=30,
+        deadline_seconds=780.0,
+        limit=2,
+        use_fake_embedder=True,
+        cache_path=cache_path,
+        vector_cache_path=vec_cache,
+        index_dir=idx_dir,
+        sleep=lambda _: None,
+        send=mock_send_run1,
+    )
+    assert rc1 == 3
+
+    calls_run2 = 0
+
+    def mock_send_run2(method: str, url: str, body: bytes | None) -> Reponse:
+        nonlocal calls_run2
+        calls_run2 += 1
+        return _gemini_ok_response(_prompt_from_body(body))
+
+    rc2 = run_agent(
+        questions_path=Path("data/questions.json"),
+        out_dir=out_dir,
+        variant="fixed-1600",
+        max_calls=30,
+        deadline_seconds=780.0,
+        limit=2,
+        use_fake_embedder=True,
+        cache_path=cache_path,
+        vector_cache_path=vec_cache,
+        index_dir=idx_dir,
+        sleep=lambda _: None,
+        send=mock_send_run2,
+    )
+    assert rc2 == 0
+    assert calls_run2 == 3
+    answers = (out_dir / "answers.jsonl").read_text(encoding="utf-8").strip().splitlines()
+    qids = [json.loads(line)["qid"] for line in answers]
+    assert len(qids) == 2
+    assert len(set(qids)) == 2

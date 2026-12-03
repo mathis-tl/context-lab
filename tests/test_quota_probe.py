@@ -335,3 +335,40 @@ def test_transport_reel_envoie_la_cle_et_ne_la_recopie_pas(tmp_path, monkeypatch
     sorties = capsys.readouterr()
     for texte in (sorties.out, sorties.err, resume.read_text(encoding="utf-8"), sortie.read_text(encoding="utf-8")):
         assert CLE_FACTICE not in texte
+
+
+def test_transport_masque_la_cle_dans_le_corps_d_erreur():
+    """H2 : transport_gemini lit le corps d'erreur HTTP, masque la clé et tronque à 300 caractères."""
+    import http.server
+    import threading
+
+    corps_brut = (f"erreur serveur : clé {CLE_FACTICE} invalide. " + ("z" * 400)).encode("utf-8")
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            length = int(self.headers.get("Content-Length", "0"))
+            self.rfile.read(length)
+            self.send_response(503)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(corps_brut)
+
+        def log_message(self, format, *args):
+            return
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        send = qp.transport_gemini(CLE_FACTICE)
+        rep = send("POST", f"http://127.0.0.1:{port}/v1beta/models/m:generateContent", b"{}")
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
+
+    assert rep.status == 503
+    assert CLE_FACTICE not in rep.corps
+    assert "***" in rep.corps
+    assert len(rep.corps) <= 300
