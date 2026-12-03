@@ -1,0 +1,170 @@
+name: agent-run
+
+# Exécution de l'agent LangGraph M2 dans GitHub Actions (déclenchement manuel).
+# Secret requis : GEMINI_API_KEY (passé uniquement au pas d'exécution de l'agent).
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_calls:
+        description: "Plafond d'appels LLM réels (défaut 200)"
+        required: false
+        default: "200"
+        type: string
+      deadline_seconds:
+        description: "Échéance avant arrêt propre en secondes (défaut 780)"
+        required: false
+        default: "780"
+        type: string
+      limit:
+        description: "Nombre max de questions (vide = toutes)"
+        required: false
+        default: ""
+        type: string
+      require_zero_calls:
+        description: "Exiger calls_made == 0 dans summary.json (vérification H5)"
+        required: false
+        default: false
+        type: boolean
+      real_tests:
+        description: "Exécuter tests/test_real_agent.py (run A) au lieu du run complet"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  agent-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v7
+
+      - name: Installer uv
+        uses: astral-sh/setup-uv@v10.4.0
+
+      - name: Installer Python 3.12
+        run: uv python install 3.12
+
+      - name: Installer les dépendances (groupes dev et embed)
+        run: uv sync --group dev --group embed
+
+      - name: Restaurer le cache modèle fastembed
+        uses: actions/cache@v4
+        with:
+          path: .cache/fastembed
+          key: fastembed-${{ runner.os }}-${{ hashFiles('pyproject.toml', 'rag/config.py') }}
+
+      - name: Restaurer le cache des vecteurs
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/vectors.json
+          key: vectors-${{ runner.os }}-${{ hashFiles('data/corpus/pages.jsonl', 'data/questions.json', 'rag/chunking.py', 'rag/config.py', 'rag/embeddings.py') }}-${{ github.run_id }}
+          restore-keys: |
+            vectors-${{ runner.os }}-${{ hashFiles('data/corpus/pages.jsonl', 'data/questions.json', 'rag/chunking.py', 'rag/config.py', 'rag/embeddings.py') }}-
+            vectors-${{ runner.os }}-
+
+      - name: Restaurer le cache LLM
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/llm.json
+          key: llm-${{ runner.os }}-${{ hashFiles('agent/config.py', 'agent/graph.py', 'data/corpus/pages.jsonl', 'data/questions.json') }}-${{ github.run_id }}
+          restore-keys: |
+            llm-${{ runner.os }}-${{ hashFiles('agent/config.py', 'agent/graph.py', 'data/corpus/pages.jsonl', 'data/questions.json') }}-
+            llm-${{ runner.os }}-
+
+      - name: Exécuter les tests réels (run A)
+        if: ${{ inputs.real_tests }}
+        env:
+          REAL_LLM_TESTS: "1"
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          set -o pipefail
+          set +e
+          tmp_log="$(mktemp)"
+          uv run pytest tests/test_real_agent.py -q -s | tee "$tmp_log"
+          rc=$?
+          {
+            echo "## Résumé M2 — Tests réels (run A)"
+            echo ""
+            grep "Taux d'analyse JSON" "$tmp_log" || true
+          } >> "$GITHUB_STEP_SUMMARY"
+          rm -f "$tmp_log"
+          exit "$rc"
+
+      - name: Lancer l'agent LangGraph
+        if: ${{ !inputs.real_tests }}
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MAX_CALLS: ${{ inputs.max_calls }}
+          DEADLINE_SECONDS: ${{ inputs.deadline_seconds }}
+          LIMIT: ${{ inputs.limit }}
+        run: |
+          set +e
+          ARGS=(
+            --max-calls "$MAX_CALLS"
+            --deadline-seconds "$DEADLINE_SECONDS"
+            --out results/agent-run
+          )
+          if [ -n "$LIMIT" ]; then
+            ARGS+=(--limit "$LIMIT")
+          fi
+          uv run python -m agent.run "${ARGS[@]}"
+          rc=$?
+          echo "AGENT_EXIT_CODE=$rc" >> "$GITHUB_ENV"
+          exit "$rc"
+
+      - name: Enregistrer le cache des vecteurs
+        if: ${{ always() }}
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/vectors.json
+          key: vectors-${{ runner.os }}-${{ hashFiles('data/corpus/pages.jsonl', 'data/questions.json', 'rag/chunking.py', 'rag/config.py', 'rag/embeddings.py') }}-${{ github.run_id }}
+
+      - name: Enregistrer le cache LLM
+        if: ${{ always() }}
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/llm.json
+          key: llm-${{ runner.os }}-${{ hashFiles('agent/config.py', 'agent/graph.py', 'data/corpus/pages.jsonl', 'data/questions.json') }}-${{ github.run_id }}
+
+      - name: Vérifier summary.json et écrire le résumé
+        if: ${{ always() && !inputs.real_tests }}
+        env:
+          REQUIRE_ZERO_CALLS: ${{ inputs.require_zero_calls }}
+        run: |
+          uv run python - << 'EOF'
+          import json
+          import os
+          from pathlib import Path
+
+          rc = os.environ.get("AGENT_EXIT_CODE", "?")
+          summary_path = Path("results/agent-run/summary.json")
+          lines = ["## Résumé M2 — Agent LangGraph", "", f"- Code de sortie : `{rc}`"]
+          if summary_path.exists():
+              s = json.loads(summary_path.read_text(encoding="utf-8"))
+              lines.extend([
+                  f"- Appels réels : `{s['calls_made']}`",
+                  f"- Hits cache : `{s['cache_hits']}`",
+                  f"- Tokens réels : `{s['tokens']}`",
+                  f"- Questions terminées : `{s['questions_terminees']}` (restantes : `{s['questions_restantes']}`)",
+              ])
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+                  f.write("\n".join(lines) + "\n")
+              if os.environ.get("REQUIRE_ZERO_CALLS") == "true" and s["calls_made"] != 0:
+                  raise SystemExit(f"Échec H5 : calls_made={s['calls_made']} != 0.")
+          else:
+              lines.append("- `summary.json` absent.")
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+                  f.write("\n".join(lines) + "\n")
+          EOF
+
+      - name: Publier les résultats et traces
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: agent-run-results
+          path: results/agent-run/
