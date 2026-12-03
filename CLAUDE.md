@@ -40,11 +40,15 @@ Résultat visé : « À qualité égale, l'agent utilise X % de tokens en moins 
 
 • Gère les revues (`git diff --stat` et `git diff`) et le git de routine **sans redemander** (autorisation durable de Mathis, 03/12) : commits atomiques (messages conventionnels), push de branches, création de PR, fusion des PR vers `main` (`gh pr merge --merge`) après `.claude/check.sh` vert et relecture du diff. Limites maintenues : jamais de secret ni de `*.local.*` ni `Mathis.md` ni `.agent-work/` dans un commit ; jamais de `push --force` ; jamais de push direct sur `main` (toujours par PR) ; jamais de suppression de branche sans demande ; PR qui touche du code ou un workflow : ne fusionner que si le ticket correspondant l'a validé ; toujours annoncer à Mathis ce qui a été fusionné (numéro de PR, commit).
 
-**3.** **Session Exécution (Sonnet — jamais Haiku sur de la logique non triviale) :**
+**3.** **Session Exécution (`mains` via Antigravity CLI `agy` — Gemini 4) :**
 
-• Exécute uniquement `.agent-work/TICKET.md` (un ticket par session, `/clear` entre deux tickets).
+• Lancée par Mathis dans un 2e terminal via la fonction zsh `mains [modele]` (`agy --dangerously-skip-permissions -i`), qui lit `CLAUDE.md` puis exécute uniquement `.agent-work/TICKET.md`.
 
-• Applique TDD (tests d'abord), rédige les docstrings françaises dans le même geste, vérifie `.claude/check.sh` vert, ne colle **aucun log brut** dans `docs/`, met à jour sur place `docs/specs/`, `docs/HANDOFF_TRANSITION.md` et `docs/STATE.md`, et écrit un compte-rendu bilingue de **15 lignes max** dans `.agent-work/TICKET.md`. Ne commite jamais sauf ordre explicite du ticket.
+• Comme `agy` ne déclenche pas les hooks `.claude/`, Opus inscrit toujours dans le ticket : `bash .claude/check.sh` ET une commande `uv run pytest -k "..."` avec les noms exacts des tests exigés (interdiction de renommer ou fusionner les tests demandés).
+
+• Applique TDD (tests d'abord), rédige les docstrings françaises dans le même geste, vérifie `bash .claude/check.sh` vert, ne colle **aucun log brut** dans `docs/`, met à jour sur place `docs/specs/`, `docs/HANDOFF_TRANSITION.md` et `docs/STATE.md`, et écrit un **compte-rendu à deux niveaux en français** (jamais FR/EN) de **15 lignes max** dans `.agent-work/TICKET.md` : **1)** Pour Mathis (3 lignes métier sans jargon) ; **2)** Pour Opus (8 à 10 lignes techniques : chaque hypothèse → nom exact du test + portée + mesures copiées du terminal). Ne commite jamais sauf ordre explicite du ticket.
+
+• **Choix du modèle indiqué par Opus quand `TICKET.md` est prêt :** `mains` (`gemini-4-hydrogen-medium`, tickets S/M cadrés) ; `mains gemini-4-hydrogen-high` (checklist dense / nombreux cas limites) ; `mains gemini-4-neon-medium` (gros ticket L ou algorithmique complexe). Préférer découper un jalon en 2 tickets moyens plutôt qu'un méga-ticket de 75 lignes.
 
 
 
@@ -56,7 +60,7 @@ Résultat visé : « À qualité égale, l'agent utilise X % de tokens en moins 
 
 **3.** Interdiction des chiffres orphelins et du jargon interne : ne jamais citer un chiffre (`40 %`, `19,5 pt`) ou une étiquette interne (`Cause B`, `M1a2`) sans préciser immédiatement ce qu'il mesure dans ce projet (pages PDF, lignes extraites, questions, chunks, tokens, `recall@k`). Définir chaque terme technique en mots simples.
 
-**4.** Formatage terminal : jamais de listes Markdown (`- `, `* `, `1. `). Utiliser `**1.**`, `**2.**` ou `•` avec une ligne vide entre éléments. Pour les titres de blocs `◾️ **Titre**`, ne mettre **aucun saut de ligne** entre `◾️ **Titre**` et le `**1.**` qui suit, et garder une ligne vide entre `**1.**` et `**2.**`.
+**4.** Formatage terminal : jamais de listes Markdown (`- `, `* `, `1. `). Utiliser `**1.**`, `**2.**` ou `•` avec une ligne vide entre éléments. **Tous** les titres de sections d'une réponse dans le terminal utilisent `◾️ **Titre en gras**` soudé **sans saut de ligne** au-dessus de `**1.**` (jamais de titres en texte maigre), et gardent une ligne vide entre `**1.**` et `**2.**`.
 
 **5.** **Les 4 blocs obligatoires** sur tout sujet mathématique, géométrique, statistique, algorithmique ou choix d'architecture (dans cet ordre exact) :
 
@@ -80,6 +84,7 @@ Résultat visé : « À qualité égale, l'agent utilise X % de tokens en moins 
 
 **6.** **Vocabulaire :** dire « chunk » (jamais « morceau ») pour un extrait du corpus découpé pour la recherche.
 
+**7.** **Pertinence de la Boîte Noire :** n'utiliser les 4 blocs Parnas que lorsqu'il y a un vrai mécanisme complexe à expliquer ou une décision d'architecture à trancher. Ne jamais enchaîner des messages Boîte Noire sans intérêt (sur un simple accusé d'écriture de ticket ou un point d'étape trivial, utiliser uniquement des blocs courts `◾️ **Titre**` suivis de `**1.**`).
 
 
 ## Architecture Mémoire (`docs/` — 5 zones)
@@ -94,7 +99,9 @@ Résultat visé : « À qualité égale, l'agent utilise X % de tokens en moins 
 
 **5.** **`docs/archive/`** : anciennes specs closes — lecture bloquée par `.claude/hooks/guard-minion-archive.sh`.
 
-• **Canal inter-modèles :** `.agent-work/TICKET.md` (non versionné) porte l'ordre d'Opus et le retour court de Sonnet.
+• **Canal inter-modèles :** `.agent-work/TICKET.md` (non versionné) porte l'ordre d'Opus et le retour court de l'exécutant (`mains` / Gemini 4).
+
+**6.** **Messages de relance :** à chaque fin de session Architecture, donner le message court pour relancer la session Opus suivante ; et dès qu'un `.agent-work/TICKET.md` est prêt, indiquer quelle commande exacte taper dans le 2e terminal (`mains`, `mains gemini-4-hydrogen-high` ou `mains gemini-4-neon-medium`) au lieu d'un prompt pour Sonnet.
 
 
 

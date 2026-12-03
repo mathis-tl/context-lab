@@ -1,33 +1,29 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-03 (clôture de M1 : PR #4 fusionnée dans `main`, `cc805f7`).
+Mis à jour : 2026-12-03 (fin de session Architecture M2).
 
 
 
 ## 1. Ce qui s'est passé
 
-• **M1b4 (gemma) et M1b5 (reprise des runs), commit `718708e` :** `google/embeddinggemma-300m` (768 dim, chunk entier, préfixes) remplace MiniLM ; cache sauvegardé après chaque lot, arrêt propre à 780 s (code 3), garde-fou de durée par caractères. `check.sh` : `203 passed, 3 skipped`, `.venv` 32 Mo.
+• **Ticket M2 écrit, exécuté par Sonnet, puis ticket M2-fix** (test de l'invariant `concat(segments) == prompt` sur les 40 questions et 4 chemins, case `real_tests` du workflow, `.venv` remesuré). Relu par Opus : `check.sh` vert, un compte-rendu initial inexact (H7 couvert sur 3 questions seulement ; `.venv` annoncé 62 Mo contre 73 mesurés). Tickets archivés dans `.agent-work/TICKET-M1b5-clos.md` et `.agent-work/TICKET-M2.md` (non versionnés) ; `.agent-work/TICKET.md` contient le compte-rendu de M2-fix.
 
-• **Preuves Actions (0 appel API) :** run `46984583641` (échéance 20 s, code 3 après 256 textes sur 312 ; affiché en rouge dans Actions car le code 3 fait échouer le job, c'est voulu) puis run `46985891650` (reprise : `fixed-400` 96 calculés, 256 en cache, 7 min 33 s en tout dont 5 min de tests réels) ; 5 tests réels R-G1 à R-G5 verts ; `recall@5` sur 40 questions = 0,650 (`fixed-400`), 0,675 (`fixed-800`), 0,875 (`fixed-1600`), 0,725 (`structure`).
+• **Run A raté deux fois** (run `47145869826`, tentatives 1 et 2) : HTTP 503 au premier appel Gemini, pas de réessai, run interrompu. **Sonde `quota-probe` relancée** (run `47151569616`) : `gemini-3.1-flash-lite` 20 appels sur 20 en 503 (le 28/11 : 20 sur 20 en 200), Gemma 14 sur 20 en 503. **Sonde courte** (run `47154778383`, branche `probe-35`) : 503 « high demand » sur 3.1, 200 sur `gemini-3.5-flash-lite`.
 
-• **Provenance et licence :** poids `onnx-community/embeddinggemma-300m-ONNX` (non gated) via `fastembed` 0.9.1 ; licence « gemma » acceptée par Mathis le 02/12, conditions non relues par l'IA.
+• **Erreur de méthode reconnue :** le ticket M2 ne traitait que le 429 alors que `docs/stack.md` §8 montrait déjà des 503 sur Gemma. Leçon écrite dans `docs/stack.md` §9 et `docs/PISTES_ABANDONNEES.md`, mémoire Claude `feedback-codes-erreur-api`.
 
-• **Fusion :** PR #4 fusionnée par commande de Mathis (`cc805f7`). Conflit initial sur `embed-eval.yml` et `option-c-eval.yml` (anciennes versions sur `main` via PR #2 et #3), résolu en gardant la version de `m1-rag` (merge `3cfb573`).
-
-• **Méthode :** les tests réels ont tourné avant le commit final grâce à une branche jetable (`m1b4-m1b5-test`, supprimée), puis un commit unique sur `m1-rag`.
+• **Fait technique :** `gh workflow run` renvoie 404 pour un workflow absent de `main`. Contournement utilisé : déclencheur `push` temporaire sur branche jetable.
 
 
 
 ## 2. Points en suspens
 
-• **M2 non démarré :** voir `docs/STATE.md` §3 (sonde d'abord, aucun ticket rédigé). Les tickets M1b4 et M1b5 sont dans `.agent-work/` (non versionné) ; le compte-rendu bilingue de M1b4 est perdu (écrasé par M1b5).
+• **Branches locales et distantes :** `m2-run-a` (M2 + déclencheur temporaire), `probe-35` (workflow de sonde jetable). Ne rien y pousser (chaque push relance des appels), ne jamais fusionner. Pour reprendre M2 proprement, partir du commit `f92094b` (sans le déclencheur) : `git switch -c m2-agent f92094b`.
 
-• **Non vérifié :** `option-c-eval.yml` modifié mais jamais relancé ; taille du cache JSON des runs non lue ; conditions Gemma à relire avant publication du dépôt.
+• **Modifications non commitées dans `main` :** `CLAUDE.md` (à Mathis), `docs/stack.md`, `docs/PISTES_ABANDONNEES.md`, `docs/STATE.md`, `docs/HANDOFF_TRANSITION.md`. Les deux derniers existent aussi, en version M2 de Sonnet, sur `m2-run-a` : conflit prévisible à la fusion, à résoudre en gardant ces versions-ci.
 
-• **Marge statistique :** 40 questions, une question = 2,5 points ; seul l'écart de `fixed-1600` aux autres variantes est net (35 questions retrouvées sur 40 contre 26 pour `fixed-400`). Aucun intervalle de confiance n'est conservé dans le dépôt : à recalculer par un script versionné si on veut l'annoncer.
+• **Décision à confirmer par Mathis en début de session :** passage de l'agent à `gemini-3.5-flash-lite` (impacte `CLAUDE.md` et `docs/stack.md`). Il a répondu « ok on fait ça dans une autre session » : à reposer en une phrase avant d'écrire M2-fix2.
 
-• **Choix de la taille de chunk :** renvoyé à M5.
+• **Non vérifié :** taux de JSON lisible et compteurs de tokens sur vrais prompts, comportement de `gemini-3.5-flash-lite` sur prompts longs, durée de la saturation de 3.1, avertissements « Cache save failed » du run A (probable : fichiers de cache absents, non vérifié).
 
-• **Local :** démarrer depuis `main` à jour (`git checkout main && git pull`). Un `CLAUDE.md` plus ancien (100 lignes) apparaît tant que `main` local est en retard sur `origin/main`.
-
-• **Hygiène (Mathis) :** URL du PDF IFAB dans `data/corpus/SOURCE.md`, clé de test du 27/11 à vérifier révoquée, relancer `quota-probe` depuis `main`, suppression éventuelle des branches `m1-rag`, `option-c-workflow`, `ci/embed-eval-workflow`, `docs/rules-etat`, `docs/passation-m1-cloture`.
+• **Hygiène (Mathis) :** voir `docs/STATE.md` §4.
