@@ -4,6 +4,9 @@ name: agent-run
 # Secret requis : GEMINI_API_KEY (passé uniquement au pas d'exécution de l'agent).
 
 on:
+  # TEMPORAIRE (branche jetable m2-run-a, ne pas fusionner) : le push lance uniquement les tests réels.
+  push:
+    branches: [m2-run-a]
   workflow_dispatch:
     inputs:
       max_calls:
@@ -77,7 +80,7 @@ jobs:
             llm-${{ runner.os }}-
 
       - name: Exécuter les tests réels (run A)
-        if: ${{ inputs.real_tests }}
+        if: ${{ github.event_name == 'push' || inputs.real_tests }}
         env:
           REAL_LLM_TESTS: "1"
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -96,7 +99,7 @@ jobs:
           exit "$rc"
 
       - name: Lancer l'agent LangGraph
-        if: ${{ !inputs.real_tests }}
+        if: ${{ github.event_name != 'push' && !inputs.real_tests }}
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           MAX_CALLS: ${{ inputs.max_calls }}
@@ -132,7 +135,7 @@ jobs:
           key: llm-${{ runner.os }}-${{ hashFiles('agent/config.py', 'agent/graph.py', 'data/corpus/pages.jsonl', 'data/questions.json') }}-${{ github.run_id }}
 
       - name: Vérifier summary.json et écrire le résumé
-        if: ${{ always() && !inputs.real_tests }}
+        if: ${{ always() && github.event_name != 'push' && !inputs.real_tests }}
         env:
           REQUIRE_ZERO_CALLS: ${{ inputs.require_zero_calls }}
         run: |
