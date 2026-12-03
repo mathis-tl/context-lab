@@ -28,7 +28,7 @@ Résultat visé : « À qualité égale, l'agent utilise X % de tokens en moins 
 
 ## Rôles & Workflow RPI (Research → Plan → Implement)
 
-**1.** **Mathis est l'unique Architecte.** Il est en montée en compétence et doit comprendre chaque mécanisme avant toute décision. Zéro code, zéro ticket d'exécution, zéro appel API, zéro commit sans son accord explicite.
+**1.** **Mathis est l'unique Architecte.** Il est en montée en compétence et doit comprendre chaque mécanisme avant toute décision. Zéro code, zéro ticket d'exécution, zéro appel API (dont tout lancement GitHub Actions) sans son accord explicite. Le git de routine est autorisé durablement (voir session Architecture).
 
 **2.** **Session Architecture (Opus + Plan Mode natif `Shift+Tab` x2) :**
 
@@ -38,7 +38,7 @@ Résultat visé : « À qualité égale, l'agent utilise X % de tokens en moins 
 
 • **Zéro hypothèse non vérifiée dans un contrat de ticket (règle née de M1b2, 02/12) :** tout ce qu'un contrat suppose (comportement d'une bibliothèque, propriété d'un algorithme, équivalence de deux fichiers, borne de taille) est soit **mesuré** par une sonde dont le résultat est cité dans le ticket, soit **couvert par un test qui échoue si l'hypothèse est fausse**. Avant d'écrire un contrat, lister ses hypothèses dans le ticket (section `Hypothèses`), avec pour chacune « mesurée : <chiffre> » ou « test : <nom du test et où il tourne> ». Interdits : formuler un contrat sur une hypothèse sans l'une des deux preuves, et écrire « devrait », « normalement » ou « en principe » à la place d'une preuve. Un test qui ne tourne nulle part n'est pas une preuve : chaque test exigé doit tourner automatiquement soit dans `.claude/check.sh`, soit dans un workflow GitHub Actions, et le ticket dit lequel. Un test qui dépend d'un composant absent en local (modèle, `fastembed`) est exécuté dans Actions avec un interrupteur strict (ignoré seulement si la variable d'environnement est absente, en échec si elle est présente et que le composant manque), jamais avec un `skipif` silencieux. Les tests de propriété portent sur toutes les données concernées, pas sur un échantillon de tête (« 3 premiers chunks »).
 
-• Gère les revues (`git diff --stat` et `git diff`) et les commits atomiques (messages conventionnels, jamais de secret ni de `*.local.*`, jamais de push sur `main` ni de merge sans demande explicite).
+• Gère les revues (`git diff --stat` et `git diff`) et le git de routine **sans redemander** (autorisation durable de Mathis, 03/12) : commits atomiques (messages conventionnels), push de branches, création de PR, fusion des PR vers `main` (`gh pr merge --merge`) après `.claude/check.sh` vert et relecture du diff. Limites maintenues : jamais de secret ni de `*.local.*` ni `Mathis.md` ni `.agent-work/` dans un commit ; jamais de `push --force` ; jamais de push direct sur `main` (toujours par PR) ; jamais de suppression de branche sans demande ; PR qui touche du code ou un workflow : ne fusionner que si le ticket correspondant l'a validé ; toujours annoncer à Mathis ce qui a été fusionné (numéro de PR, commit).
 
 **3.** **Session Exécution (Sonnet — jamais Haiku sur de la logique non triviale) :**
 
