@@ -6,7 +6,7 @@ Mis à jour : 2026-12-03. Ce fichier est écrasé sur place à chaque fin de tâ
 
 ## 1. Jalon & État actuel
 
-• **Branche de départ :** `main` (dépôt `mathis-tl/context-lab`), à `cc805f7`. M0 (`b7eb3f4`) et M1 (PR #4, `cc805f7`, fusionnée le 02/12) sont terminés et fusionnés. Branches gardées volontairement : `m1-rag`, `option-c-workflow`, `ci/embed-eval-workflow`, `docs/rules-etat`.
+• **Branche de départ :** `main` (dépôt `mathis-tl/context-lab`), (à jour de la PR #5, `e9dd184`). M0 (`b7eb3f4`) et M1 (PR #4, commit de fusion `cc805f7`, fusionnée le 02/12) sont terminés et fusionnés. Branches gardées volontairement : `m1-rag`, `option-c-workflow`, `ci/embed-eval-workflow`, `docs/rules-etat`, `docs/passation-m1-cloture`.
 
 • **Vérification automatique :** `bash .claude/check.sh` (`ruff`, `203 passed, 3 skipped` dans `pytest`, `code_map.py --check`, synchronisation Obsidian). `.venv` local : **32 Mo**.
 
@@ -42,7 +42,7 @@ Mis à jour : 2026-12-03. Ce fichier est écrasé sur place à chaque fin de tâ
 
 **3.** **Avant de rendre le dépôt public :** relire les conditions Gemma (`https://ai.google.dev/gemma/terms`, redirigé vers `gemma.ai`, non confirmé officiel par l'IA).
 
-**4.** **Branches :** décider plus tard de la suppression des 4 branches gardées.
+**4.** **Branches :** décider plus tard de la suppression des 5 branches gardées.
 
 
 
