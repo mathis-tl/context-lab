@@ -29,3 +29,5 @@ Ce fichier liste en **1 ligne factuelle par piste** les choix testés puis écar
 • **◾️ `multilingual-e5-large` (option C, `e5`) :** non mesuré, abandonné pour l'instant le 02/12 (run `46934421970` annulé à 15 minutes : tests réels 7 min 39 s puis évaluation coupée après 7 min 26 s ; à reprendre seulement après correction de la sauvegarde des vecteurs du workflow).
 
 • **◾️ Fenêtre de 126 tokens fixe sans recomptage après découpe :** écartée le 02/12 (retokeniser une fenêtre isolée peut ajouter 1 token : 23 fenêtres sur 263 à 129 tokens pour `fixed-1600`, 13/268 pour `structure`, 2/263 pour `fixed-800` ; corrigé par `M1b2-fix2` via paramètre `count` dans `make_windows`).
+
+• **◾️ Client LLM qui ne réessaie que sur HTTP 429 (M2) :** écarté le 03/12 (run Actions `47145869826` : le premier appel à `gemini-3.1-flash-lite` reçoit un 503, aucun réessai, run interrompu ; remplacé par un client qui classe tous les codes d'erreur, voir `docs/stack.md` §9).
