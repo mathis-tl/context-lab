@@ -1,0 +1,57 @@
+name: probe-35
+
+# TEMPORAIRE (branche jetable probe-35, ne pas fusionner) : sonde de 3 appels de génération au plus
+# + 1 liste des modèles. Clé passée uniquement au pas de la sonde ; corps d'erreur tronqué, clé masquée.
+on:
+  push:
+    branches: [probe-35]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Sonde courte
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json, os, time, urllib.request, urllib.error
+          key = os.environ["GEMINI_API_KEY"]
+          base = "https://generativelanguage.googleapis.com/v1beta"
+
+          def call(method, url, body=None):
+              req = urllib.request.Request(url, data=body, method=method,
+                  headers={"x-goog-api-key": key, "Content-Type": "application/json"})
+              try:
+                  with urllib.request.urlopen(req, timeout=60) as r:
+                      return r.status, r.read().decode("utf-8", "replace")
+              except urllib.error.HTTPError as e:
+                  return e.code, e.read().decode("utf-8", "replace")
+              except OSError as e:
+                  return 0, type(e).__name__
+
+          def safe(t):
+              return t.replace(key, "***")[:300].replace("\n", " ")
+
+          st, body = call("GET", f"{base}/models?pageSize=200")
+          names = []
+          if st == 200:
+              for m in json.loads(body).get("models", []):
+                  n = m["name"].removeprefix("models/")
+                  if "flash-lite" in n or "flash_lite" in n:
+                      names.append((n, "generateContent" in m.get("supportedGenerationMethods", [])))
+          print("LISTE http", st, "modeles flash-lite:", names)
+
+          payload = json.dumps({"contents": [{"parts": [{"text": "Réponds par un seul mot : oui"}]}]}).encode()
+          for model in ("gemini-3.5-flash-lite", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"):
+              st, body = call("POST", f"{base}/models/{model}:generateContent", payload)
+              usage = ""
+              if st == 200:
+                  usage = json.loads(body).get("usageMetadata", {})
+              print("GEN", model, "http", st, "usage", usage, "corps", safe(body) if st != 200 else "")
+              time.sleep(5)
+          PY
