@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        model: [gemma-4-31b-it, gemma-4-26b-it]
+        model: [gemma-4-31b-it, gemma-4-26b-a4b-it]
     steps:
       - name: Récupérer le dépôt
         uses: actions/checkout@v7

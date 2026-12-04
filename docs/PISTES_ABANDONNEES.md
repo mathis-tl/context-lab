@@ -31,3 +31,11 @@ Ce fichier liste en **1 ligne factuelle par piste** les choix testés puis écar
 • **◾️ Fenêtre de 126 tokens fixe sans recomptage après découpe :** écartée le 02/12 (retokeniser une fenêtre isolée peut ajouter 1 token : 23 fenêtres sur 263 à 129 tokens pour `fixed-1600`, 13/268 pour `structure`, 2/263 pour `fixed-800` ; corrigé par `M1b2-fix2` via paramètre `count` dans `make_windows`).
 
 • **◾️ Client LLM qui ne réessaie que sur HTTP 429 (M2) :** écarté le 03/12 (run Actions `47145869826` : le premier appel à `gemini-3.1-flash-lite` reçoit un 503, aucun réessai, run interrompu ; remplacé par un client qui classe tous les codes d'erreur, voir `docs/stack.md` §9).
+
+• **◾️ GitHub Models comme juge de repli :** écarté le 04/12 (service retiré le 30/07/2026 selon la doc GitHub : API et catalogue indisponibles pour tous).
+
+• **◾️ Mistral (mode gratuit) comme juge :** écarté le 04/12 (le mode gratuit n'inclut aucun usage API : HTTP 402 tant qu'on n'achète pas de crédits).
+
+• **◾️ OpenRouter (modèles `:free`) comme juge :** écarté le 04/12 (50 requêtes/jour sans achat ; 1 000/jour exige 10 crédits achetés, hors coût zéro ; calibration seule ≈ 50 notes).
+
+• **◾️ Identifiant `gemma-4-26b-it` :** faux (404 `NOT_FOUND`, run `47394168571`) ; l'identifiant officiel est `gemma-4-26b-a4b-it`.
