@@ -1,0 +1,40 @@
+# Spécification M3 — Évals et juge calibré
+
+Statut : M3a implémenté en local sur la branche `m3-evals` (en attente de revue et du run GitHub Actions sur `gemma-4-31b-it` et `gemma-4-26b-it`).
+
+## M3a — Sonde du juge (Gemma 4 31B et 26B sur les 40 réponses M2)
+
+### 1. But
+
+Mesurer quatre propriétés opérationnelles du juge avant la calibration humaine : disponibilité (taux de HTTP 200 / 503 / 429 / 404 / 0), latence (médiane et max), consommation de jetons (entrée, sortie et raisonnement `thoughtsTokenCount`) et lisibilité JSON des notes retournées. La justesse des notes n'est pas encore évaluée à cette étape.
+
+### 2. Fichiers
+
+- `data/eval/m2-answers.jsonl` : copie figée des 40 réponses de l'agent M2 issues du run `47367871608` (artefact `agent-run-results`, 40 lignes, ~19 Ko, contenu non modifié).
+- `lab/judge_probe.py` : sonde CLI réutilisant sans modification `CachedLLMClient`, `LLMCallError`, `MaxCallsReached`, `print_budget_plan`, `check_llm_budget` (`agent/llm.py`), `transport_gemini`, `extract_tokens` (`lab/quota_probe.py`) et `DeadlineReached` (`rag/embeddings.py`).
+- `tests/test_judge_probe.py` : 9 tests unitaires sans réseau (transport et horloge injectés).
+- `.github/workflows/judge-probe.yml` : workflow manuel `workflow_dispatch` (`max_calls` défaut `200`, `deadline_seconds` défaut `660`, car un appel Gemma peut durer 60 s après l'échéance), `permissions: contents: read`, `timeout-minutes: 15`, `uv sync --group dev`, matrice `[gemma-4-31b-it, gemma-4-26b-it]` avec `fail-fast: false`, cache `.cache/judge-${{ matrix.model }}.json` (clé de repli par modèle sans empreinte du code, pour garder les notes payées si la sonde change), résumé `$GITHUB_STEP_SUMMARY` et artefact `judge-probe-${{ matrix.model }}`.
+
+### 3. Contrat CLI, configuration et garde-fous
+
+- Commande : `python -m lab.judge_probe --model <id> --max-calls N --deadline-seconds S --out DIR [--cache PATH]`
+- Défauts : `--max-calls 200`, `--deadline-seconds 780`, `--out results/judge-probe`, `--cache .cache/judge-<model>.json`.
+- Configuration juge : `provider="gemini"`, `model=<id>`, même `url_base` qu'`AGENT_LLM`, `secret_env="GEMINI_API_KEY"`, `rpm=20`, `rpd=14400`, `temperature=0.0`, `max_output_tokens=1024`.
+- Prompt provisoire (`JUDGE_PROMPT_VERSION = "v0"`) : question, réponse attendue, passages nécessaires (`needs[].anchor` avec page) et réponse de l'agent ; consigne de répondre uniquement par `{"note": "juste"|"partiel"|"faux", "justification": "<une phrase>"}`.
+- Plan avant appel : compte les questions absentes du cache, affiche le plan avec `print_budget_plan` et l'estimation basée sur les prompts (`caractères ÷ 4`), refuse avec code `2` et 0 appel si `check_llm_budget` échoue.
+- Codes de sortie : `0` en fin normale ou arrêt sur modèle absent (`404` → `modele_absent: true`), `2` si budget refusé, `3` sur `DeadlineReached` ou `MaxCallsReached`. Un statut `0` (erreur réseau ou délai de 60 s) est traité comme un échec par question (`echec: "inconnue 0"`).
+- `parse_note(text)` extrait le dernier objet JSON `{...}` du texte et exige `note` dans `{"juste", "partiel", "faux"}` (sinon `None`).
+
+### 4. Format des trois sorties dans `DIR`
+
+- `calls.jsonl` : une ligne par tentative HTTP (réessais compris) avec `{model, qid, status, latency_ms, n_parts_thought, usage, error_status}`. Aucune clé API ni aucun corps complet n'est écrit.
+- `notes.jsonl` : une ligne par question traitée : `{qid, note, justification, texte_brut, from_cache}` (`texte_brut` tronqué à 500 caractères) en cas de réponse reçue, ou `{qid, note: null, echec: "<classe> <status>"}` sur `LLMCallError`.
+- `summary.json` (écrit même sur arrêt anticipé) : `model`, `prompt_version`, `modele_absent`, `tentatives`, `statuts` (`200`, `503`, `429`, `0`, `autres`), `latence_ms_mediane`, `latence_ms_max`, `questions_notees`, `questions_en_echec`, `questions_restantes`, `json_lisible` (`lisibles`, `reponses_200`, `taux`), `notes` (`juste`, `partiel`, `faux`), `tokens` (`entree`, `sortie`, `total`, `raisonnement`), `calls_made`, `cache_hits`.
+
+### 5. Critère de décision (après le run Actions)
+
+Un modèle est retenu comme juge si, en 2 lancements au plus, les deux conditions suivantes sont réunies :
+- au moins **38 questions sur 40** reçoivent une note après réessais ;
+- au moins **95 %** des réponses HTTP 200 fournissent un JSON lisible.
+
+En cas d'échec des deux candidats Gemma 4, passage aux replis : GitHub Models, autres offres gratuites (selon leur documentation officielle), réserve xAI, ou correspondance exacte seule.

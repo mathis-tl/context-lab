@@ -1,42 +1,36 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-04 (session Architecture, clôture M2 : H5 vérifiée, PR `m2-agent` → `main`). Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-04 (session Exécution, M3a prêt sur `m3-evals`). Ce fichier est écrasé sur place à chaque fin de tâche.
 
 
 
 ## 1. Jalon & État actuel
 
-• **`main` (dépôt `mathis-tl/context-lab`) :** à jour de la PR #8 (`5c95320`), qui ajoute le workflow `agent-run.yml` (déclenchement manuel seul) et les docs du 03/12. M0 (`b7eb3f4`) et M1 (PR #4, `cc805f7`) sont terminés et fusionnés. **Le code M2 n'est pas sur `main`.**
+• **`origin/main` (`6520b63`) :** à jour de la PR #9 (`m2-agent` → `main`). M0 (`b7eb3f4`), M1 (PR #4, `cc805f7`) et M2 (PR #9, `6520b63`) sont terminés et fusionnés.
 
-• **M2 (Agent LangGraph) : terminé.** Accepté sur les 40 questions dans Actions et H5 vérifiée (relance sans changement à 0 appel LLM). Fusion vers `main` par PR. Le code est sur la branche `m2-agent`, poussée sur `origin`, avec les commits M2 `2230765`, M2-fix2 `14af712` (réessais sur 429/5xx, corps d'erreur gardé, échecs par question, modèle `gemini-3.5-flash-lite`) et M2-fix3 `5e5413b` (attente avant réessai plafonnée à 120 s et à l'échéance). `bash .claude/check.sh` vert : `242 passed, 4 skipped`. `.venv` : 73 Mo.
+• **M3a (Sonde du juge Gemma 4) : implémenté sur `m3-evals` (en attente de revue et run Actions).** Copie figée `data/eval/m2-answers.jsonl` (40 lignes, ~19 Ko) extraite du run `47367871608` ; sonde `lab/judge_probe.py` ; 9 tests sans réseau (`tests/test_judge_probe.py`) ; workflow `.github/workflows/judge-probe.yml` (matrice `gemma-4-31b-it` et `gemma-4-26b-it`, déclenchement manuel seul). Aucun appel API lancé en local.
 
-• **Runs d'acceptation (modèle `gemini-3.5-flash-lite`) :**
-  - run A `47180554583` (03/12) : 2 tests réels sur 2, 3 questions, 9 appels, JSON lisible 9/9 ;
-  - run complet `47364954082` (04/12) : 22 questions sur 40, 77 appels, arrêt propre à 13 min (code 3), 0 erreur API ;
-  - reprise `47367871608` (04/12) : 40 questions sur 40, 62 appels réels, 71 réponses servies par le cache sans appel, code 0, 0 erreur API ;
-  - H5 `47379710580` (04/12) : relance sans changement, 0 appel réel, 130 réponses servies par le cache (clé `llm-…-47367871608`), 40 questions sur 40, code 0.
-
-• **Mesures sur les 40 questions :** prompt médian 2 345 tokens (max 4 485), contre 3 500 estimés ; 3 appels LLM médians par question (max 5) ; 40 réponses sur 40 avec au moins une source ; 35 questions sur 40 dont les chunks remis à l'agent contiennent les ancres nécessaires. La justesse des réponses n'est pas jugée (M3).
-
-• **Quota gemini consommé :** 9 appels le 03/12, 139 le 04/12 sur `gemini-3.5-flash-lite` (quota quotidien supposé 500, non lu dans la console).
+• **Mesures M2 de référence (40 questions, `gemini-3.5-flash-lite`) :** prompt médian 2 345 tokens (max 4 485) ; 3 appels LLM médians par question ; 40 réponses sur 40 avec source ; 35 sur 40 avec ancres couvertes dans les chunks. Justesse à évaluer en M3.
 
 
 
 ## 2. Spécifications vivantes (`docs/specs/`)
 
-**1.** **[docs/stack.md](docs/stack.md)** : choix techniques sourcés, quotas, mesures (§8, dont l'agent du 04/12), leçons de méthode (§9).
+**1.** **[docs/stack.md](docs/stack.md)** : choix techniques sourcés, quotas, mesures (§8), leçons de méthode (§9).
 
 **2.** **[docs/specs/spec-m1-rag-pipeline.md](docs/specs/spec-m1-rag-pipeline.md)** : jalon M1.
 
-**3.** **[docs/specs/spec-m2-agent.md](docs/specs/spec-m2-agent.md)** : agent M2 (graphe, trace, cache, réessais, budget, reprise, `errors.jsonl`). Présente seulement sur `m2-agent`.
+**3.** **[docs/specs/spec-m2-agent.md](docs/specs/spec-m2-agent.md)** : agent M2 (graphe, trace, cache, réessais, budget, reprise, `errors.jsonl`).
+
+**4.** **[docs/specs/spec-m3-evals.md](docs/specs/spec-m3-evals.md)** : sonde du juge M3a (contrat CLI, sorties `calls.jsonl` / `notes.jsonl` / `summary.json`, critère de décision).
 
 
 
 ## 3. Prochaine étape
 
-**1.** **Après fusion de la PR M2 :** M3 (Évals et juge calibré), à ouvrir par une sonde puis un ticket.
+**1.** **Revue et fusion de M3a (`m3-evals`) puis lancement manuel du workflow `judge-probe.yml`** (après accord de Mathis) pour mesurer `gemma-4-31b-it` et `gemma-4-26b-it` sur les 40 réponses M2, puis vérifier le critère de décision (≥ 38/40 notées et ≥ 95 % de JSON lisibles en ≤ 2 runs).
 
-**2.** **Ticket optionnel (avant M3 ou en parallèle) :** tracer les réessais et la durée de chaque appel dans les traces (écart de 77 appels comptés pour 71 traces au run complet) ; restaurer `answers.jsonl` entre deux runs pour que le plan d'appels affiché soit juste ; écrire les traces de `tests/test_real_agent.py` dans `results/agent-run/` (artefact) et corriger ses docstrings (« 3.1 »).
+**2.** **Ticket optionnel M2 (dette mineure) :** tracer les réessais et durées dans `agent/trace.py`, restaurer `answers.jsonl` entre runs pour le plan d'appels, écrire les traces de `tests/test_real_agent.py` dans l'artefact.
 
 **3.** **Choix de la taille de chunk :** M5. **Avant de rendre le dépôt public :** relire les conditions Gemma.
 
