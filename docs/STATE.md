@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-04 (fin de session Architecture, acceptation M2 dans Actions). Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-04 (session Architecture, clôture M2 : H5 vérifiée, PR `m2-agent` → `main`). Ce fichier est écrasé sur place à chaque fin de tâche.
 
 
 
@@ -8,12 +8,13 @@ Mis à jour : 2026-12-04 (fin de session Architecture, acceptation M2 dans Actio
 
 • **`main` (dépôt `mathis-tl/context-lab`) :** à jour de la PR #8 (`5c95320`), qui ajoute le workflow `agent-run.yml` (déclenchement manuel seul) et les docs du 03/12. M0 (`b7eb3f4`) et M1 (PR #4, `cc805f7`) sont terminés et fusionnés. **Le code M2 n'est pas sur `main`.**
 
-• **M2 (Agent LangGraph) : accepté sur les 40 questions dans Actions, il reste la vérification H5 (relance à 0 appel).** Le code est sur la branche `m2-agent`, poussée sur `origin`, avec les commits M2 `2230765`, M2-fix2 `14af712` (réessais sur 429/5xx, corps d'erreur gardé, échecs par question, modèle `gemini-3.5-flash-lite`) et M2-fix3 `5e5413b` (attente avant réessai plafonnée à 120 s et à l'échéance). `bash .claude/check.sh` vert : `242 passed, 4 skipped`. `.venv` : 73 Mo.
+• **M2 (Agent LangGraph) : terminé.** Accepté sur les 40 questions dans Actions et H5 vérifiée (relance sans changement à 0 appel LLM). Fusion vers `main` par PR. Le code est sur la branche `m2-agent`, poussée sur `origin`, avec les commits M2 `2230765`, M2-fix2 `14af712` (réessais sur 429/5xx, corps d'erreur gardé, échecs par question, modèle `gemini-3.5-flash-lite`) et M2-fix3 `5e5413b` (attente avant réessai plafonnée à 120 s et à l'échéance). `bash .claude/check.sh` vert : `242 passed, 4 skipped`. `.venv` : 73 Mo.
 
 • **Runs d'acceptation (modèle `gemini-3.5-flash-lite`) :**
   - run A `47180554583` (03/12) : 2 tests réels sur 2, 3 questions, 9 appels, JSON lisible 9/9 ;
   - run complet `47364954082` (04/12) : 22 questions sur 40, 77 appels, arrêt propre à 13 min (code 3), 0 erreur API ;
-  - reprise `47367871608` (04/12) : 40 questions sur 40, 62 appels réels, 71 réponses servies par le cache sans appel, code 0, 0 erreur API.
+  - reprise `47367871608` (04/12) : 40 questions sur 40, 62 appels réels, 71 réponses servies par le cache sans appel, code 0, 0 erreur API ;
+  - H5 `47379710580` (04/12) : relance sans changement, 0 appel réel, 130 réponses servies par le cache (clé `llm-…-47367871608`), 40 questions sur 40, code 0.
 
 • **Mesures sur les 40 questions :** prompt médian 2 345 tokens (max 4 485), contre 3 500 estimés ; 3 appels LLM médians par question (max 5) ; 40 réponses sur 40 avec au moins une source ; 35 questions sur 40 dont les chunks remis à l'agent contiennent les ancres nécessaires. La justesse des réponses n'est pas jugée (M3).
 
@@ -33,13 +34,11 @@ Mis à jour : 2026-12-04 (fin de session Architecture, acceptation M2 dans Actio
 
 ## 3. Prochaine étape
 
-**1.** **Relance H5 (accord de Mathis) :** `gh workflow run agent-run.yml --ref m2-agent -f max_calls=200 -f require_zero_calls=true`. Attendu : 0 appel, tout servi par le cache Actions (`llm-…-47367871608`).
+**1.** **Après fusion de la PR M2 :** M3 (Évals et juge calibré), à ouvrir par une sonde puis un ticket.
 
-**2.** **PR `m2-agent` → `main`** : fusion seulement sur demande de Mathis. Puis clôture de M2 dans `CLAUDE.md`.
+**2.** **Ticket optionnel (avant M3 ou en parallèle) :** tracer les réessais et la durée de chaque appel dans les traces (écart de 77 appels comptés pour 71 traces au run complet) ; restaurer `answers.jsonl` entre deux runs pour que le plan d'appels affiché soit juste ; écrire les traces de `tests/test_real_agent.py` dans `results/agent-run/` (artefact) et corriger ses docstrings (« 3.1 »).
 
-**3.** **Ticket optionnel (avant ou après la PR) :** tracer les réessais et la durée de chaque appel dans les traces ; restaurer `answers.jsonl` entre deux runs pour que le plan d'appels affiché soit juste ; écrire les traces de `tests/test_real_agent.py` dans `results/agent-run/` (artefact) et corriger ses docstrings (« 3.1 »).
-
-**4.** **M3 (Évals et juge calibré)** après la fusion de M2. **Choix de la taille de chunk :** M5. **Avant de rendre le dépôt public :** relire les conditions Gemma.
+**3.** **Choix de la taille de chunk :** M5. **Avant de rendre le dépôt public :** relire les conditions Gemma.
 
 
 

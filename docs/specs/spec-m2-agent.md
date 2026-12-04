@@ -1,6 +1,6 @@
 # Spécification M2 — Agent LangGraph avec trace complète
 
-Statut : implémenté en local (`check.sh` vert : `242 passed, 4 skipped`), en attente d'acceptation dans GitHub Actions.
+Statut : accepté dans GitHub Actions le 04/12 (`check.sh` vert : `242 passed, 4 skipped`). Runs : A `47180554583` (3 questions, 9 appels, JSON lisible 9/9) ; complet `47364954082` (22/40 questions, 77 appels, arrêt propre code 3) ; reprise `47367871608` (40/40, 62 appels réels, code 0) ; H5 `47379710580` (relance sans changement : 0 appel réel, 130 réponses servies par le cache, 40/40 questions, code 0).
 
 ## 1. Configuration (`agent/config.py`)
 
