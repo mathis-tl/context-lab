@@ -133,13 +133,13 @@ Le code et sa docstring sont rédigés dans le même geste. `.claude/check.sh` v
 
 ## Stack & Jalons (dans l'ordre)
 
-**1.** **Stack validée (M0, voir `docs/stack.md`) :** Agent Gemini 3.1 Flash Lite, Juge Gemma 4 31B, réserve xAI 5 $, embeddings `fastembed` (`paraphrase-multilingual-MiniLM-L12-v2`, dans Actions uniquement), base `sqlite-vec`, Python 3.12, `uv`, `pytest`, `ruff`, site Astro sur Vercel Hobby.
+**1.** **Stack validée (M0, voir `docs/stack.md`) :** Agent Gemini 3.5 Flash Lite (repli `gemini-3.1-flash-lite`), Juge Gemma 4 31B, réserve xAI 5 $, embeddings `fastembed` (`paraphrase-multilingual-MiniLM-L12-v2`, dans Actions uniquement), base `sqlite-vec`, Python 3.12, `uv`, `pytest`, `ruff`, site Astro sur Vercel Hobby.
 
 **2.** **M0 — Stack et quotas :** terminé et fusionné (`b7eb3f4`).
 
 **3.** **M1 — Pipeline RAG :** terminé et fusionné (PR #4, `cc805f7`, modèle `gemma` retenu). Contenu : corpus, extraction, questions avec ancres, 4 variantes de chunking (`fixed-400`, `fixed-800`, `fixed-1600`, `structure`), embeddings, base vectorielle, `recall@k` comparatif.
 
-**4.** **M2 — Agent LangGraph :** planifier → récupérer → outil → répondre avec sources + trace complète par appel.
+**4.** **M2 — Agent LangGraph :** terminé (40 questions sur 40 dans Actions, relance à 0 appel vérifiée par le run `47379710580`), fusion par PR `m2-agent` → `main`. Contenu : planifier → récupérer → outil → répondre avec sources + trace complète par appel.
 
 **5.** **M3 — Évals et juge calibré :** ~30 questions multi-étapes + distracteurs plantés, calibration sur ~50 notes humaines.
 

@@ -1,29 +1,31 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-03 (fin de session Architecture M2).
+Mis à jour : 2026-12-04 (session Architecture, clôture M2).
 
 
 
 ## 1. Ce qui s'est passé
 
-• **Ticket M2 écrit, exécuté par Sonnet, puis ticket M2-fix** (test de l'invariant `concat(segments) == prompt` sur les 40 questions et 4 chemins, case `real_tests` du workflow, `.venv` remesuré). Relu par Opus : `check.sh` vert, un compte-rendu initial inexact (H7 couvert sur 3 questions seulement ; `.venv` annoncé 62 Mo contre 73 mesurés). Tickets archivés dans `.agent-work/TICKET-M1b5-clos.md` et `.agent-work/TICKET-M2.md` (non versionnés) ; `.agent-work/TICKET.md` contient le compte-rendu de M2-fix.
+• **H5 vérifiée** (accord de Mathis) : run Actions `47379710580` sur `m2-agent`, `require_zero_calls=true`. Résultat : 0 appel LLM réel, 130 réponses servies par le cache restauré du run `47367871608`, 40 questions sur 40, code 0. Le cache indexé par empreinte tient sa promesse : une relance sans changement ne coûte rien.
 
-• **Run A raté deux fois** (run `47145869826`, tentatives 1 et 2) : HTTP 503 au premier appel Gemini, pas de réessai, run interrompu. **Sonde `quota-probe` relancée** (run `47151569616`) : `gemini-3.1-flash-lite` 20 appels sur 20 en 503 (le 28/11 : 20 sur 20 en 200), Gemma 14 sur 20 en 503. **Sonde courte** (run `47154778383`, branche `probe-35`) : 503 « high demand » sur 3.1, 200 sur `gemini-3.5-flash-lite`.
+• **Docs de clôture** sur `m2-agent` : `docs/STATE.md`, `docs/specs/spec-m2-agent.md` (statut accepté, 4 runs cités), `CLAUDE.md` (ligne M2 terminée).
 
-• **Erreur de méthode reconnue :** le ticket M2 ne traitait que le 429 alors que `docs/stack.md` §8 montrait déjà des 503 sur Gemma. Leçon écrite dans `docs/stack.md` §9 et `docs/PISTES_ABANDONNEES.md`, mémoire Claude `feedback-codes-erreur-api`.
-
-• **Fait technique :** `gh workflow run` renvoie 404 pour un workflow absent de `main`. Contournement utilisé : déclencheur `push` temporaire sur branche jetable.
+• **PR `m2-agent` → `main`** ouverte puis fusionnée (numéro et commit annoncés à Mathis en fin de session). Fusion simulée avant : seul `CLAUDE.md` modifié des deux côtés, sur des lignes différentes, sans conflit.
 
 
 
-## 2. Points en suspens
+## 2. Découvertes
 
-• **Branches locales et distantes :** `m2-run-a` (M2 + déclencheur temporaire), `probe-35` (workflow de sonde jetable). Ne rien y pousser (chaque push relance des appels), ne jamais fusionner. Pour reprendre M2 proprement, partir du commit `f92094b` (sans le déclencheur) : `git switch -c m2-agent f92094b`.
+• **Écart appels comptés / traces** (77 pour 71 au run complet) : toujours attribué aux réessais réussis, non prouvé (traces sans réessais ni durée). Couvert par le ticket optionnel de `docs/STATE.md` §3.
 
-• **Modifications non commitées dans `main` :** `CLAUDE.md` (à Mathis), `docs/stack.md`, `docs/PISTES_ABANDONNEES.md`, `docs/STATE.md`, `docs/HANDOFF_TRANSITION.md`. Les deux derniers existent aussi, en version M2 de Sonnet, sur `m2-run-a` : conflit prévisible à la fusion, à résoudre en gardant ces versions-ci.
+• **`answers.jsonl` non restauré entre deux runs Actions :** le plan d'appels affiché surestime (200 prévus pour environ 90 réels). Sans effet sur le résultat.
 
-• **Décision à confirmer par Mathis en début de session :** passage de l'agent à `gemini-3.5-flash-lite` (impacte `CLAUDE.md` et `docs/stack.md`). Il a répondu « ok on fait ça dans une autre session » : à reposer en une phrase avant d'écrire M2-fix2.
 
-• **Non vérifié :** taux de JSON lisible et compteurs de tokens sur vrais prompts, comportement de `gemini-3.5-flash-lite` sur prompts longs, durée de la saturation de 3.1, avertissements « Cache save failed » du run A (probable : fichiers de cache absents, non vérifié).
+
+## 3. Points en suspens
+
+• **M3** à ouvrir (sonde puis ticket).
+
+• **Quotas de `gemini-3.5-flash-lite`** non lus dans la console (15/min et 500/jour supposés ; 139 appels consommés le 04/12).
 
 • **Hygiène (Mathis) :** voir `docs/STATE.md` §4.

@@ -3,7 +3,7 @@ name = "context-lab"
 version = "0.0.0"
 description = "Context Lab : banc d'essai de contexte pour un agent RAG."
 requires-python = ">=3.12,<3.13"
-dependencies = ["sqlite-vec"]
+dependencies = ["sqlite-vec", "langgraph==1.2.24"]
 
 [dependency-groups]
 dev = [
