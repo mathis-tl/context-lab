@@ -1,0 +1,115 @@
+name: judge-probe
+
+# Sonde du juge LLM (Gemma 4 31B et 26B) sur les 40 réponses M2 (M3a).
+# Secret requis : GEMINI_API_KEY (passé uniquement au pas d'exécution de la sonde).
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_calls:
+        description: "Plafond d'appels LLM réels (défaut 200)"
+        required: false
+        default: "200"
+        type: string
+      deadline_seconds:
+        description: "Échéance avant arrêt propre en secondes (défaut 660 : un appel Gemma peut durer 60 s après l'échéance)"
+        required: false
+        default: "660"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  judge-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [gemma-4-31b-it, gemma-4-26b-it]
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v7
+
+      - name: Installer uv
+        uses: astral-sh/setup-uv@v10.4.0
+
+      - name: Installer Python 3.12
+        run: uv python install 3.12
+
+      - name: Installer les dépendances (groupe dev)
+        run: uv sync --group dev
+
+      - name: Restaurer le cache du juge
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/judge-${{ matrix.model }}.json
+          key: judge-${{ runner.os }}-${{ matrix.model }}-${{ hashFiles('lab/judge_probe.py', 'data/eval/m2-answers.jsonl', 'data/questions.json') }}-${{ github.run_id }}
+          restore-keys: |
+            judge-${{ runner.os }}-${{ matrix.model }}-${{ hashFiles('lab/judge_probe.py', 'data/eval/m2-answers.jsonl', 'data/questions.json') }}-
+            judge-${{ runner.os }}-${{ matrix.model }}-
+
+      - name: Lancer la sonde du juge
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MODEL: ${{ matrix.model }}
+          MAX_CALLS: ${{ inputs.max_calls }}
+          DEADLINE_SECONDS: ${{ inputs.deadline_seconds }}
+        run: |
+          set +e
+          uv run python -m lab.judge_probe \
+            --model "$MODEL" \
+            --max-calls "$MAX_CALLS" \
+            --deadline-seconds "$DEADLINE_SECONDS" \
+            --out "results/judge-probe/$MODEL" \
+            --cache ".cache/judge-$MODEL.json"
+          rc=$?
+          echo "JUDGE_EXIT_CODE=$rc" >> "$GITHUB_ENV"
+          exit "$rc"
+
+      - name: Enregistrer le cache du juge
+        if: ${{ always() }}
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/judge-${{ matrix.model }}.json
+          key: judge-${{ runner.os }}-${{ matrix.model }}-${{ hashFiles('lab/judge_probe.py', 'data/eval/m2-answers.jsonl', 'data/questions.json') }}-${{ github.run_id }}
+
+      - name: Écrire le résumé de la sonde
+        if: ${{ always() }}
+        env:
+          MODEL: ${{ matrix.model }}
+        run: |
+          uv run python - << 'EOF'
+          import json
+          import os
+          from pathlib import Path
+
+          model = os.environ["MODEL"]
+          rc = os.environ.get("JUDGE_EXIT_CODE", "?")
+          summary_path = Path(f"results/judge-probe/{model}/summary.json")
+          lines = [f"## Résumé M3a — Sonde du juge (`{model}`)", "", f"- Code de sortie : `{rc}`"]
+          if summary_path.exists():
+              s = json.loads(summary_path.read_text(encoding="utf-8"))
+              lines.extend([
+                  f"- Modèle absent (404) : `{s['modele_absent']}`",
+                  f"- Tentatives : `{s['tentatives']}` ; statuts : `{s['statuts']}`",
+                  f"- Latence ms (médiane / max) : `{s['latence_ms_mediane']}` / `{s['latence_ms_max']}`",
+                  f"- Questions notées : `{s['questions_notees']}` ; en échec : `{s['questions_en_echec']}` ; restantes : `{s['questions_restantes']}`",
+                  f"- JSON lisible (200) : `{s['json_lisible']}`",
+                  f"- Répartition des notes : `{s['notes']}`",
+                  f"- Tokens : `{s['tokens']}`",
+                  f"- Appels réels : `{s['calls_made']}` ; hits cache : `{s['cache_hits']}`",
+              ])
+          else:
+              lines.append("- `summary.json` absent.")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
+              handle.write("\n".join(lines) + "\n")
+          EOF
+
+      - name: Publier les résultats de la sonde
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: judge-probe-${{ matrix.model }}
+          path: results/judge-probe/${{ matrix.model }}/
