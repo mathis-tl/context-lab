@@ -1,23 +1,37 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-03 (fin d'exécution ticket M2-fix3 sur `m2-agent`).
+Mis à jour : 2026-12-04 (fin de session Architecture, acceptation M2 dans Actions).
 
 
 
 ## 1. Ce qui s'est passé
 
-• **Branche `m2-agent` (commit `14af712`, M2-fix2 commité) + ticket M2-fix3 exécuté (sans commit) :**
-  - `agent/config.py` ajoute `MAX_RETRY_WAIT_S = 120.0` (plafond absolu d'une attente avant réessai, en secondes).
-  - `agent/llm.py::_call_real_with_retry` borne `delay = min(self._retry_delay(...), MAX_RETRY_WAIT_S)` et lève `DeadlineReached` avant `self.sleep(delay)` si `self.deadline is not None` et `self.clock() + delay >= self.deadline`, sans écrire dans le cache.
-  - Docstrings françaises mises à jour sur `_retry_delay`, `_call_real_with_retry` et `generate` (`Piège`).
-  - `tests/test_agent_llm.py` ajoute les 4 tests exigés (`test_retry_after_depasse_echeance_leve_deadline`, `test_attente_palier_depasse_echeance_leve_deadline`, `test_retry_after_plafonne_sans_echeance`, `test_retry_after_sous_echeance_attend`).
+• **Tickets M2-fix2 et M2-fix3** écrits par Opus, exécutés par `mains` (Gemini 4), relus et rejoués par Opus (`check.sh` vert), commités sur `m2-agent` (`14af712`, `5e5413b`). Branche partie de `main` + cherry-pick de `f92094b` (sans le déclencheur `push` de `6abb58e`).
 
-• **Vérification :** `bash .claude/check.sh` vert (`242 passed, 4 skipped`), commande ciblée verte (`8 passed, 3 skipped, 235 deselected`), `.venv` = `73M`.
+• **PR #8 fusionnée** (`5c95320`) : `agent-run.yml` sur `main`, ce qui permet `gh workflow run agent-run.yml --ref m2-agent` sans branche jetable.
+
+• **3 runs Actions, accord de Mathis pour chacun :** run A (9 appels, 3 questions, JSON 9/9), run complet (22/40, 77 appels, arrêt propre code 3), reprise (40/40, 62 appels réels + 71 servis par le cache, code 0). Aucun 503 sur `gemini-3.5-flash-lite` en 148 appels, `errors.jsonl` vide.
 
 
 
-## 2. Points en suspens
+## 2. Découvertes
 
-• **Non commité sur `m2-agent` :** modifications M2-fix3 en attente de revue et commit par Opus.
+• **Écart appels comptés / traces :** 77 appels pour 71 traces au run complet, 62 pour 59 à la reprise. Explication probable : réessais réussis (chaque tentative est comptée). Non prouvé, car les traces n'enregistrent ni réessais ni durée.
 
-• **Non vérifié :** comportement réel de `gemini-3.5-flash-lite` sur prompts longs de l'agent, quotas 3.5 dans la console AI Studio, taux de JSON lisible (H3), relance à 0 appel dans Actions (H5).
+• **`answers.jsonl` non restauré entre deux runs Actions :** la reprise rejoue les questions déjà faites, servies à 0 appel par le cache LLM. Le résultat est juste, mais le plan affiché surestime les appels (200 prévus au lieu d'environ 90).
+
+• **Rythme observé :** environ 10 s par appel (13 min pour 77 appels), pour une pause imposée de 4 s. La latence n'est pas mesurée.
+
+• **`tests/test_real_agent.py`** écrit ses traces en dossier temporaire (artefact vide au run A) et ses docstrings citent encore `gemini-3.1-flash-lite`.
+
+
+
+## 3. Points en suspens
+
+• **H5** (relance à 0 appel) non vérifiée. Commande dans `docs/STATE.md` §3.
+
+• **PR `m2-agent` → `main`** non ouverte.
+
+• **Quotas de `gemini-3.5-flash-lite`** non lus dans la console (15/min et 500/jour supposés).
+
+• **Hygiène (Mathis) :** voir `docs/STATE.md` §4.

@@ -191,6 +191,13 @@ Source : `results/quota-probe.json` (sonde `lab/quota_probe.py`, 20 appels par m
 
 - **Cause lue le 2026-12-03 (run `47154778383`, branche jetable `probe-35`, 3 appels de génération + 1 liste) :** `gemini-3.1-flash-lite` répond 503, `status: UNAVAILABLE`, message de l'API : « This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later. » Au même moment `gemini-3.5-flash-lite` répond 200 deux fois sur 2 (prompt d'un mot, 8 tokens d'entrée, 1 de sortie, `usageMetadata` présent, `serviceTier: standard`). L'identifiant `gemini-3.5-flash-lite` existe dans la liste de l'API et supporte `generateContent`. Le 503 vient donc d'une saturation du modèle 3.1, pas de notre requête ni de la clé. La durée de la saturation est inconnue.
 
+### Mesures agent du 2026-12-04 (runs `47364954082` puis reprise `47367871608`, `gemini-3.5-flash-lite`)
+
+- 40 questions sur 40 terminées en 2 lancements (le premier arrêté proprement à 13 min, code 3). 139 appels réels, 0 erreur finale (`errors.jsonl` vide), aucun 503 observé.
+- Tokens : 230 563 en entrée, 6 550 en sortie. Prompt médian 2 345 tokens (max 4 485), contre `ESTIMATED_TOKENS_PER_CALL = 3500` : l'estimation reste prudente.
+- Rythme observé : environ 10 s par appel pour une pause imposée de 4 s (15 requêtes/min). Latence et réessais non tracés : à mesurer avant d'en tirer une conclusion.
+- Quotas de `gemini-3.5-flash-lite` : non lus dans la console (valeurs du 3.1 reprises par prudence).
+
 ## 9. Leçons de méthode (à vérifier dans tout projet RAG)
 
 Erreurs commises ici et rattrapées, gardées comme liste de contrôle pour un prochain projet du même type.
