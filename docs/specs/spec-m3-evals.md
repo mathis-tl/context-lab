@@ -125,3 +125,14 @@ En cas d'échec des deux candidats Gemma 4, passage aux replis : réserve xAI, o
   - 9 questions incomplètes ont reçu `assez: true` trop tôt (5 simples, 4 enchaînées), et 5 ont épuisé les 2 relances sans trouver (4 enchaînées) ;
   - passages nécessaires présents dans le contexte : 12 sur 23 pour les questions enchaînées, 31 sur 38 pour les simples ;
   - 3 réponses enchaînées sur 11 sont des refus (« je ne peux pas répondre »), et `m24` répète la même requête 2 fois.
+
+## M3d3b — Snapshot des notes du juge M3 et fiche humaine de 10 cas douteux
+
+- **Run du juge `47571741110` (05/12, `jeu = m3`, prompt `v0-min`, `gemma-4-26b-a4b-it`) :** 42 tentatives au total (30 réponses 200 et 12 erreurs 503 réessayées), 10 853 tokens, 30 réponses notées sur 30 (`juste` : 18, `partiel` : 7, `faux` : 5). Le `notes.jsonl` de l'artefact `judge-probe-m3-gemma-4-26b-a4b-it` est figé octet pour octet dans `data/eval/judge-m3-notes.jsonl` (30 lignes, 13 874 octets, sha256 `c3b30593f182cc51e6ce4f4519be5a96daf5a74990833080e4846006baac7b22`).
+- **Croisement mesuré par Opus (`juste` / `partiel` / `faux`) :**
+  - questions enchaînées : `4 / 2 / 5` contre simples : `14 / 5 / 0` ;
+  - contexte complet (`contexte_couvre_ancres` vrai) : `12 / 3 / 1` contre incomplet : `6 / 4 / 4` ;
+  - avec distracteur : `9 / 3 / 3` contre sans distracteur : `9 / 4 / 2` — ce dernier écart n'est pas un effet propre du distracteur car les deux groupes (ids pairs vs impairs) ne posent pas les mêmes questions.
+- **Règle de choix des 10 cas douteux (décision de Mathis, 05/12) :** sélection fixe de 10 `qid` dans l'ordre de `data/questions-m3.json` : les 6 réponses notées `juste` avec contexte incomplet (`m03`, `m06`, `m07`, `m15`, `m16`, `m23`), la seule réponse notée `faux` avec contexte complet (`m27`), et les 3 réponses notées `partiel` avec contexte complet (`m12`, `m25`, `m29`).
+- **Limite d'interprétation :** l'accord mesuré sur cet échantillon choisi pour ses cas douteux ne sera pas représentatif du jeu M3 entier.
+- **Outillage (`lab/calibration.py`) et fiche générée :** `build_sheet(..., titre="M2")` paramètre le titre de l'en-tête (`# Fiche de notation humaine à l'aveugle ({titre})`), `write_sheet(..., qids=None, titre="M2")` filtre sur `qids` dans l'ordre de `questions_path` (lève `ValueError` sur `qid` inconnu) et le CLI expose `--qids` et `--titre` ; M2 reste inchangé octet pour octet. Fiche générée sans fuite du juge ni `contexte_couvre_ancres` : `data/eval/calibration-m3.md` (10 sections, champs `Note : ` vides).

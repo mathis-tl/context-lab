@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-05 (session Exécution M3d3a : snapshot `m3-answers.jsonl` + choix du jeu dans `lab/judge_probe.py` et `judge-probe.yml`, sans lancement). Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-05 (session Exécution M3d3b : snapshot `judge-m3-notes.jsonl` + fiche humaine `calibration-m3.md` des 10 cas douteux, sans appel API). Ce fichier est écrasé sur place à chaque fin de tâche.
 
 
 
@@ -31,6 +31,11 @@ Mis à jour : 2026-12-05 (session Exécution M3d3a : snapshot `m3-answers.jsonl`
   - `lab/judge_probe.py` : options CLI `--questions` / `--answers`, validation des réponses manquantes avant budget (`ValueError`), champ `"questions"` dans `summary.json`, prompt `v0-min` et défauts M2 inchangés.
   - `.github/workflows/judge-probe.yml` : entrée `jeu` (`m2` / `m3`, défaut `m2`) via `env.QUESTIONS` et `env.ANSWERS`, titre de résumé avec `JEU`, artefact `judge-probe-m3-<model>`, caches et secrets inchangés. Tests dédiés verts (`tests/test_judge_probe.py`, `tests/test_workflow_judge_probe.py`).
 
+• **M3d3b (snapshot notes M3 et fiche humaine 10 cas douteux, sans appel API) : implémenté et vérifié localement.**
+  - `data/eval/judge-m3-notes.jsonl` : copie exacte du run `47571741110` (`42` tentatives dont `12` erreurs `503` réessayées, `10 853` tokens, `30/30` notées : `18` `juste`, `7` `partiel`, `5` `faux`, sha256 `c3b30593...ac7b22`).
+  - `lab/calibration.py` : `titre="M2"` dans `build_sheet`, `qids` et `titre` dans `write_sheet` + CLI (`--qids`, `--titre`), défauts M2 inchangés.
+  - `data/eval/calibration-m3.md` : fiche aveugle de 10 cas douteux (`m03`, `m06`, `m07`, `m12`, `m15`, `m16`, `m23`, `m25`, `m27`, `m29`), sans fuite du juge.
+
 • **Écartés :** `gemma-4-31b-it` et replis gratuits hors Gemini (voir `docs/PISTES_ABANDONNEES.md`). Réserve : xAI (5 $).
 
 • **Mesures M2 de référence (40 questions, `gemini-3.5-flash-lite`) :** prompt médian 2 345 tokens (max 4 485) ; 3 appels LLM médians par question ; 35 questions sur 40 dont les chunks contiennent les ancres nécessaires.
@@ -45,13 +50,13 @@ Mis à jour : 2026-12-05 (session Exécution M3d3a : snapshot `m3-answers.jsonl`
 
 **3.** **[docs/specs/spec-m2-agent.md](docs/specs/spec-m2-agent.md)** : agent M2 (graphe, trace, cache, distracteur optionnel, réessais, budget, reprise).
 
-**4.** **[docs/specs/spec-m3-evals.md](docs/specs/spec-m3-evals.md)** : M3a/M3a2 clos, M3b, M3c, M3d1a, M3d1b, M3d2 (run M3) et M3d3a (sonde du juge M2/M3).
+**4.** **[docs/specs/spec-m3-evals.md](docs/specs/spec-m3-evals.md)** : M3a/M3a2 clos, M3b, M3c, M3d1a, M3d1b, M3d2 (run M3), M3d3a (sonde du juge M2/M3) et M3d3b (notes M3 figées + fiche 10 cas douteux).
 
 
 
 ## 3. Prochaine étape
 
-**1.** **Lancement du juge sur `jeu = m3` puis M3d3b :** après revue d'Opus (risque haut sur `.github/workflows/judge-probe.yml`) et décision de Mathis, lancer `judge-probe.yml` avec `jeu = m3` (30 appels prévus), puis M3d3b (croisement note du juge × `contexte_couvre_ancres` et ~10 notes humaines).
+**1.** **Notation humaine M3 puis accord :** Mathis remplit `data/eval/calibration-m3.md`, puis on lance `uv run python -m lab.agreement --sheet data/eval/calibration-m3.md --judge data/eval/judge-m3-notes.jsonl --out data/eval/accord-m3.json` (local, sans API).
 
 **2.** **Ticket optionnel M2 (dette mineure) :** tracer réessais et durées dans `agent/trace.py`, restaurer `answers.jsonl` entre runs pour le plan d'appels, écrire les traces de `tests/test_real_agent.py` dans l'artefact.
 
@@ -68,3 +73,5 @@ Mis à jour : 2026-12-05 (session Exécution M3d3a : snapshot `m3-answers.jsonl`
 **3.** Renseigner l'URL officielle du PDF IFAB dans `data/corpus/SOURCE.md` et vérifier la révocation de la clé de test du 27/11.
 
 **4.** Supprimer les branches jetables `m2-run-a` et `probe-35` (déclencheurs `push` qui lancent des appels API), les branches fusionnées `ci/agent-run-workflow` et `ci/judge-probe-workflow`, et les autres branches anciennes (`git branch -a`).
+
+**5.** Remplir les 10 notes humaines dans `data/eval/calibration-m3.md` (`juste` / `partiel` / `faux`).
