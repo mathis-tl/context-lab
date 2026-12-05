@@ -1,6 +1,6 @@
 # Spécification M3 — Évals et juge calibré
 
-Statut : M3a clos le 2026-12-05 (`gemma-4-26b-a4b-it`, prompt `v0-min`, run `47538475116`). M3b prêt le 2026-12-05 (`calibration-m2.md`). M3c versionné le 2026-12-05 (`accord_brut = 0,949`, `kappa = 0,809`, `kappa_lineaire = 0,835` sur 39 communes). M3d1a corrigé le 2026-12-05 (`data/questions-m3.json`, 30 questions multi-étapes dont 11 enchaînées, 15 distracteurs plantés).
+Statut : M3a clos le 2026-12-05 (`gemma-4-26b-a4b-it`, prompt `v0-min`, run `47538475116`). M3b prêt le 2026-12-05 (`calibration-m2.md`). M3c versionné le 2026-12-05 (`accord_brut = 0,949`, `kappa = 0,809`, `kappa_lineaire = 0,835` sur 39 communes). M3d1a corrigé le 2026-12-05 (`data/questions-m3.json`, 30 questions multi-étapes dont 11 enchaînées, 15 distracteurs plantés). M3d1b implémenté localement le 2026-12-05 (injection du distracteur en fin de liste dans `agent/`, sans appel API).
 
 ## M3a — Sonde du juge (Gemma 4 31B et 26B sur les 40 réponses M2)
 
@@ -99,3 +99,11 @@ En cas d'échec des deux candidats Gemma 4, passage aux replis : réserve xAI, o
   - Enchaînées : **11 / 30** (`m02`, `m03`, `m07`, `m08`, `m09`, `m10`, `m15`, `m18`, `m24`, `m27`, `m29`) ; juxtaposées : **19 / 30**.
   - Zones par question : 29 questions couvrent 2 zones distinctes, 1 question couvre 3 zones. Répartition par zone : Loi 11 = 8, Loi 12 = 9, Loi 13 = 8, Loi 14 = 7, Loi 15 = 5, Loi 16 = 8, Loi 17 = 9, `modifications` = 7.
   - Distracteurs : 15 distracteurs sur **12 chunks distincts** (`3 / 15` à cheval sur ≥ 2 zones) ; score TF-IDF min `0,0659`, médian `0,1277`, max `0,206`.
+
+## M3d1b — Injection du distracteur planté dans l'agent (`agent/graph.py`, `agent/run.py`)
+
+- **Décision A (Mathis, 05/12) :** pour les 15 identifiants pairs de `data/questions-m3.json` (portant `distractor`), le chunk `fixed-1600` désigné est injecté **en dernière position** des chunks récupérés au premier passage dans `recuperer`, avec le même en-tête `[Chunk id | pages a-b]` que les autres chunks.
+- **Témoin :** les 15 identifiants impairs (et l'ensemble du jeu M2) restent sans distracteur ; `recuperer` renvoie exactement `{"chunks": merged}` lorsque `distractor` est `None` afin de garder les prompts et le cache LLM M2 strictement identiques.
+- **Cas « déjà récupéré » et passages suivants :** si la recherche du premier passage ramène déjà le `chunk_id` du distracteur, il reste à sa place d'origine sans doublon et `distracteur_deja_recupere` passe à `True` ; aux passages suivants (`outil` → `recuperer`), `distracteur_traite` bloque toute ré-injection et la déduplication par `id` empêche tout doublon.
+- **Garde-fous et trace (`agent/run.py`) :** `run_agent` refuse par `ValueError` toute variante autre que `"fixed-1600"` avant le plan de budget dès qu'une question restante a un `distractor`, et vérifie que chaque `chunk_id` existe dans `make_chunks`. Dans `answers.jsonl`, seules les questions avec distracteur ajoutent `"distractor_id"` et `"distracteur_deja_recupere"` (les questions sans distracteur gardent leurs clés M2 exactes).
+- **Vérification locale (sans API) :** 5 tests dédiés dans `tests/test_agent_graph.py` et `tests/test_agent_run.py` (`FakeLLM` + `FakeEmbedder`) ; avec `FakeEmbedder`, 1 question paire sur 15 (`m04`) avait déjà son distracteur ramené par la recherche.

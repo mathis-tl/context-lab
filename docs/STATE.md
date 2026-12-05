@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-05 (session Exécution M3d1a-fix2 : corrections relues appliquées, seuil d'enchaînement abaissé à 11 et distracteurs recalculés). Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-05 (session Exécution M3d1b : injection du distracteur planté dans `agent/graph.py` et `agent/run.py`, sans appel API). Ce fichier est écrasé sur place à chaque fin de tâche.
 
 
 
@@ -8,7 +8,7 @@ Mis à jour : 2026-12-05 (session Exécution M3d1a-fix2 : corrections relues app
 
 • **`origin/main` (`08c7d93`) :** M0 (`b7eb3f4`), M1 (PR #4, `cc805f7`) et M2 (PR #9, `6520b63`) terminés et fusionnés ; PR #10 ajoute seulement le workflow manuel `judge-probe.yml`.
 
-• **M3 (Évals et juge calibré) : en cours sur `m3-evals`** (dernier commit `4ceb545`, modifications locales M3d1a + M3d1a-fix + M3d1a-fix2 non commitées). `bash .claude/check.sh` vert. `.venv` : 73 Mo.
+• **M3 (Évals et juge calibré) : en cours sur `m3-evals`** (dernier commit `4ceb545`, modifications locales M3d1a + M3d1b non commitées). `bash .claude/check.sh` vert. `.venv` : 73 Mo.
 
 • **M3a (sonde du juge) : terminé. Juge retenu : `gemma-4-26b-a4b-it`**, raisonnement coupé (`thinkingLevel: "minimal"`), 8 réessais à 1 s, 25 requêtes/min, prompt `v0-min`. Run `47538475116` (05/12) sur les 40 réponses M2 : 39/40 notées, 1 échec `q03` (statut 0).
 
@@ -16,10 +16,12 @@ Mis à jour : 2026-12-05 (session Exécution M3d1a-fix2 : corrections relues app
 
 • **M3c (accord juge / Mathis) : commité (`31003b7`, `6a82318`, `4ceb545`).** `lab/agreement.py` + `data/eval/accord-m2.json` : sur 39 communes (`q03` exclue), accord brut `0,949`, kappa `0,809`, kappa linéaire `0,835`, 2 désaccords (`q15`, `q35`). Prompt `v0-min` figé.
 
-• **M3d1a + M3d1a-fix2 (questions multi-étapes + distracteurs plantés, données seules) : corrigé et vérifié localement.**
-  - `data/questions-m3.json` : 30 questions multi-étapes `m01`–`m30` (5 à 9 questions par zone), dont **11 enchaînées** (`m02`, `m03`, `m07`, `m08`, `m09`, `m10`, `m15`, `m18`, `m24`, `m27`, `m29`) et 19 juxtaposées ; réécritures/ancres/formulations appliquées ; `distractor_exclude` sur 5 questions (`m04`, `m10`, `m12`, `m18`, `m28`).
-  - 15 distracteurs `fixed-1600` recalculés sur les ids pairs (12 chunks distincts, 3 à cheval sur ≥ 2 zones ; score TF-IDF min `0,0659`, médian `0,1277`, max `0,206` ; `m12` → `fixed-1600-0035`) et fiche `data/eval/distracteurs-m3.md` régénérée.
-  - `rag/questions.py` (`MIN_CHAINED_M3 = 11`), `rag/distractors.py` (`pick_distractor` respecte `distractor_exclude`), `tests/test_questions_m3.py` (11 tests verts, dont `test_distracteur_m12_sans_decompte_visuel`).
+• **M3d1a + M3d1a-fix2 (questions multi-étapes + distracteurs plantés, données seules) :** `data/questions-m3.json` (30 questions `m01`–`m30`, 11 enchaînées, 15 distracteurs `fixed-1600` sur les ids pairs) et fiche `data/eval/distracteurs-m3.md` ; `rag/questions.py`, `rag/distractors.py`, `tests/test_questions_m3.py` (11 tests verts).
+
+• **M3d1b (injection du distracteur dans l'agent, sans API) : implémenté et vérifié localement.**
+  - `agent/graph.py` : `AgentState` et `run_question(..., distractor=None)` ; au premier `recuperer`, si `distractor` est fourni et absent des résultats, ajout en fin de liste, sinon `distracteur_deja_recupere=True` sans doublon ; `None` inchangé.
+  - `agent/run.py` : garde `variant == "fixed-1600"` avant le plan de budget, vérification des `chunk_id` dans l'index, ajout de `distractor_id` et `distracteur_deja_recupere` dans `answers.jsonl` uniquement sur les questions avec distracteur.
+  - 5 tests dédiés verts (`tests/test_agent_graph.py`, `tests/test_agent_run.py`) ; `bash .claude/check.sh` vert (`287 passed, 4 skipped`).
 
 • **Écartés :** `gemma-4-31b-it` et replis gratuits hors Gemini (voir `docs/PISTES_ABANDONNEES.md`). Réserve : xAI (5 $).
 
@@ -33,15 +35,15 @@ Mis à jour : 2026-12-05 (session Exécution M3d1a-fix2 : corrections relues app
 
 **2.** **[docs/specs/spec-m1-rag-pipeline.md](docs/specs/spec-m1-rag-pipeline.md)** : jalon M1.
 
-**3.** **[docs/specs/spec-m2-agent.md](docs/specs/spec-m2-agent.md)** : agent M2 (graphe, trace, cache, réessais 429/5xx et statut 0, budget, reprise).
+**3.** **[docs/specs/spec-m2-agent.md](docs/specs/spec-m2-agent.md)** : agent M2 (graphe, trace, cache, distracteur optionnel, réessais, budget, reprise).
 
-**4.** **[docs/specs/spec-m3-evals.md](docs/specs/spec-m3-evals.md)** : M3a/M3a2 clos, M3b, M3c et M3d1a (questions M3 + distracteurs).
+**4.** **[docs/specs/spec-m3-evals.md](docs/specs/spec-m3-evals.md)** : M3a/M3a2 clos, M3b, M3c, M3d1a et M3d1b (injection distracteur).
 
 
 
 ## 3. Prochaine étape
 
-**1.** **Relecture & M3d1b :** Mathis relit `data/eval/distracteurs-m3.md` (`Inutile : oui/non`), Opus valide et commite M3d1a, puis ticket M3d1b (injection des distracteurs dans l'agent + exécution Actions + ~10 notes humaines nouvelles pour tester `v1`).
+**1.** **Revue & M3d2 :** Opus valide M3d1a + M3d1b (et Mathis relit `data/eval/distracteurs-m3.md`), puis ticket M3d2 (run Actions sur `data/questions-m3.json` + ~10 notes humaines nouvelles pour tester `v1`).
 
 **2.** **Ticket optionnel M2 (dette mineure) :** tracer réessais et durées dans `agent/trace.py`, restaurer `answers.jsonl` entre runs pour le plan d'appels, écrire les traces de `tests/test_real_agent.py` dans l'artefact.
 
