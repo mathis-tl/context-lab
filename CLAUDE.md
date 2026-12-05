@@ -133,7 +133,7 @@ Le code et sa docstring sont rédigés dans le même geste. `.claude/check.sh` v
 
 ## Stack & Jalons (dans l'ordre)
 
-**1.** **Stack validée (M0, voir `docs/stack.md`) :** Agent Gemini 3.5 Flash Lite (repli `gemini-3.1-flash-lite`), Juge Gemma 4 31B, réserve xAI 5 $, embeddings `fastembed` (`paraphrase-multilingual-MiniLM-L12-v2`, dans Actions uniquement), base `sqlite-vec`, Python 3.12, `uv`, `pytest`, `ruff`, site Astro sur Vercel Hobby.
+**1.** **Stack validée (M0, voir `docs/stack.md`) :** Agent Gemini 3.5 Flash Lite (repli `gemini-3.1-flash-lite`), Juge Gemma 4 26B A4B (`gemma-4-26b-a4b-it`, raisonnement `minimal`, retenu le 05/12), réserve xAI 5 $, embeddings `fastembed` (`paraphrase-multilingual-MiniLM-L12-v2`, dans Actions uniquement), base `sqlite-vec`, Python 3.12, `uv`, `pytest`, `ruff`, site Astro sur Vercel Hobby.
 
 **2.** **M0 — Stack et quotas :** terminé et fusionné (`b7eb3f4`).
 
@@ -141,7 +141,7 @@ Le code et sa docstring sont rédigés dans le même geste. `.claude/check.sh` v
 
 **4.** **M2 — Agent LangGraph :** terminé (40 questions sur 40 dans Actions, relance à 0 appel vérifiée par le run `47379710580`), fusion par PR `m2-agent` → `main`. Contenu : planifier → récupérer → outil → répondre avec sources + trace complète par appel.
 
-**5.** **M3 — Évals et juge calibré :** ~30 questions multi-étapes + distracteurs plantés, calibration sur ~50 notes humaines.
+**5.** **M3 — Évals et juge calibré :** en cours sur `m3-evals`. Juge retenu en M3a (`gemma-4-26b-a4b-it`, 39 questions notées sur 40, run `47538475116`). Reste : calibration sur ~50 notes humaines, ~30 questions multi-étapes + distracteurs plantés.
 
 **6.** **M4 — Ablations :** ablation hiérarchique, estimation du bruit, vérification du budget dans Actions.
 

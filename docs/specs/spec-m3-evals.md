@@ -1,6 +1,6 @@
 # Spécification M3 — Évals et juge calibré
 
-Statut : M3a2 implémenté en local sur la branche `m3-evals` (prêt pour revue et run GitHub Actions sur `gemma-4-26b-a4b-it`).
+Statut : M3a clos le 2026-12-05. Juge retenu : `gemma-4-26b-a4b-it`, prompt `v0-min` (run `47538475116`, voir « Résultats »). Calibration humaine : à faire.
 
 ## M3a — Sonde du juge (Gemma 4 31B et 26B sur les 40 réponses M2)
 
@@ -13,12 +13,12 @@ Mesurer quatre propriétés opérationnelles du juge avant la calibration humain
 - `data/eval/m2-answers.jsonl` : copie figée des 40 réponses de l'agent M2 issues du run `47367871608` (artefact `agent-run-results`, 40 lignes, ~19 Ko, contenu non modifié).
 - `lab/judge_probe.py` : sonde CLI réutilisant sans modification `CachedLLMClient`, `LLMCallError`, `MaxCallsReached`, `print_budget_plan`, `check_llm_budget` (`agent/llm.py`), `transport_gemini`, `extract_tokens` (`lab/quota_probe.py`) et `DeadlineReached` (`rag/embeddings.py`).
 - `tests/test_judge_probe.py` : 9 tests unitaires sans réseau (transport et horloge injectés).
-- `.github/workflows/judge-probe.yml` : workflow manuel `workflow_dispatch` (`max_calls` défaut `200`, `deadline_seconds` défaut `660`, car un appel Gemma peut durer 60 s après l'échéance), `permissions: contents: read`, `timeout-minutes: 15`, `uv sync --group dev`, matrice `[gemma-4-31b-it, gemma-4-26b-a4b-it]` (l'identifiant `gemma-4-26b-it` répond 404, run `47394168571`) avec `fail-fast: false`, cache `.cache/judge-${{ matrix.model }}.json` (clé de repli par modèle sans empreinte du code, pour garder les notes payées si la sonde change), résumé `$GITHUB_STEP_SUMMARY` et artefact `judge-probe-${{ matrix.model }}`.
+- `.github/workflows/judge-probe.yml` : workflow manuel `workflow_dispatch` (`max_calls` défaut `300`, `deadline_seconds` défaut `660`, car un appel Gemma peut durer 60 s après l'échéance), `permissions: contents: read`, `timeout-minutes: 15`, `uv sync --group dev`, matrice `[gemma-4-26b-a4b-it]` (le 31B est écarté ; l'identifiant `gemma-4-26b-it` répond 404, run `47394168571`) avec `fail-fast: false`, cache `.cache/judge-${{ matrix.model }}.json` (clé de repli par modèle sans empreinte du code, pour garder les notes payées si la sonde change), résumé `$GITHUB_STEP_SUMMARY` et artefact `judge-probe-${{ matrix.model }}`.
 
 ### 3. Contrat CLI, configuration et garde-fous
 
 - Commande : `python -m lab.judge_probe --model <id> --max-calls N --deadline-seconds S --out DIR [--cache PATH]`
-- Défauts : `--max-calls 200`, `--deadline-seconds 780`, `--out results/judge-probe`, `--cache .cache/judge-<model>.json`.
+- Défauts du CLI : `--max-calls 200`, `--deadline-seconds 780` (le workflow passe `300` et `660`), `--out results/judge-probe`, `--cache .cache/judge-<model>.json`.
 - Configuration juge : `provider="gemini"`, `model=<id>`, même `url_base` qu'`AGENT_LLM`, `secret_env="GEMINI_API_KEY"`, `rpm=25`, `rpd=14400`, `temperature=0.0`, `max_output_tokens=1024`, `thinking_level="minimal"`, `retry_backoffs=(1.0,) * 8`.
 - Prompt provisoire (`JUDGE_PROMPT_VERSION = "v0-min"`) : question, réponse attendue, passages nécessaires (`needs[].anchor` avec page) et réponse de l'agent ; consigne de répondre uniquement par `{"note": "juste"|"partiel"|"faux", "justification": "<une phrase>"}`.
 - Plan avant appel : compte les questions absentes du cache, affiche le plan avec `print_budget_plan` et l'estimation basée sur les prompts (`caractères ÷ 4`), refuse avec code `2` et 0 appel si `check_llm_budget` échoue.
@@ -37,7 +37,7 @@ Un modèle est retenu comme juge si, en 2 lancements au plus, les deux condition
 - au moins **38 questions sur 40** reçoivent une note après réessais ;
 - au moins **95 %** des réponses HTTP 200 fournissent un JSON lisible.
 
-En cas d'échec des deux candidats Gemma 4, passage aux replis : GitHub Models, autres offres gratuites (selon leur documentation officielle), réserve xAI, ou correspondance exacte seule.
+En cas d'échec des deux candidats Gemma 4, passage aux replis : réserve xAI, ou correspondance exacte seule (GitHub Models est retiré depuis le 30/07/2026 ; Mistral gratuit et OpenRouter gratuit écartés, voir `docs/PISTES_ABANDONNEES.md`).
 
 ## M3a2 — Réglage de `gemma-4-26b-a4b-it` (raisonnement coupé, réessais courts)
 
@@ -47,3 +47,16 @@ En cas d'échec des deux candidats Gemma 4, passage aux replis : GitHub Models, 
   - `lab/judge_probe.py` : `thinking_level="minimal"`, `retry_backoffs=(1.0,) * 8`, `rpm=25`, `JUDGE_PROMPT_VERSION="v0-min"`.
   - `.github/workflows/judge-probe.yml` : matrice réduite à `[gemma-4-26b-a4b-it]`, `max_calls` par défaut à `300`.
 - **Critère de décision M3a2 :** conserver `gemma-4-26b-a4b-it` si ≥ 30/40 notées dès le 1er run, ≥ 38/40 en 2 runs au plus, et ≥ 95 % de JSON lisibles sur les réponses 200 ; sinon bascule vers xAI.
+
+## Résultats (runs GitHub Actions sur les 40 réponses M2)
+
+| Run | Modèle et réglage | Notées / 40 | Tentatives en 503 | Latence médiane d'une réponse 200 | JSON lisible |
+|---|---|---|---|---|---|
+| `47394168571` (04/12) | `gemma-4-31b-it`, raisonnement par défaut | 10 | 18 / 28 | 16,8 s (toutes tentatives) | 10 / 10 |
+| `47394168571` (04/12) | `gemma-4-26b-it` | 0 (404, identifiant faux) | — | — | — |
+| `47399745046` (04/12) | `gemma-4-31b-it` (reprise par le cache) | 12 en cumul | 19 / 22 | 32,4 s | 2 / 3 (q04 : raisonnement seul) |
+| `47399745046` (04/12) | `gemma-4-26b-a4b-it`, raisonnement par défaut | 15 | 28 / 43 | 13,6 s | 15 / 15 |
+| `47538475116` (05/12) | `gemma-4-26b-a4b-it`, `minimal`, réessais 8 × 1 s | **39** | 44 / 84 | 1,6 s | 39 / 39 |
+
+- Run retenu `47538475116` : 84 appels, environ 10 600 tokens (8 845 en entrée, 1 742 en sortie, 0 en raisonnement), 0 $ ; notes non calibrées : 32 juste, 6 partiel, 1 faux (q24). Seul échec : q03, statut 0 (délai HTTP de 60 s), non réessayé par le client actuel.
+- Critère M3a2 atteint (≥ 30 / 40 au 1er run, ≥ 38 / 40 en ≤ 2 runs, ≥ 95 % de JSON lisible).

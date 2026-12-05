@@ -1,31 +1,38 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-04 (session Exécution, ticket M3a2 implémenté).
+Mis à jour : 2026-12-05 (session Architecture, clôture M3a).
 
 
 
 ## 1. Ce qui s'est passé
 
-• **Client LLM par client (`agent/llm.py`) :** ajout des clés optionnelles `thinking_level` (injecte `generationConfig.thinkingConfig.thinkingLevel` et isole la clé de cache via `build_llm_params`) et `retry_backoffs` (remplace `LLM_RETRY_BACKOFFS` pour le client). `AGENT_LLM` et `agent/config.py` restent inchangés.
+• **Sonde du juge, 3 runs Actions sur les 40 réponses M2 figées :**
+  - `47394168571` (04/12) : `gemma-4-31b-it` 10 questions notées sur 40 (18 tentatives sur 28 en 503) ; `gemma-4-26b-it` répond 404 (identifiant faux) ;
+  - `47399745046` (04/12) : 31B 12 sur 40 en cumul (86 % de 503) ; `gemma-4-26b-a4b-it` 15 sur 40 avec raisonnement (13,6 s médian, ~509 tokens de raisonnement par note) ;
+  - `47538475116` (05/12) : 26B A4B réglé (raisonnement `minimal`, réessais à 1 s) 39 sur 40, JSON lisible 100 %. **Juge retenu.**
 
-• **Sonde du juge (`lab/judge_probe.py`) :** `build_judge_config` passe à `thinking_level="minimal"`, `retry_backoffs=(1.0,) * 8`, `rpm=25` ; `JUDGE_PROMPT_VERSION` passe à `"v0-min"` et `run_judge_probe` réutilise `build_llm_params`.
+• **Code (M3a puis M3a2) sur `m3-evals` :** `lab/judge_probe.py`, workflow `judge-probe.yml`, clés optionnelles `thinking_level` et `retry_backoffs` du client LLM (agent M2 inchangé, testé). PR #10 fusionnée (workflow seul sur `main`).
 
-• **Workflow (`.github/workflows/judge-probe.yml`) :** matrice réduite à `[gemma-4-26b-a4b-it]` et `max_calls` par défaut à `300`.
-
-• **Tests & Vérification :** 6 nouveaux tests ajoutés (`tests/test_agent_llm.py` et `tests/test_judge_probe.py`) ; `bash .claude/check.sh` vert (`257 passed, 4 skipped`), `.venv` = `73M`.
-
-• **Documentation :** `docs/specs/spec-m2-agent.md`, `docs/specs/spec-m3-evals.md` et `docs/STATE.md` mis à jour sur place.
+• **Replis lus dans les docs officielles (04/12) :** GitHub Models retiré, Mistral gratuit sans API, OpenRouter gratuit à 50 requêtes/jour, Cerebras = essai de 30 jours.
 
 
 
 ## 2. Découvertes
 
-• **Cohérence du calcul de budget :** `run_judge_probe` construisait manuellement `params` sans `thinking_level` ; l'extraction de `build_llm_params` garantit l'alignement exact entre la prévision de budget et `CachedLLMClient.generate`.
+• **Un juge « saturé » peut redevenir utilisable :** le temps perdu venait des attentes avant réessai (5 à 40 s) et du raisonnement, pas du modèle. Les 503 du 26B reviennent en 0,17 s, et des réessais à 1 s suffisent.
+
+• **`thinkingLevel: "minimal"` est accepté par Gemma 4 :** 0 token de raisonnement facturé ; une partie `thought` reste présente dans chaque réponse, sans gêner la lecture de la note.
+
+• **Statut 0 non réessayé :** un délai HTTP dépassé (q03) est classé « inconnue » et la question reste sans note.
+
+• **Le 31B peut épuiser 1 024 tokens de sortie en raisonnement** sans écrire de JSON (q04, run `47399745046`).
 
 
 
 ## 3. Points en suspens
 
-• **Run GitHub Actions `judge-probe.yml` (M3a2) :** en attente de revue et lancement manuel sur `gemma-4-26b-a4b-it` pour mesurer H7 (`n_parts_thought`, `tokens.raisonnement`) et H8 (`questions_notees` ≥ 30 dès le 1er run).
+• **Option (a), nouvelle session :** ticket statut 0 réessayable, puis fichier de calibration humaine à l'aveugle sur les 40 réponses.
+
+• **PR `m3-evals` → `main` :** à ouvrir à la fin de M3.
 
 • **Hygiène (Mathis) :** voir `docs/STATE.md` §4.
