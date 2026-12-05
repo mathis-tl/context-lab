@@ -39,13 +39,11 @@ Mis à jour : 2026-12-05 (session Exécution M3c : mesure outillée de l'accord 
 
 ## 3. Prochaine étape
 
-**1.** **Revue et commit M3c (Opus) :** relire le diff sur `m3-evals` et versionner `lab/agreement.py`, `tests/test_agreement.py`, `data/eval/accord-m2.json` et les docs.
+**1.** **Suite M3 :** environ 30 questions multi-étapes avec distracteurs plantés, et environ 10 notes humaines de plus (~50 au total) pour tester éventuellement le barème explicite `v1`.
 
-**2.** **Suite M3 :** environ 30 questions multi-étapes avec distracteurs plantés, et environ 10 notes humaines de plus (~50 au total) pour tester éventuellement le barème explicite `v1`.
+**2.** **Ticket optionnel M2 (dette mineure) :** tracer réessais et durées dans `agent/trace.py`, restaurer `answers.jsonl` entre runs pour le plan d'appels, écrire les traces de `tests/test_real_agent.py` dans l'artefact.
 
-**3.** **Ticket optionnel M2 (dette mineure) :** tracer réessais et durées dans `agent/trace.py`, restaurer `answers.jsonl` entre runs pour le plan d'appels, écrire les traces de `tests/test_real_agent.py` dans l'artefact.
-
-**4.** **Choix de la taille de chunk :** M5. **Avant de rendre le dépôt public :** relire les conditions Gemma.
+**3.** **Choix de la taille de chunk :** M5. **Avant de rendre le dépôt public :** relire les conditions Gemma.
 
 
 
