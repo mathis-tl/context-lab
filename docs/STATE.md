@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-05 (session Architecture : M3d2 poussé, run M3 `47568637494` terminé). Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-05 (session Exécution M3d3a : snapshot `m3-answers.jsonl` + choix du jeu dans `lab/judge_probe.py` et `judge-probe.yml`, sans lancement). Ce fichier est écrasé sur place à chaque fin de tâche.
 
 
 
@@ -26,6 +26,11 @@ Mis à jour : 2026-12-05 (session Architecture : M3d2 poussé, run M3 `475686374
 • **M3d2 (choix du fichier de questions dans `.github/workflows/agent-run.yml`) : poussé (`d4fdb14`) et run M3 `47568637494` terminé (05/12, 10 min 31 s).** Sur les 30 questions : 30 terminées, 113 appels réels, 0 erreur, 282 821 tokens ; 4 appels médians par question (max 5) ; les ancres nécessaires sont dans le contexte pour 16 questions sur 30 seulement (3 sur 11 enchaînées), contre 35 sur 40 en M2 ; distracteur déjà ramené par la recherche pour `m12` et `m18` ; aucun distracteur cité dans les sources. Artefact `agent-run-results-m3`.
   - Entrée `questions` (`choice`, défaut `data/questions.json`, option `data/questions-m3.json`) passée via `env.QUESTIONS`, artefact conditionnel `agent-run-results-m3`, résumé nommé avec le fichier ; `tests/test_workflows.py` (6 tests verts), `bash .claude/check.sh` vert (`293 passed, 4 skipped`).
 
+• **M3d3a (snapshot M3 et choix du jeu dans `judge-probe`, sans lancement) : implémenté et vérifié localement.**
+  - `data/eval/m3-answers.jsonl` : copie exacte des 30 réponses du run `47568637494` (sha256 `304c8b39...b962a7`, 18 212 octets).
+  - `lab/judge_probe.py` : options CLI `--questions` / `--answers`, validation des réponses manquantes avant budget (`ValueError`), champ `"questions"` dans `summary.json`, prompt `v0-min` et défauts M2 inchangés.
+  - `.github/workflows/judge-probe.yml` : entrée `jeu` (`m2` / `m3`, défaut `m2`) via `env.QUESTIONS` et `env.ANSWERS`, titre de résumé avec `JEU`, artefact `judge-probe-m3-<model>`, caches et secrets inchangés. Tests dédiés verts (`tests/test_judge_probe.py`, `tests/test_workflow_judge_probe.py`).
+
 • **Écartés :** `gemma-4-31b-it` et replis gratuits hors Gemini (voir `docs/PISTES_ABANDONNEES.md`). Réserve : xAI (5 $).
 
 • **Mesures M2 de référence (40 questions, `gemini-3.5-flash-lite`) :** prompt médian 2 345 tokens (max 4 485) ; 3 appels LLM médians par question ; 35 questions sur 40 dont les chunks contiennent les ancres nécessaires.
@@ -40,13 +45,13 @@ Mis à jour : 2026-12-05 (session Architecture : M3d2 poussé, run M3 `475686374
 
 **3.** **[docs/specs/spec-m2-agent.md](docs/specs/spec-m2-agent.md)** : agent M2 (graphe, trace, cache, distracteur optionnel, réessais, budget, reprise).
 
-**4.** **[docs/specs/spec-m3-evals.md](docs/specs/spec-m3-evals.md)** : M3a/M3a2 clos, M3b, M3c, M3d1a, M3d1b et M3d2 (workflow `agent-run.yml`).
+**4.** **[docs/specs/spec-m3-evals.md](docs/specs/spec-m3-evals.md)** : M3a/M3a2 clos, M3b, M3c, M3d1a, M3d1b, M3d2 (run M3) et M3d3a (sonde du juge M2/M3).
 
 
 
 ## 3. Prochaine étape
 
-**1.** **M3d3 :** figer les 30 réponses du run `47568637494` dans `data/eval/` et les faire noter par le juge (`lab/judge_probe.py` lit aujourd'hui seulement les fichiers M2), puis ~10 notes humaines nouvelles pour tester le barème `v1`. À trancher d'abord : la couverture des ancres tombe à 16 sur 30 (3 sur 11 enchaînées).
+**1.** **Lancement du juge sur `jeu = m3` puis M3d3b :** après revue d'Opus (risque haut sur `.github/workflows/judge-probe.yml`) et décision de Mathis, lancer `judge-probe.yml` avec `jeu = m3` (30 appels prévus), puis M3d3b (croisement note du juge × `contexte_couvre_ancres` et ~10 notes humaines).
 
 **2.** **Ticket optionnel M2 (dette mineure) :** tracer réessais et durées dans `agent/trace.py`, restaurer `answers.jsonl` entre runs pour le plan d'appels, écrire les traces de `tests/test_real_agent.py` dans l'artefact.
 

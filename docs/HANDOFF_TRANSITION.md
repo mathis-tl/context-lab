@@ -1,29 +1,29 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-05 (session Exécution M3d2).
+Mis à jour : 2026-12-05 (session Exécution M3d3a).
 
 
 
 ## 1. Ce qui s'est passé
 
-• **Injection du distracteur (`agent/graph.py`) :** `AgentState` reçoit `distractor`, `distracteur_traite` et `distracteur_deja_recupere` ; `run_question(..., distractor=None)` les initialise. Au 1er passage dans `recuperer`, si `distractor` est fourni et absent de `seen_ids`, il est ajouté en fin de `merged`, sinon `distracteur_deja_recupere=True` sans doublon ; si `distractor` est `None`, le retour reste `{"chunks": merged}`.
+• **Snapshot M3 (`data/eval/m3-answers.jsonl`) :** copie octet pour octet de `.agent-work/m3-answers-47568637494.jsonl` (30 lignes, 18 212 octets, sha256 `304c8b39d2a2c4c073b658f3be68b2fdd98f575a5e26e5953d680e6e77b962a7`, aligné avec `data/questions-m3.json`).
 
-• **Garde-fous et journalisation (`agent/run.py`) :** `run_agent` rejette par `ValueError` (avant le budget) toute variante != `"fixed-1600"` si une question restante porte `distractor`, valide l'existence de chaque `chunk_id` dans `make_chunks`, passe `distractor` à `run_question`, et ajoute `distractor_id` + `distracteur_deja_recupere` dans `answers.jsonl` uniquement pour ces questions.
+• **Sonde du juge (`lab/judge_probe.py`) :** ajout de `--questions` et `--answers` dans `_parse_args` et `main` (défauts M2 inchangés), contrôle avant `print_budget_plan` des réponses manquantes (`ValueError` citant au plus 5 `id`), ajout de `"questions"` dans `summary.json`, docstrings mises à jour sans toucher au prompt `v0-min`.
 
-• **Tests et docs :** 5 tests ajoutés (`tests/test_agent_graph.py`, `tests/test_agent_run.py`), `bash .claude/check.sh` vert (`287 passed, 4 skipped`), `docs/specs/spec-m2-agent.md`, `docs/specs/spec-m3-evals.md`, `docs/STATE.md` et ce handoff mis à jour. Aucun appel API, aucun commit.
+• **Workflow (`.github/workflows/judge-probe.yml`) :** ajout de `workflow_dispatch.inputs.jeu` (`m2` / `m3`, défaut `m2`) passé par `env.QUESTIONS` et `env.ANSWERS`, titre du résumé incluant `JEU`, artefact `judge-probe-m3-<model>` sur `m3`, pas de cache et secret `GEMINI_API_KEY` inchangés.
 
-• **Workflow `agent-run.yml` (M3d2, sans lancement) :** entrée `questions` (`choice`, défaut `data/questions.json`, options `data/questions.json` et `data/questions-m3.json`) passée par `env.QUESTIONS` vers `--questions "$QUESTIONS"`, titre de résumé incluant le fichier, artefact `agent-run-results-m3` sur M3. `tests/test_workflows.py` (6 tests verts) et `bash .claude/check.sh` vert (`293 passed, 4 skipped`).
+• **Tests et docs :** 4 nouveaux tests dans `tests/test_judge_probe.py` et 5 dans `tests/test_workflow_judge_probe.py` ; mise à jour de `docs/specs/spec-m3-evals.md` (section M3d3a + constat run `47568637494` pour M4/M5), `docs/STATE.md` et ce handoff. Aucun appel API, aucun commit.
 
 
 
 ## 2. Découvertes
 
-• **Exécution M3 sur `FakeEmbedder` :** sur les 15 questions paires de `data/questions-m3.json` avec `FakeEmbedder` et requête fixe, `1` question (`m04`) avait déjà son distracteur ramené par la recherche (`distracteur_deja_recupere=True`), les 14 autres l'ont reçu en fin de liste.
+• **Constat traces run M3 `47568637494` (pistes M4/M5) :** `lire_page` jamais appelé sur 53 décisions « évaluer », 9 questions incomplètes arrêtées avec `assez: true`, 5 épuisant les 2 relances, couverture des ancres à 12/23 (enchaînées) et 31/38 (simples), 3/11 refus enchaînés et requête dupliquée sur `m24`.
 
 
 
 ## 3. Points en suspens
 
-• **Validation & lancement M3 :** Opus relit les diffs M3d1a + M3d1b et la revue risque haut de `.github/workflows/agent-run.yml` (M3d2) avec Mathis, Mathis termine `data/eval/distracteurs-m3.md`, puis lancement du run Actions sur `data/questions-m3.json` ; juge M3d3 ensuite.
+• **Revue risque haut & lancement M3d3a :** revue par Opus et Mathis du diff de `.github/workflows/judge-probe.yml` avant tout push, puis lancement manuel du workflow `judge-probe.yml` avec `jeu = m3` (30 appels prévus) sur décision de Mathis, suivi de M3d3b.
 
 • **PR `m3-evals` → `main` :** à ouvrir à la fin de M3. **Hygiène (Mathis) :** voir `docs/STATE.md` §4.
