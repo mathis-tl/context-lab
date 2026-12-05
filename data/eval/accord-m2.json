@@ -1,0 +1,43 @@
+{
+  "n_communes": 39,
+  "exclues": [
+    "q03"
+  ],
+  "matrice": [
+    [
+      32,
+      2,
+      0
+    ],
+    [
+      0,
+      4,
+      0
+    ],
+    [
+      0,
+      0,
+      1
+    ]
+  ],
+  "labels": [
+    "juste",
+    "partiel",
+    "faux"
+  ],
+  "accord_brut": 0.949,
+  "kappa": 0.809,
+  "kappa_lineaire": 0.835,
+  "desaccords": [
+    {
+      "qid": "q15",
+      "humain": "juste",
+      "juge": "partiel"
+    },
+    {
+      "qid": "q35",
+      "humain": "juste",
+      "juge": "partiel"
+    }
+  ]
+}

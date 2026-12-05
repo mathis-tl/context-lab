@@ -1,15 +1,23 @@
 name: judge-probe
 
-# Sonde du juge LLM (Gemma 4 31B et 26B) sur les 40 réponses M2 (M3a).
+# Sonde du juge LLM (Gemma 4) sur les réponses figées (M2 ou M3).
 # Secret requis : GEMINI_API_KEY (passé uniquement au pas d'exécution de la sonde).
 
 on:
   workflow_dispatch:
     inputs:
-      max_calls:
-        description: "Plafond d'appels LLM réels (défaut 200)"
+      jeu:
+        description: "Jeu à noter (m2 : 40 réponses M2 ; m3 : 30 réponses M3 multi-étapes)"
         required: false
-        default: "200"
+        default: "m2"
+        type: choice
+        options:
+          - m2
+          - m3
+      max_calls:
+        description: "Plafond d'appels LLM réels (défaut 300)"
+        required: false
+        default: "300"
         type: string
       deadline_seconds:
         description: "Échéance avant arrêt propre en secondes (défaut 660 : un appel Gemma peut durer 60 s après l'échéance)"
@@ -27,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        model: [gemma-4-31b-it, gemma-4-26b-it]
+        model: [gemma-4-26b-a4b-it]
     steps:
       - name: Récupérer le dépôt
         uses: actions/checkout@v7
@@ -56,6 +64,8 @@ jobs:
           MODEL: ${{ matrix.model }}
           MAX_CALLS: ${{ inputs.max_calls }}
           DEADLINE_SECONDS: ${{ inputs.deadline_seconds }}
+          QUESTIONS: ${{ inputs.jeu == 'm3' && 'data/questions-m3.json' || 'data/questions.json' }}
+          ANSWERS: ${{ inputs.jeu == 'm3' && 'data/eval/m3-answers.jsonl' || 'data/eval/m2-answers.jsonl' }}
         run: |
           set +e
           uv run python -m lab.judge_probe \
@@ -63,7 +73,9 @@ jobs:
             --max-calls "$MAX_CALLS" \
             --deadline-seconds "$DEADLINE_SECONDS" \
             --out "results/judge-probe/$MODEL" \
-            --cache ".cache/judge-$MODEL.json"
+            --cache ".cache/judge-$MODEL.json" \
+            --questions "$QUESTIONS" \
+            --answers "$ANSWERS"
           rc=$?
           echo "JUDGE_EXIT_CODE=$rc" >> "$GITHUB_ENV"
           exit "$rc"
@@ -79,6 +91,7 @@ jobs:
         if: ${{ always() }}
         env:
           MODEL: ${{ matrix.model }}
+          JEU: ${{ inputs.jeu }}
         run: |
           uv run python - << 'EOF'
           import json
@@ -86,9 +99,10 @@ jobs:
           from pathlib import Path
 
           model = os.environ["MODEL"]
+          jeu = os.environ["JEU"]
           rc = os.environ.get("JUDGE_EXIT_CODE", "?")
           summary_path = Path(f"results/judge-probe/{model}/summary.json")
-          lines = [f"## Résumé M3a — Sonde du juge (`{model}`)", "", f"- Code de sortie : `{rc}`"]
+          lines = [f"## Résumé sonde du juge — jeu `{jeu}` (`{model}`)", "", f"- Code de sortie : `{rc}`"]
           if summary_path.exists():
               s = json.loads(summary_path.read_text(encoding="utf-8"))
               lines.extend([
@@ -111,5 +125,5 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
-          name: judge-probe-${{ matrix.model }}
+          name: ${{ inputs.jeu == 'm3' && format('judge-probe-m3-{0}', matrix.model) || format('judge-probe-{0}', matrix.model) }}
           path: results/judge-probe/${{ matrix.model }}/

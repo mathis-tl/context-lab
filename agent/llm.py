@@ -17,6 +17,7 @@ from agent.config import (
     DEFAULT_LLM_CACHE_PATH,
     ESTIMATED_TOKENS_PER_CALL,
     LLM_RETRY_BACKOFFS,
+    MAX_NETWORK_RETRIES,
     MAX_RETRY_WAIT_S,
 )
 from lab.quota_probe import (
@@ -102,6 +103,23 @@ class FakeLLM:
         p_tok = max(1, len(prompt) // 4)
         o_tok = max(1, len(text) // 4)
         return text, {"prompt_tokens": p_tok, "output_tokens": o_tok, "total": p_tok + o_tok}
+
+
+def build_llm_params(config: dict[str, Any]) -> dict[str, Any]:
+    """Extrait les paramètres de génération qui entrent dans l'empreinte de cache.
+
+    Entrée : config (dict) contenant temperature, max_output_tokens et éventuellement thinking_level.
+    Comment : copie temperature et max_output_tokens ; ajoute thinking_level uniquement si la
+    clé est présente dans config afin de préserver les clés de cache existantes sans cette option.
+    Sortie : dict des paramètres canoniques pour compute_llm_cache_key et _call_real_with_retry.
+    """
+    params: dict[str, Any] = {
+        "temperature": config["temperature"],
+        "max_output_tokens": config["max_output_tokens"],
+    }
+    if "thinking_level" in config:
+        params["thinking_level"] = config["thinking_level"]
+    return params
 
 
 def compute_llm_cache_key(
@@ -222,11 +240,12 @@ class CachedLLMClient:
     ) -> None:
         """Initialise le client LLM avec sa configuration, son cache et ses garde-fous.
 
-        Entrée : config (dict, défaut AGENT_LLM) ; cache_path (Path) ; max_calls (int) ;
-        deadline (float | None en secondes monotonic) ; clock et sleep (injectables) ;
-        send (transport HTTP injectable) ; env (dict d'environnement) ; fake_llm (optionnel).
-        Comment : charge le cache existant depuis cache_path et prépare le transport HTTP
-        uniquement au besoin (si fake_llm est absent).
+        Entrée : config (dict, défaut AGENT_LLM, avec clés optionnelles thinking_level et
+        retry_backoffs) ; cache_path (Path) ; max_calls (int) ; deadline (float | None en
+        secondes monotonic) ; clock et sleep (injectables) ; send (transport HTTP injectable) ;
+        env (dict d'environnement) ; fake_llm (optionnel).
+        Comment : charge le cache existant depuis cache_path, résout les paliers de réessai
+        (config['retry_backoffs'] sinon LLM_RETRY_BACKOFFS) et prépare le transport HTTP au besoin.
         Sortie : instance CachedLLMClient prête pour generate().
         """
         self.config = dict(config or AGENT_LLM)
@@ -238,6 +257,11 @@ class CachedLLMClient:
         self._send = send
         self._env = os.environ if env is None else env
         self._fake_llm = fake_llm
+        self._retry_backoffs: tuple[float, ...] = (
+            tuple(float(v) for v in self.config["retry_backoffs"])
+            if "retry_backoffs" in self.config
+            else LLM_RETRY_BACKOFFS
+        )
         self.cache = load_llm_cache(self.cache_path)
         self.calls_made = 0
         self.cache_hits = 0
@@ -265,7 +289,8 @@ class CachedLLMClient:
 
         Entrée : en_tetes (dict[str, str]) de la réponse ; attempt_idx (int >= 0).
         Comment : utilise l'en-tête numérique Retry-After si présent et >= 0, sinon
-        le palier correspondant de LLM_RETRY_BACKOFFS (5, 10, 20, 40 s).
+        le palier correspondant de self._retry_backoffs (config['retry_backoffs'] ou
+        LLM_RETRY_BACKOFFS par défaut).
         Sortie : durée d'attente brute en secondes (float >= 0.0).
         Piège : ne plafonne ni à MAX_RETRY_WAIT_S ni à self.deadline (fait par l'appelant).
         """
@@ -276,7 +301,7 @@ class CachedLLMClient:
                     return attente_retry_after(en_tetes)
             except (TypeError, ValueError):
                 pass
-        return float(LLM_RETRY_BACKOFFS[attempt_idx])
+        return float(self._retry_backoffs[attempt_idx])
 
     def _enforce_guards_and_rpm(self) -> None:
         if self.deadline is not None and self.clock() >= self.deadline:
@@ -295,11 +320,13 @@ class CachedLLMClient:
     ) -> tuple[str, dict[str, int] | None]:
         """Exécute un appel LLM réel (ou FakeLLM) avec réessais bornés et garde-fous.
 
-        Entrée : prompt (str) ; params (dict avec temperature et max_output_tokens).
+        Entrée : prompt (str) ; params (dict avec temperature, max_output_tokens et
+        éventuellement thinking_level).
         Comment : vérifie deadline, max_calls et rythme RPM avant chaque tentative,
-        compte chaque envoi dans calls_made, puis sur code réessayable (429/5xx)
-        borne l'attente à MAX_RETRY_WAIT_S (120 s) et lève DeadlineReached avant de
-        dormir si clock() + delay >= deadline.
+        compte chaque envoi dans calls_made, injecte thinkingConfig si thinking_level est
+        présent, puis sur code réessayable (429/5xx, ou statut 0 borné à MAX_NETWORK_RETRIES)
+        borne l'attente à MAX_RETRY_WAIT_S (120 s) et lève DeadlineReached avant de dormir
+        si clock() + delay >= deadline.
         Sortie : tuple (text, usage | None).
         Piège : lève LLMCallError (fatale, inconnue, retry_epuise), MaxCallsReached ou
         DeadlineReached sans rien écrire dans le cache.
@@ -312,18 +339,22 @@ class CachedLLMClient:
             return text, usage
 
         url = f"{self.config['url_base']}/models/{self.config['model']}:generateContent"
+        generation_config: dict[str, Any] = {
+            "temperature": params["temperature"],
+            "maxOutputTokens": params["max_output_tokens"],
+        }
+        if "thinking_level" in params:
+            generation_config["thinkingConfig"] = {"thinkingLevel": params["thinking_level"]}
         payload = json.dumps(
             {
                 "contents": [{"parts": [{"text": prompt}]}],
-                "generationConfig": {
-                    "temperature": params["temperature"],
-                    "maxOutputTokens": params["max_output_tokens"],
-                },
+                "generationConfig": generation_config,
             },
             ensure_ascii=False,
         ).encode("utf-8")
         send = self._get_transport()
-        max_retries = len(LLM_RETRY_BACKOFFS)
+        max_retries = len(self._retry_backoffs)
+        network_retries = 0
 
         for attempt in range(max_retries + 1):
             self._enforce_guards_and_rpm()
@@ -338,8 +369,12 @@ class CachedLLMClient:
             corps = self._sanitize_error_body(rep.corps)
             if rep.status in FATAL_HTTP_CODES:
                 raise LLMCallError(rep.status, corps, essais, "fatale")
-            if rep.status in RETRY_HTTP_CODES:
-                if attempt >= max_retries:
+            if rep.status in RETRY_HTTP_CODES or rep.status == 0:
+                if rep.status == 0:
+                    if network_retries >= MAX_NETWORK_RETRIES or attempt >= max_retries:
+                        raise LLMCallError(0, corps, essais, "retry_epuise")
+                    network_retries += 1
+                elif attempt >= max_retries:
                     raise LLMCallError(rep.status, corps, essais, "retry_epuise")
                 delay = min(self._retry_delay(rep.en_tetes, attempt), MAX_RETRY_WAIT_S)
                 if self.deadline is not None and self.clock() + delay >= self.deadline:
@@ -354,19 +389,17 @@ class CachedLLMClient:
         """Exécute un appel LLM ou le sert depuis le cache si l'empreinte existe.
 
         Entrée : prompt (str) complet envoyé au modèle.
-        Comment : 1) calcule l'empreinte ; 2) si présente dans self.cache, incrémente
-        cache_hits et renvoie sans pause ni appel réseau (usage=None) ; 3) sinon vérifie
-        deadline, max_calls et pause RPM avant chaque tentative réelle, compte chaque
-        tentative dans calls_made, réessaie sur 429/5xx selon LLM_RETRY_BACKOFFS (ou
-        Retry-After), puis sauve le cache atomiquement en cas de succès uniquement.
+        Comment : 1) extrait les paramètres via build_llm_params et calcule l'empreinte ;
+        2) si présente dans self.cache, incrémente cache_hits et renvoie sans pause ni appel
+        réseau (usage=None) ; 3) sinon vérifie deadline, max_calls et pause RPM avant chaque
+        tentative réelle, compte chaque tentative dans calls_made, réessaie sur 429/5xx et sur
+        statut 0 (au plus MAX_NETWORK_RETRIES fois) selon self._retry_backoffs (ou Retry-After),
+        puis sauve le cache atomiquement si succès.
         Sortie : LLMResult(text, usage, from_cache).
         Piège : lève DeadlineReached (y compris si une attente de réessai dépasse
         l'échéance), MaxCallsReached ou LLMCallError sans écrire au cache.
         """
-        params = {
-            "temperature": self.config["temperature"],
-            "max_output_tokens": self.config["max_output_tokens"],
-        }
+        params = build_llm_params(self.config)
         key = compute_llm_cache_key(
             self.config["provider"],
             self.config["model"],

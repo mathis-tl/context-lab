@@ -1,0 +1,641 @@
+[
+  {
+    "id": "m01",
+    "question": "Lorsqu’un joueur en position de hors-jeu bloque un adversaire sans le toucher, quelle Loi s’applique et quelle reprise sanctionne cet obstacle sans contact ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 119,
+        "anchor": "(par exemple s'il bloque l’adversaire), l’infraction doit"
+      },
+      {
+        "page": 126,
+        "anchor": "fait obstacle à la progression d’un adversaire sans qu’il"
+      }
+    ],
+    "answer": "L’infraction doit être sanctionnée conformément à la Loi 12, qui prévoit un coup franc indirect lorsqu’un joueur fait obstacle à la progression d’un adversaire sans qu’il y ait contact.",
+    "chained": false
+  },
+  {
+    "id": "m02",
+    "question": "Un joueur est sanctionné pour hors-jeu alors qu’il se trouvait dans sa propre moitié de terrain : où la reprise est-elle exécutée, et que décide l’arbitre si l’exécutant envoie directement le ballon dans le but adverse ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 120,
+        "anchor": "à l’endroit où est commise l’infraction, y compris si elle"
+      },
+      {
+        "page": 139,
+        "anchor": "Si un coup franc indirect est tiré directement dans le but"
+      }
+    ],
+    "answer": "Le coup franc indirect est exécuté à l’endroit où le hors-jeu est commis, y compris dans la propre moitié de terrain du joueur ; s’il est tiré directement dans le but adverse, un coup de pied de but est accordé à l’adversaire.",
+    "distractor": {
+      "chunk_id": "fixed-1600-0034",
+      "score": 0.1945
+    },
+    "chained": true,
+    "etapes": [
+      "p.120 : qualifie la reprise du hors-jeu (coup franc indirect) et la place à l’endroit de l’infraction, même dans la propre moitié du joueur.",
+      "p.139 : pour ce coup franc indirect tiré directement dans le but adverse, accorde un coup de pied de but à l’adversaire."
+    ]
+  },
+  {
+    "id": "m03",
+    "question": "Un attaquant en position de hors-jeu court vers le ballon sans encore tenter de le jouer lorsqu’un défenseur le fauche imprudemment dans la surface de réparation : quelle infraction prime et quelle reprise est accordée ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 119,
+        "anchor": "la faute est sanctionnée car elle s’est produite avant"
+      },
+      {
+        "page": 123,
+        "anchor": "Un coup franc direct est accordé si, de l’avis de"
+      },
+      {
+        "page": 143,
+        "anchor": "Un penalty (coup de pied de réparation) est accordé si un"
+      }
+    ],
+    "answer": "La faute du défenseur est sanctionnée car elle s’est produite avant l’infraction de hors-jeu ; s’agissant d’une faute passible d’un coup franc direct dans la surface de réparation du fautif, un penalty est accordé.",
+    "chained": true,
+    "etapes": [
+      "p.119 : établit que la faute commise sur le joueur hors-jeu avant qu’il ne tente de jouer le ballon prime sur le hors-jeu.",
+      "p.123 : qualifie le fait de faucher (tacler) un adversaire comme une faute passible d’un coup franc direct.",
+      "p.143 : indique que cette faute passible d’un coup franc direct commise dans la surface de réparation du défenseur entraîne un penalty."
+    ]
+  },
+  {
+    "id": "m04",
+    "question": "Un attaquant placé en hors-jeu reçoit le ballon directement après un dégagement aux six mètres : y a-t-il faute, et depuis quel emplacement le ballon doit-il être botté ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 119,
+        "anchor": "Il n’y a pas d’infraction de hors-jeu quand un joueur reçoit"
+      },
+      {
+        "page": 155,
+        "anchor": "Le ballon doit être immobile et être botté d’un point"
+      }
+    ],
+    "answer": "Non, il n’y a pas d’infraction de hors-jeu sur un ballon reçu directement d’un coup de pied de but ; celui-ci doit être botté immobile depuis un point quelconque de la surface de but par un défenseur.",
+    "distractor": {
+      "chunk_id": "fixed-1600-0016",
+      "score": 0.0708
+    },
+    "chained": false,
+    "distractor_exclude": [
+      "fixed-1600-0023"
+    ]
+  },
+  {
+    "id": "m05",
+    "question": "Un attaquant en hors-jeu auquel un défenseur envoie volontairement le ballon (hors sauvetage) tire-t-il avantage de sa position, et sur un corner le ballon doit-il quitter la surface de coin pour être en jeu ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 118,
+        "anchor": "Un joueur en position de hors-jeu qui reçoit un ballon joué"
+      },
+      {
+        "page": 159,
+        "anchor": "botté et a clairement bougé, même s’il n’est"
+      }
+    ],
+    "answer": "Non, un joueur hors-jeu recevant un ballon joué délibérément par un adversaire (sauf sauvetage délibéré) n’est pas considéré comme tirant avantage de sa position ; sur un corner, le ballon est en jeu dès qu’il est botté et bouge clairement, même sans sortir de la surface de coin.",
+    "chained": false
+  },
+  {
+    "id": "m06",
+    "question": "Quel instant de contact sert de référence pour le hors-jeu quand le gardien relance à la main, et le texte ajouté à la Loi 5 en 2026/27 autorise-t-il la détection semi-automatisée ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 117,
+        "anchor": "sauf sur une relance à la main du gardien de but, auquel"
+      },
+      {
+        "page": 186,
+        "anchor": "le hors-jeu, y compris en recourant à la technologie"
+      }
+    ],
+    "answer": "Sur une relance à la main du gardien, on prend en considération le dernier point de contact ; le texte ajouté à la Loi 5 autorise les compétitions à utiliser la technologie semi-automatisée de détection du hors-jeu pour aider l’arbitre.",
+    "distractor": {
+      "chunk_id": "fixed-1600-0032",
+      "score": 0.0659
+    },
+    "chained": false
+  },
+  {
+    "id": "m07",
+    "question": "Un attaquant en position de hors-jeu prend part au jeu et l’arbitre arrête la partie : quel geste fait-il pour signaler la reprise accordée, et jusqu’à quand garde-t-il ce geste ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 120,
+        "anchor": "En cas d’infraction de hors-jeu, l’arbitre accorde"
+      },
+      {
+        "page": 139,
+        "anchor": "L’arbitre signale un coup franc indirect en levant"
+      }
+    ],
+    "answer": "Le hors-jeu est sanctionné d’un coup franc indirect ; l’arbitre le signale en levant le bras à la verticale et le maintient pendant l’exécution, jusqu’à ce que le ballon touche un autre joueur, ne soit plus en jeu ou qu’un but ne puisse clairement pas être marqué directement.",
+    "chained": true,
+    "etapes": [
+      "p.120 : qualifie la reprise d’une infraction de hors-jeu : un coup franc indirect.",
+      "p.139 : donne le signal propre à ce coup franc indirect (bras levé à la verticale) et la durée pendant laquelle l’arbitre le maintient."
+    ]
+  },
+  {
+    "id": "m08",
+    "question": "Un défenseur tire un coup franc directement dans son propre but sans que personne ne touche le ballon : quelle reprise est accordée à l’adversaire et à quel moment le ballon y est-il en jeu ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 139,
+        "anchor": "Si un coup franc direct ou indirect est tiré directement"
+      },
+      {
+        "page": 159,
+        "anchor": "botté et a clairement bougé, même s’il n’est"
+      }
+    ],
+    "answer": "Un corner est accordé à l’équipe adverse ; sur ce corner, le ballon est en jeu dès qu’il a été botté et a clairement bougé, même s’il n’est pas sorti de la surface de coin.",
+    "distractor": {
+      "chunk_id": "fixed-1600-0005",
+      "score": 0.1061
+    },
+    "chained": true,
+    "etapes": [
+      "p.139 : établit qu’un coup franc tiré directement dans le but de l’équipe de l’exécutant entraîne un corner pour l’adversaire.",
+      "p.159 : précise que sur ce corner, le ballon est en jeu dès qu’il a été botté et a clairement bougé, même sans sortir de la surface de coin."
+    ]
+  },
+  {
+    "id": "m09",
+    "question": "Un défenseur commence à retenir un attaquant hors de la surface de réparation et continue à l’intérieur : quelle reprise est accordée, et où doivent se tenir les autres joueurs pendant cette reprise ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 129,
+        "anchor": "Si un défenseur commence à tenir un attaquant à l’extérieur"
+      },
+      {
+        "page": 143,
+        "anchor": "Tous les joueurs autres que le tireur et le gardien de but"
+      }
+    ],
+    "answer": "Un penalty est accordé ; tous les autres joueurs doivent se trouver dans les limites du terrain, hors de la surface de réparation, derrière le point de penalty et à au moins 9,15 m de celui-ci.",
+    "chained": true,
+    "etapes": [
+      "p.129 : établit que retenir un attaquant hors de la surface puis poursuivre dedans entraîne un penalty.",
+      "p.143 : précise que sur ce penalty, tous les joueurs autres que le tireur et le gardien doivent se placer sur le terrain, hors de la surface, derrière le point de penalty et à au moins 9,15 m."
+    ]
+  },
+  {
+    "id": "m10",
+    "question": "Un gardien lâche le ballon des mains dans sa surface de but puis le reprend aussitôt des mains avant qu’un autre joueur ne le touche : quelle reprise est accordée et où exactement doit-elle être exécutée ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 126,
+        "anchor": "Un coup franc indirect est accordé si, à l’intérieur de sa"
+      },
+      {
+        "page": 139,
+        "anchor": "Les coups francs indirects accordés à l’équipe en attaque"
+      }
+    ],
+    "answer": "Un coup franc indirect est accordé à l’équipe en attaque ; l’infraction ayant eu lieu dans la surface de but adverse, ce coup franc indirect doit être exécuté au point le plus proche sur la ligne de la surface de but parallèle à la ligne de but.",
+    "distractor": {
+      "chunk_id": "fixed-1600-0034",
+      "score": 0.1638
+    },
+    "chained": true,
+    "etapes": [
+      "p.126 : qualifie cette reprise du ballon à la main par le gardien dans sa surface comme une infraction sanctionnée par un coup franc indirect.",
+      "p.139 : précise que ce coup franc indirect offensif pour une infraction dans la surface de but adverse s’exécute au point le plus proche sur la ligne de la surface de but parallèle à la ligne de but."
+    ],
+    "distractor_exclude": [
+      "fixed-1600-0033"
+    ]
+  },
+  {
+    "id": "m11",
+    "question": "Quelle reprise sanctionne un gardien qui garde le ballon en main plus de huit secondes, et quelle reprise est accordée si un coup de pied de but n’est pas exécuté avant la fin du décompte de cinq secondes ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 127,
+        "anchor": "Un corner est accordé si un gardien de but conserve le"
+      },
+      {
+        "page": 155,
+        "anchor": "des cinq secondes, main levée. Si le coup de pied de but"
+      }
+    ],
+    "answer": "Dans les deux cas, un corner est accordé à l’équipe adverse : si le gardien conserve le ballon à la main plus de huit secondes dans sa surface, ou si le coup de pied de but n’est pas exécuté au terme du décompte de cinq secondes.",
+    "chained": false
+  },
+  {
+    "id": "m12",
+    "question": "Comment l’arbitre matérialise-t-il les cinq dernières secondes des huit secondes du gardien, et dans quelle surface de coin le corner sanctionnant cette infraction est-il placé ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 128,
+        "anchor": "L’arbitre doit par ailleurs effectuer un décompte visuel"
+      },
+      {
+        "page": 159,
+        "anchor": "l’endroit où se situait le gardien au moment où l’infraction"
+      }
+    ],
+    "answer": "L’arbitre effectue un décompte visuel des cinq dernières secondes, main levée ; le corner est ensuite placé dans la surface de coin du côté le plus proche de l’endroit où se situait le gardien lorsque l’infraction a été signalée.",
+    "distractor": {
+      "chunk_id": "fixed-1600-0035",
+      "score": 0.0824
+    },
+    "chained": false,
+    "distractor_exclude": [
+      "fixed-1600-0010",
+      "fixed-1600-0033",
+      "fixed-1600-0034",
+      "fixed-1600-0054",
+      "fixed-1600-0055",
+      "fixed-1600-0056"
+    ]
+  },
+  {
+    "id": "m13",
+    "question": "Un défenseur retient un attaquant dans sa surface de réparation pour détruire une occasion manifeste : quelle sanction disciplinaire encourt-il si le jeu est arrêté, et qu’en est-il en 2026/27 si l’avantage mène à un but ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 132,
+        "anchor": "toutes les autres circonstances (par exemple tenir, tirer"
+      },
+      {
+        "page": 193,
+        "anchor": "sauf si un but est marqué par l’équipe non fautive du"
+      }
+    ],
+    "answer": "Retenir un adversaire sans possibilité de jouer le ballon pour annihiler une occasion manifeste entraîne l’exclusion malgré le penalty ; en 2026/27, si l’arbitre applique l’avantage et qu’un but est marqué du fait de cet avantage, aucune sanction disciplinaire n’est infligée.",
+    "chained": false
+  },
+  {
+    "id": "m14",
+    "question": "Un attaquant est blessé par un tacle effectué sans se soucier du danger qu’il lui fait courir : quelle sanction disciplinaire reçoit le fautif, et le blessé peut-il rester sur le terrain pour être soigné selon la modification 2026/27 ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 123,
+        "anchor": "On parle d’attitude « inconsidérée » lorsqu’un joueur agit"
+      },
+      {
+        "page": 188,
+        "anchor": "Si un joueur est blessé à la suite d’une faute avec contact"
+      }
+    ],
+    "answer": "Une faute commise de manière inconsidérée entraîne un avertissement (carton jaune) ; selon la modification 2026/27, le joueur blessé à la suite d’une faute avec contact valant carton jaune peut rester sur le terrain pour être évalué ou soigné, même si ce n’est pas rapide.",
+    "distractor": {
+      "chunk_id": "fixed-1600-0002",
+      "score": 0.0778
+    },
+    "chained": false
+  },
+  {
+    "id": "m15",
+    "question": "Lors d’un penalty, le tireur talonne le ballon vers l’arrière : par quelle reprise le jeu repart-il pour la défense et où les attaquants doivent-ils se placer avant la mise en jeu ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 145,
+        "anchor": "En revanche, le jeu devra être interrompu et devra reprendre"
+      },
+      {
+        "page": 140,
+        "anchor": "hors de la surface de réparation pour les coups francs"
+      }
+    ],
+    "answer": "Le jeu est interrompu et reprend par un coup franc indirect pour la défense dans sa surface ; les attaquants doivent se tenir hors de la surface de réparation (et à au moins 9,15 m du ballon) jusqu’à ce que le ballon soit en jeu.",
+    "chained": true,
+    "etapes": [
+      "p.145 : établit qu’un penalty tiré vers l’arrière entraîne l’arrêt du jeu et un coup franc indirect pour la défense dans sa propre surface.",
+      "p.140 : précise que pour ce coup franc accordé à une équipe dans sa propre surface de réparation, tous les adversaires doivent se placer hors de la surface jusqu’à la mise en jeu."
+    ]
+  },
+  {
+    "id": "m16",
+    "question": "Que décide l’arbitre lorsqu’un exécutant projette volontairement et sans violence le ballon sur un adversaire pour le rejouer sur coup franc, puis sur rentrée de touche ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 140,
+        "anchor": "Si un joueur effectuant correctement un coup franc botte"
+      },
+      {
+        "page": 151,
+        "anchor": "Si un joueur effectuant une rentrée de touche correctement"
+      }
+    ],
+    "answer": "Dans les deux situations (coup franc ou rentrée de touche correctement exécuté, de manière ni imprudente, ni inconsidérée, ni violente), l’arbitre doit permettre au jeu de se poursuivre.",
+    "distractor": {
+      "chunk_id": "fixed-1600-0017",
+      "score": 0.159
+    },
+    "chained": false
+  },
+  {
+    "id": "m17",
+    "question": "Que décide l’arbitre si un adversaire entre dans la surface et touche le ballon avant sa mise en jeu sur un coup franc défensif, et à quel moment le ballon est-il en jeu sur un coup de pied de but ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 141,
+        "anchor": "Si un adversaire se trouvant dans la surface de réparation"
+      },
+      {
+        "page": 155,
+        "anchor": "Le ballon est en jeu dès qu’il est botté et a clairement"
+      }
+    ],
+    "answer": "Le coup franc défensif doit être retiré si l’adversaire touche ou dispute le ballon avant qu’il soit en jeu ; sur un coup de pied de but, le ballon est en jeu dès qu’il est botté et a clairement bougé.",
+    "chained": false
+  },
+  {
+    "id": "m18",
+    "question": "Sur une rentrée de touche, le ballon entre directement dans le propre but de l’exécutant : quelle reprise est accordée et à quelle distance minimale les adversaires de l’exécutant de cette reprise doivent-ils se tenir ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 151,
+        "anchor": "si le ballon pénètre dans le but de l’exécutant, un corner"
+      },
+      {
+        "page": 159,
+        "anchor": "Les adversaires doivent se tenir au moins à 9,15 m de la"
+      }
+    ],
+    "answer": "Un corner est accordé à l’équipe adverse ; jusqu’à ce que le ballon soit en jeu sur ce corner, les adversaires doivent se tenir au moins à 9,15 m de la surface de coin.",
+    "distractor": {
+      "chunk_id": "fixed-1600-0054",
+      "score": 0.1428
+    },
+    "chained": true,
+    "etapes": [
+      "p.151 : établit qu’une rentrée de touche entrant directement dans le propre but de l’exécutant entraîne un corner.",
+      "p.159 : indique que sur ce corner, les adversaires doivent se tenir au moins à 9,15 m de la surface de coin jusqu’à ce que le ballon soit en jeu."
+    ],
+    "distractor_exclude": [
+      "fixed-1600-0024"
+    ]
+  },
+  {
+    "id": "m19",
+    "question": "Où s’exécute un coup franc indirect offensif accordé dans la surface de but adverse, et la modification 2026/27 de la Loi 5 permet-elle d’appliquer l’avantage après une reprise incorrecte ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 139,
+        "anchor": "Les coups francs indirects accordés à l’équipe en attaque"
+      },
+      {
+        "page": 187,
+        "anchor": "Confirmation que l’arbitre peut appliquer la règle de"
+      }
+    ],
+    "answer": "Le coup franc indirect offensif s’exécute au point le plus proche sur la ligne de la surface de but parallèle à la ligne de but ; selon la modification 2026/27 de la Loi 5, l’arbitre peut appliquer l’avantage en cas de reprise incorrecte si l’adversaire récupère la possession.",
+    "chained": false
+  },
+  {
+    "id": "m20",
+    "question": "Comment le ballon doit-il être placé sur un penalty, et quelle position doivent avoir les pieds de l’exécutant lors d’une rentrée de touche ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 143,
+        "anchor": "du ballon doit être en contact avec le centre du point"
+      },
+      {
+        "page": 151,
+        "anchor": "avoir, au moins partiellement, les deux pieds sur la ligne"
+      }
+    ],
+    "answer": "Sur penalty, le ballon immobile doit toucher le centre du point de penalty (ou être à son aplomb) ; sur rentrée de touche, l’exécutant doit avoir, au moins partiellement, les deux pieds sur la ligne de touche ou à l’extérieur du terrain.",
+    "distractor": {
+      "chunk_id": "fixed-1600-0001",
+      "score": 0.1625
+    },
+    "chained": false
+  },
+  {
+    "id": "m21",
+    "question": "Quelle position le pied du gardien doit-il avoir au moment du tir d’un penalty, et où doivent se tenir les adversaires jusqu’à la mise en jeu d’un coup de pied de but ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 144,
+        "anchor": "Au moment du tir, le gardien de but doit avoir au moins un"
+      },
+      {
+        "page": 155,
+        "anchor": "Les adversaires doivent se trouver en dehors de la surface"
+      }
+    ],
+    "answer": "Au moment du tir d’un penalty, le gardien doit avoir au moins un pied sur ou derrière sa ligne de but (ou au même niveau en l’air) ; sur un coup de pied de but, les adversaires doivent se trouver en dehors de la surface de réparation jusqu’à ce que le ballon soit en jeu.",
+    "chained": false
+  },
+  {
+    "id": "m22",
+    "question": "Quelle sanction reçoit le gardien dont l’infraction fait retirer un penalty puis s’il récidive, et quelle sanction s’applique si le tireur d’un corner retouche le ballon de la main ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 145,
+        "anchor": "le gardien de but reçoit une mise en garde lors d’une"
+      },
+      {
+        "page": 160,
+        "anchor": "Et si l’exécutant commet une main :"
+      }
+    ],
+    "answer": "Le gardien reçoit une mise en garde à la première infraction entraînant un nouveau tir, puis un avertissement en cas de récidive durant le match ; si le tireur d’un corner commet une main en retouchant le ballon, un coup franc direct (ou penalty dans sa surface, sauf pour le gardien) est accordé.",
+    "distractor": {
+      "chunk_id": "fixed-1600-0053",
+      "score": 0.1236
+    },
+    "chained": false
+  },
+  {
+    "id": "m23",
+    "question": "En cas de double contact accidentel des deux pieds par le tireur, quelle décision diffère entre un penalty manqué (Loi 14) et un tir au but manqué selon la modification 2026/27 (Loi 10) ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 144,
+        "anchor": "• si le ballon entre dans le but sur la tentative, le"
+      },
+      {
+        "page": 192,
+        "anchor": "· si le ballon n’entre pas dans le but sur la tentative, le"
+      }
+    ],
+    "answer": "Si le ballon entre dans le but, la tentative est retirée dans les deux cas ; s’il n’entre pas, un coup franc indirect est accordé sur penalty, alors que pendant les tirs au but le tir est simplement considéré comme raté.",
+    "chained": false
+  },
+  {
+    "id": "m24",
+    "question": "Ballon en jeu hors de la surface, un joueur resté sur le terrain commet une faute contre un agent extérieur : par quelle reprise le jeu repart-il et à quelle équipe est-elle attribuée selon la modification 2026/27 ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 136,
+        "anchor": "reprend par une balle à terre, à moins qu’un coup franc"
+      },
+      {
+        "page": 191,
+        "anchor": "le ballon se trouvait en dehors de la surface de réparation"
+      }
+    ],
+    "answer": "Le joueur n’ayant pas quitté le terrain sans permission, le jeu reprend par une balle à terre ; hors de la surface, elle est donnée selon la modification 2026/27 à l’équipe qui aurait conservé ou récupéré la possession (à défaut, à celle qui a touché le ballon en dernier).",
+    "distractor": {
+      "chunk_id": "fixed-1600-0001",
+      "score": 0.1277
+    },
+    "chained": true,
+    "etapes": [
+      "p.136 : établit qu’une faute contre un agent extérieur par un joueur resté sur le terrain entraîne une reprise par balle à terre.",
+      "p.191 : précise que cette balle à terre hors de la surface est donnée en 2026/27 à l’équipe qui aurait conservé ou récupéré la possession (ou à défaut à celle ayant touché le ballon en dernier)."
+    ]
+  },
+  {
+    "id": "m25",
+    "question": "Un gardien laisse expirer le décompte de cinq secondes sur un coup de pied de but : quelle reprise est accordée à l’adversaire et un attaquant qui reçoit directement le ballon sur cette reprise peut-il être signalé hors-jeu ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 155,
+        "anchor": "fin des cinq secondes, un corner est accordé à l’équipe"
+      },
+      {
+        "page": 119,
+        "anchor": "Il n’y a pas d’infraction de hors-jeu quand un joueur"
+      }
+    ],
+    "answer": "À la fin des cinq secondes, un corner est accordé à l’équipe adverse ; il n’y a pas d’infraction de hors-jeu lorsqu’un joueur reçoit le ballon directement sur un corner.",
+    "chained": false
+  },
+  {
+    "id": "m26",
+    "question": "Quelles sanctions frappent un adversaire qui gêne abusivement l’exécutant d’une rentrée de touche déjà jouée, et que décide l’arbitre pour toute autre infraction non listée sur un corner ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 152,
+        "anchor": "Un joueur de l’équipe adverse qui distrait ou gêne"
+      },
+      {
+        "page": 160,
+        "anchor": "Pour toute autre infraction, le corner doit être rejoué."
+      }
+    ],
+    "answer": "L’adversaire est averti pour comportement antisportif et, si la rentrée de touche a déjà été exécutée, un coup franc indirect est accordé ; pour toute autre infraction sur un corner, celui-ci doit être rejoué.",
+    "distractor": {
+      "chunk_id": "fixed-1600-0004",
+      "score": 0.1383
+    },
+    "chained": false
+  },
+  {
+    "id": "m27",
+    "question": "Sur une rentrée de touche, le ballon entre directement dans le but adverse sans toucher personne : quelle reprise est accordée et où doivent se tenir les adversaires de l’exécutant de cette reprise jusqu’à ce que le ballon soit en jeu ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 151,
+        "anchor": "si le ballon pénètre dans le but adverse, un coup de pied"
+      },
+      {
+        "page": 155,
+        "anchor": "Les adversaires doivent se trouver en dehors de la surface"
+      }
+    ],
+    "answer": "Le but n’est pas valable et un coup de pied de but est accordé ; jusqu’à ce que le ballon soit en jeu sur ce coup de pied de but, les adversaires doivent se tenir en dehors de la surface de réparation.",
+    "chained": true,
+    "etapes": [
+      "p.151 : précise qu’une rentrée de touche entrant directement dans le but adverse n’est pas un but et entraîne un coup de pied de but.",
+      "p.155 : indique que sur ce coup de pied de but, les adversaires doivent rester en dehors de la surface de réparation jusqu’à la mise en jeu."
+    ]
+  },
+  {
+    "id": "m28",
+    "question": "Peut-on marquer sans autre touche contre l’adversaire depuis un coup de pied de but, et quelle reprise est accordée si un corner entre directement dans le but de son propre exécutant ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 155,
+        "anchor": "Un but peut être marqué directement sur coup de pied de but"
+      },
+      {
+        "page": 159,
+        "anchor": "un corner sera accordé à l’adversaire."
+      }
+    ],
+    "answer": "Oui, un but peut être marqué directement contre l’équipe adverse sur coup de pied de but ; si un corner entre directement dans le but de l’exécutant, un corner est accordé à l’adversaire.",
+    "distractor": {
+      "chunk_id": "fixed-1600-0033",
+      "score": 0.206
+    },
+    "chained": false,
+    "distractor_exclude": [
+      "fixed-1600-0032"
+    ]
+  },
+  {
+    "id": "m29",
+    "question": "Un défenseur botte un coup de pied de but directement dans son propre but sans qu’aucun autre joueur ne touche le ballon : quelle reprise est accordée à l’adversaire et peut-on retirer le drapeau avant de l’exécuter ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 155,
+        "anchor": "le but de l’exécutant, un corner sera accordé à l’équipe"
+      },
+      {
+        "page": 159,
+        "anchor": "Le drapeau de coin ne peut être enlevé."
+      }
+    ],
+    "answer": "Un corner est accordé à l’équipe adverse (pas de but) ; lors de son exécution, le drapeau de coin ne peut pas être enlevé.",
+    "chained": true,
+    "etapes": [
+      "p.155 : établit qu’un coup de pied de but entrant directement dans le but de l’exécutant entraîne un corner pour l’équipe adverse.",
+      "p.159 : précise que lors de l’exécution de ce corner, le drapeau de coin ne peut être enlevé."
+    ]
+  },
+  {
+    "id": "m30",
+    "question": "Comment le ballon doit-il être joué sur un corner, et à quelle condition un corner accordé à tort peut-il être analysé en vidéo selon la modification 2026/27 ?",
+    "type": "multi",
+    "needs": [
+      {
+        "page": 159,
+        "anchor": "Le ballon doit être immobile et doit être botté par un"
+      },
+      {
+        "page": 200,
+        "anchor": "e. Corner manifestement accordé à tort, sous réserve que la"
+      }
+    ],
+    "answer": "Sur un corner, le ballon doit être immobile et botté par un joueur de l’équipe qui attaque ; en 2026/27, un corner manifestement accordé à tort peut être analysé à la discrétion des compétitions, à condition d’être rectifié immédiatement sans retarder la reprise du jeu.",
+    "distractor": {
+      "chunk_id": "fixed-1600-0002",
+      "score": 0.1008
+    },
+    "chained": false
+  }
+]

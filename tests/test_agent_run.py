@@ -5,9 +5,14 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from agent.llm import FakeLLM
 from agent.run import run_agent
 from lab.quota_probe import Reponse
+from rag.chunking import make_chunks
+from rag.config import DEFAULT_PAGES_PATH
+from rag.corpus import load_pages
 
 
 def _scripted_llm() -> FakeLLM:
@@ -473,3 +478,82 @@ def test_question_en_echec_retentee_a_la_reprise(tmp_path: Path) -> None:
     qids = [json.loads(line)["qid"] for line in answers]
     assert len(qids) == 2
     assert len(set(qids)) == 2
+
+
+def test_run_agent_m3_trace_distracteur(tmp_path: Path) -> None:
+    """run_agent sur questions-m3.json trace distractor_id et deja_recupere sur les 15 pairs."""
+    out_dir = tmp_path / "out"
+    questions = json.loads(Path("data/questions-m3.json").read_text(encoding="utf-8"))
+    by_qid = {q["id"]: q for q in questions}
+    pages = load_pages(Path(DEFAULT_PAGES_PATH))
+    chunks_by_id = {c["id"]: c for c in make_chunks(pages, "fixed-1600")}
+
+    rc = run_agent(
+        questions_path=Path("data/questions-m3.json"),
+        out_dir=out_dir,
+        variant="fixed-1600",
+        max_calls=150,
+        deadline_seconds=780.0,
+        limit=None,
+        use_fake_embedder=True,
+        llm=_scripted_llm(),
+        cache_path=tmp_path / "llm.json",
+        vector_cache_path=tmp_path / "vectors.json",
+        index_dir=tmp_path / "index",
+        sleep=lambda _: None,
+    )
+    assert rc == 0
+
+    lines = (out_dir / "answers.jsonl").read_text(encoding="utf-8").strip().splitlines()
+    assert len(lines) == 30
+
+    even_count = 0
+    odd_count = 0
+    for line in lines:
+        row = json.loads(line)
+        qid = row["qid"]
+        q = by_qid[qid]
+        if "distractor" in q:
+            even_count += 1
+            expected_cid = q["distractor"]["chunk_id"]
+            assert row["distractor_id"] == expected_cid
+            assert isinstance(row["distracteur_deja_recupere"], bool)
+            rep_traces = [
+                json.loads((out_dir / "traces" / f"{tid}.json").read_text(encoding="utf-8"))
+                for tid in row["trace_ids"]
+            ]
+            rep_prompts = [tr["prompt"] for tr in rep_traces if tr["node"] == "repondre"]
+            assert any(chunks_by_id[expected_cid]["text"] in p for p in rep_prompts)
+        else:
+            odd_count += 1
+            assert "distractor_id" not in row
+            assert "distracteur_deja_recupere" not in row
+
+    assert even_count == 15
+    assert odd_count == 15
+
+
+def test_distracteur_variante_incompatible_refusee(tmp_path: Path) -> None:
+    """run_agent avec distracteurs et variant != fixed-1600 lève ValueError sans appel LLM."""
+    out_dir = tmp_path / "out"
+    fake = _scripted_llm()
+
+    with pytest.raises(ValueError, match="fixed-800"):
+        run_agent(
+            questions_path=Path("data/questions-m3.json"),
+            out_dir=out_dir,
+            variant="fixed-800",
+            max_calls=150,
+            deadline_seconds=780.0,
+            limit=None,
+            use_fake_embedder=True,
+            llm=fake,
+            cache_path=tmp_path / "llm.json",
+            vector_cache_path=tmp_path / "vectors.json",
+            index_dir=tmp_path / "index",
+            sleep=lambda _: None,
+        )
+
+    assert fake.call_count == 0
+    traces_dir = out_dir / "traces"
+    assert not traces_dir.exists() or list(traces_dir.glob("*")) == []

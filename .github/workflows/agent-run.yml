@@ -31,6 +31,14 @@ on:
         required: false
         default: false
         type: boolean
+      questions:
+        description: "Fichier de questions (M2 par défaut, M3 multi-étapes + distracteurs)"
+        required: false
+        default: "data/questions.json"
+        type: choice
+        options:
+          - data/questions.json
+          - data/questions-m3.json
 
 permissions:
   contents: read
@@ -102,11 +110,13 @@ jobs:
           MAX_CALLS: ${{ inputs.max_calls }}
           DEADLINE_SECONDS: ${{ inputs.deadline_seconds }}
           LIMIT: ${{ inputs.limit }}
+          QUESTIONS: ${{ inputs.questions }}
         run: |
           set +e
           ARGS=(
             --max-calls "$MAX_CALLS"
             --deadline-seconds "$DEADLINE_SECONDS"
+            --questions "$QUESTIONS"
             --out results/agent-run
           )
           if [ -n "$LIMIT" ]; then
@@ -135,6 +145,7 @@ jobs:
         if: ${{ always() && !inputs.real_tests }}
         env:
           REQUIRE_ZERO_CALLS: ${{ inputs.require_zero_calls }}
+          QUESTIONS: ${{ inputs.questions }}
         run: |
           uv run python - << 'EOF'
           import json
@@ -142,8 +153,9 @@ jobs:
           from pathlib import Path
 
           rc = os.environ.get("AGENT_EXIT_CODE", "?")
+          questions_file = os.environ["QUESTIONS"]
           summary_path = Path("results/agent-run/summary.json")
-          lines = ["## Résumé M2 — Agent LangGraph", "", f"- Code de sortie : `{rc}`"]
+          lines = [f"## Résumé Agent LangGraph ({questions_file})", "", f"- Code de sortie : `{rc}`"]
           if summary_path.exists():
               s = json.loads(summary_path.read_text(encoding="utf-8"))
               lines.extend([
@@ -166,5 +178,5 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
-          name: agent-run-results
+          name: ${{ inputs.questions == 'data/questions-m3.json' && 'agent-run-results-m3' || 'agent-run-results' }}
           path: results/agent-run/
