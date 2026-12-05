@@ -11,6 +11,7 @@ from lab.agreement import (
     LABELS,
     align,
     cohen_kappa,
+    compute_agreement_report,
     confusion,
     disagreements,
     load_judge_notes,
@@ -93,3 +94,31 @@ def test_mesure_reelle_m3c() -> None:
         {"qid": "q15", "humain": "juste", "juge": "partiel"},
         {"qid": "q35", "humain": "juste", "juge": "partiel"},
     ]
+
+
+def test_accord_sous_ensemble_exclut_non_notees(tmp_path: Path) -> None:
+    """Une fiche partielle de 3 questions face à 5 notes du juge donne n_communes=3 et 2 exclues."""
+    sheet_path = tmp_path / "sheet.md"
+    sheet_path.write_text(
+        "# Fiche de notation humaine à l'aveugle (M3)\n\n"
+        "## m03\nNote : juste\n\n"
+        "## m12\nNote : partiel\n\n"
+        "## m27\nNote : faux\n",
+        encoding="utf-8",
+    )
+    judge_path = tmp_path / "judge.jsonl"
+    judge_rows = [
+        {"qid": "m01", "note": "juste"},
+        {"qid": "m03", "note": "juste"},
+        {"qid": "m06", "note": "juste"},
+        {"qid": "m12", "note": "partiel"},
+        {"qid": "m27", "note": "juste"},
+    ]
+    judge_path.write_text(
+        "\n".join(json.dumps(r) for r in judge_rows) + "\n",
+        encoding="utf-8",
+    )
+
+    report = compute_agreement_report(sheet_path, judge_path)
+    assert report["n_communes"] == 3
+    assert report["exclues"] == ["m01", "m06"]
