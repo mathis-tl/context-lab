@@ -80,13 +80,22 @@ def _add_usage(total: dict[str, int], usage: dict[str, int] | None) -> dict[str,
     return out
 
 
+def chunk_segment(c: dict[str, Any]) -> dict[str, Any]:
+    """Construit le segment formaté d'un chunk pour les prompts de l'agent.
+
+    Entrée : c (dict) contenant id, page_start, page_end et text.
+    Comment : préfixe le texte du chunk par son en-tête [Chunk <id> | pages <début>-<fin>]
+    suivi d'un saut de ligne, puis délègue à make_segment avec le type 'chunk'.
+    Sortie : dict segment {id, type, source, text, n_tokens_est}.
+    """
+    cid = str(c["id"])
+    header = f"[Chunk {cid} | pages {c['page_start']}-{c['page_end']}]\n"
+    return make_segment(f"chunk-{cid}", "chunk", cid, f"{header}{c['text']}\n\n")
+
+
 def _context_segments(state: AgentState) -> list[dict[str, Any]]:
     """Construit les segments chunk, tool_output et history depuis l'état courant."""
-    segs: list[dict[str, Any]] = []
-    for c in state["chunks"]:
-        cid = str(c["id"])
-        header = f"[Chunk {cid} | pages {c['page_start']}-{c['page_end']}]\n"
-        segs.append(make_segment(f"chunk-{cid}", "chunk", cid, f"{header}{c['text']}\n\n"))
+    segs: list[dict[str, Any]] = [chunk_segment(c) for c in state["chunks"]]
     for idx, outil in enumerate(state["outils"], start=1):
         page_num = outil["page"]
         segs.append(

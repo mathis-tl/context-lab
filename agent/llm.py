@@ -108,9 +108,10 @@ class FakeLLM:
 def build_llm_params(config: dict[str, Any]) -> dict[str, Any]:
     """Extrait les paramètres de génération qui entrent dans l'empreinte de cache.
 
-    Entrée : config (dict) contenant temperature, max_output_tokens et éventuellement thinking_level.
-    Comment : copie temperature et max_output_tokens ; ajoute thinking_level uniquement si la
-    clé est présente dans config afin de préserver les clés de cache existantes sans cette option.
+    Entrée : config (dict) contenant temperature, max_output_tokens et éventuellement
+    thinking_level ou repetition.
+    Comment : copie temperature et max_output_tokens ; ajoute thinking_level si présent et
+    repetition (entier) uniquement si > 0 afin de préserver les clés de cache existantes.
     Sortie : dict des paramètres canoniques pour compute_llm_cache_key et _call_real_with_retry.
     """
     params: dict[str, Any] = {
@@ -119,6 +120,8 @@ def build_llm_params(config: dict[str, Any]) -> dict[str, Any]:
     }
     if "thinking_level" in config:
         params["thinking_level"] = config["thinking_level"]
+    if (config.get("repetition") or 0) > 0:
+        params["repetition"] = int(config["repetition"])
     return params
 
 
