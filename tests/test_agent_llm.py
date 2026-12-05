@@ -7,13 +7,14 @@ from pathlib import Path
 
 import pytest
 
-from agent.config import AGENT_LLM
+from agent.config import AGENT_LLM, LLM_RETRY_BACKOFFS
 from agent.llm import (
     CachedLLMClient,
     FakeLLM,
     LLMCallError,
     MaxCallsReached,
     check_llm_budget,
+    compute_llm_cache_key,
 )
 from lab.quota_probe import Reponse
 from rag.embeddings import DeadlineReached
@@ -407,3 +408,152 @@ def test_retry_after_sous_echeance_attend(tmp_path: Path) -> None:
     assert res.text == "ok"
     assert client.calls_made == 2
     assert clk.sleeps[0] == 2.0
+
+
+def test_agent_payload_has_no_thinking_config(tmp_path: Path) -> None:
+    """H1 : avec AGENT_LLM, le payload n'a pas thinkingConfig et generationConfig reste identique."""
+    captured: list[dict[str, object]] = []
+
+    def mock_send(method: str, url: str, body: bytes | None) -> Reponse:
+        assert body is not None
+        captured.append(json.loads(body.decode("utf-8")))
+        return Reponse(200, {}, _ok_body("ok"))
+
+    client = CachedLLMClient(
+        config=AGENT_LLM,
+        cache_path=tmp_path / "llm.json",
+        max_calls=5,
+        sleep=lambda _: None,
+        send=mock_send,
+    )
+    client.generate("prompt agent")
+
+    assert len(captured) == 1
+    gen_cfg = captured[0]["generationConfig"]
+    assert isinstance(gen_cfg, dict)
+    assert "thinkingConfig" not in gen_cfg
+    assert set(gen_cfg.keys()) == {"temperature", "maxOutputTokens"}
+
+
+def test_agent_cache_key_unchanged_without_thinking(tmp_path: Path) -> None:
+    """H2 : pour AGENT_LLM sans thinking_level, la clé de cache M2 est inchangée."""
+    prompt = "prompt fixe M2"
+    cache_path = tmp_path / "llm.json"
+    client = CachedLLMClient(
+        config=AGENT_LLM,
+        cache_path=cache_path,
+        max_calls=5,
+        sleep=lambda _: None,
+        send=lambda m, u, b: Reponse(200, {}, _ok_body("ok")),
+    )
+    client.generate(prompt)
+
+    expected_key = compute_llm_cache_key(
+        "gemini",
+        AGENT_LLM["model"],
+        {"temperature": 0.0, "max_output_tokens": 1024},
+        prompt,
+    )
+    cache_data = json.loads(cache_path.read_text(encoding="utf-8"))
+    assert list(cache_data.keys()) == [expected_key]
+
+
+def test_thinking_level_in_payload_and_cache_key(tmp_path: Path) -> None:
+    """H3 : thinking_level='minimal' est envoyé dans le payload et isole la clé de cache."""
+    prompt = "même prompt"
+    captured: list[dict[str, object]] = []
+
+    def mock_send(method: str, url: str, body: bytes | None) -> Reponse:
+        assert body is not None
+        captured.append(json.loads(body.decode("utf-8")))
+        return Reponse(200, {}, _ok_body("ok"))
+
+    cfg_without = dict(AGENT_LLM)
+    cfg_with = {**AGENT_LLM, "thinking_level": "minimal"}
+
+    cache_without = tmp_path / "without.json"
+    cache_with = tmp_path / "with.json"
+
+    c1 = CachedLLMClient(
+        config=cfg_without,
+        cache_path=cache_without,
+        max_calls=5,
+        sleep=lambda _: None,
+        send=mock_send,
+    )
+    c2 = CachedLLMClient(
+        config=cfg_with,
+        cache_path=cache_with,
+        max_calls=5,
+        sleep=lambda _: None,
+        send=mock_send,
+    )
+    c1.generate(prompt)
+    c2.generate(prompt)
+
+    assert len(captured) == 2
+    gen_cfg = captured[1]["generationConfig"]
+    assert isinstance(gen_cfg, dict)
+    assert gen_cfg["thinkingConfig"] == {"thinkingLevel": "minimal"}
+
+    key1 = next(iter(json.loads(cache_without.read_text(encoding="utf-8")).keys()))
+    key2 = next(iter(json.loads(cache_with.read_text(encoding="utf-8")).keys()))
+    assert key1 != key2
+
+
+def test_custom_retry_backoffs_used(tmp_path: Path) -> None:
+    """H4 : retry_backoffs=(1.0, 1.0) contrôle les attentes et le nombre de tentatives."""
+    clk1 = FakeClock()
+    cfg = {**AGENT_LLM, "rpm": 10000, "retry_backoffs": (1.0, 1.0)}
+    reponses = [
+        Reponse(503, {}, "surcharge 1"),
+        Reponse(503, {}, "surcharge 2"),
+        Reponse(200, {}, _ok_body("succès")),
+    ]
+    c1 = CachedLLMClient(
+        config=cfg,
+        cache_path=tmp_path / "llm1.json",
+        max_calls=10,
+        clock=clk1,
+        sleep=clk1.sleep,
+        send=lambda m, u, b: reponses.pop(0),
+    )
+    res = c1.generate("prompt")
+    assert res.text == "succès"
+    assert c1.calls_made == 3
+    assert clk1.sleeps == [1.0, 1.0]
+
+    clk2 = FakeClock()
+    c2 = CachedLLMClient(
+        config=cfg,
+        cache_path=tmp_path / "llm2.json",
+        max_calls=10,
+        clock=clk2,
+        sleep=clk2.sleep,
+        send=lambda m, u, b: Reponse(503, {}, "toujours 503"),
+    )
+    with pytest.raises(LLMCallError) as exc_info:
+        c2.generate("prompt")
+
+    assert exc_info.value.classe == "retry_epuise"
+    assert exc_info.value.essais == 3
+    assert clk2.sleeps == [1.0, 1.0]
+
+
+def test_default_retry_backoffs_unchanged(tmp_path: Path) -> None:
+    """H4 : sans retry_backoffs, les attentes et tentatives suivent LLM_RETRY_BACKOFFS."""
+    clk = FakeClock()
+    client = CachedLLMClient(
+        config=AGENT_LLM,
+        cache_path=tmp_path / "llm.json",
+        max_calls=10,
+        clock=clk,
+        sleep=clk.sleep,
+        send=lambda m, u, b: Reponse(503, {}, "toujours 503"),
+    )
+    with pytest.raises(LLMCallError) as exc_info:
+        client.generate("prompt")
+
+    assert exc_info.value.classe == "retry_epuise"
+    assert exc_info.value.essais == len(LLM_RETRY_BACKOFFS) + 1
+    assert clk.sleeps == list(LLM_RETRY_BACKOFFS)

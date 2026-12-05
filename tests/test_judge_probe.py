@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from lab.judge_probe import parse_note, run_judge_probe
+from lab.judge_probe import build_judge_config, parse_note, run_judge_probe
 from lab.quota_probe import Reponse
 
 
@@ -361,3 +361,11 @@ def test_m2_answers_snapshot_matches_questions() -> None:
     assert {q["id"] for q in questions} == {row["qid"] for row in lines}
     for row in lines:
         assert isinstance(row.get("reponse"), str) and row["reponse"].strip()
+
+
+def test_judge_config_minimal_thinking_and_short_backoffs() -> None:
+    """H5 : build_judge_config porte thinking_level='minimal', retry_backoffs=(1.0,)*8 et rpm=25."""
+    cfg = build_judge_config("x")
+    assert cfg["thinking_level"] == "minimal"
+    assert cfg["retry_backoffs"] == (1.0,) * 8
+    assert cfg["rpm"] == 25

@@ -20,6 +20,7 @@ from agent.llm import (
     CachedLLMClient,
     LLMCallError,
     MaxCallsReached,
+    build_llm_params,
     check_llm_budget,
     compute_llm_cache_key,
     load_llm_cache,
@@ -28,7 +29,7 @@ from agent.llm import (
 from lab.quota_probe import Reponse, extract_tokens, transport_gemini
 from rag.embeddings import DeadlineReached
 
-JUDGE_PROMPT_VERSION = "v0"
+JUDGE_PROMPT_VERSION = "v0-min"
 VALID_NOTES = frozenset({"juste", "partiel", "faux"})
 DEFAULT_QUESTIONS_PATH = Path("data/questions.json")
 DEFAULT_ANSWERS_PATH = Path("data/eval/m2-answers.jsonl")
@@ -42,7 +43,8 @@ def build_judge_config(model: str) -> dict[str, Any]:
 
     Entrée : model (str non vide), identifiant du modèle Gemma 4 à sonder.
     Comment : reprend url_base d'AGENT_LLM et fixe les paramètres du juge
-    (gemini, GEMINI_API_KEY, rpm=20, rpd=14400, temperature=0.0, max_output_tokens=1024).
+    (gemini, GEMINI_API_KEY, rpm=25, rpd=14400, temperature=0.0, max_output_tokens=1024,
+    thinking_level='minimal', retry_backoffs=(1.0,) * 8).
     Sortie : dict de configuration compatible avec CachedLLMClient.
     """
     return {
@@ -50,10 +52,12 @@ def build_judge_config(model: str) -> dict[str, Any]:
         "model": model,
         "url_base": AGENT_LLM["url_base"],
         "secret_env": "GEMINI_API_KEY",
-        "rpm": 20,
+        "rpm": 25,
         "rpd": 14400,
         "temperature": 0.0,
         "max_output_tokens": 1024,
+        "thinking_level": "minimal",
+        "retry_backoffs": (1.0,) * 8,
     }
 
 
@@ -310,10 +314,7 @@ def run_judge_probe(
     questions = json.loads(Path(questions_path).read_text(encoding="utf-8"))
     answers = _load_answers_by_qid(Path(answers_path))
     config = build_judge_config(model)
-    params = {
-        "temperature": config["temperature"],
-        "max_output_tokens": config["max_output_tokens"],
-    }
+    params = build_llm_params(config)
 
     items: list[tuple[str, str]] = []
     for question in questions:

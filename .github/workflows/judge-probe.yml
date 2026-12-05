@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       max_calls:
-        description: "Plafond d'appels LLM réels (défaut 200)"
+        description: "Plafond d'appels LLM réels (défaut 300)"
         required: false
-        default: "200"
+        default: "300"
         type: string
       deadline_seconds:
         description: "Échéance avant arrêt propre en secondes (défaut 660 : un appel Gemma peut durer 60 s après l'échéance)"
@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        model: [gemma-4-31b-it, gemma-4-26b-a4b-it]
+        model: [gemma-4-26b-a4b-it]
     steps:
       - name: Récupérer le dépôt
         uses: actions/checkout@v7
