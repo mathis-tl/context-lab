@@ -1,0 +1,107 @@
+"""Tests de structure et de garde-fous pour le workflow GitHub Actions judge-probe."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import yaml
+
+WORKFLOW_PATH = Path(".github/workflows/judge-probe.yml")
+CACHE_KEY = (
+    "judge-${{ runner.os }}-${{ matrix.model }}-"
+    "${{ hashFiles('lab/judge_probe.py', 'data/eval/m2-answers.jsonl', 'data/questions.json') }}"
+    "-${{ github.run_id }}"
+)
+CACHE_RESTORE_KEYS = (
+    "judge-${{ runner.os }}-${{ matrix.model }}-"
+    "${{ hashFiles('lab/judge_probe.py', 'data/eval/m2-answers.jsonl', 'data/questions.json') }}-\n"
+    "judge-${{ runner.os }}-${{ matrix.model }}-\n"
+)
+
+
+def _load_workflow() -> dict:
+    """Charge le fichier YAML du workflow judge-probe.
+
+    Entrée : aucune (lit WORKFLOW_PATH).
+    Comment : utilise yaml.safe_load ; PyYAML 1.1 lit la clé 'on:' comme True.
+    Sortie : dictionnaire représentant le workflow.
+    """
+    return yaml.safe_load(WORKFLOW_PATH.read_text(encoding="utf-8"))
+
+
+def _steps_by_name(workflow: dict) -> dict[str, dict]:
+    """Indexe les pas du job judge-probe par leur nom.
+
+    Entrée : workflow (dict YAML chargé).
+    Comment : parcourt jobs.judge-probe.steps et associe chaque champ name au pas.
+    Sortie : dictionnaire {nom_du_pas: dict_du_pas}.
+    """
+    steps = workflow["jobs"]["judge-probe"]["steps"]
+    return {step["name"]: step for step in steps if "name" in step}
+
+
+def test_workflow_judge_probe_entree_jeu() -> None:
+    """Vérifie l'entrée choice 'jeu', son défaut 'm2' et ses options exactes."""
+    wf = _load_workflow()
+    on_block = wf.get("on", wf.get(True))
+    jeu_input = on_block["workflow_dispatch"]["inputs"]["jeu"]
+
+    assert jeu_input["type"] == "choice"
+    assert jeu_input["default"] == "m2"
+    assert jeu_input["options"] == ["m2", "m3"]
+
+
+def test_workflow_judge_probe_passe_jeu() -> None:
+    """Vérifie que le pas de sonde passe QUESTIONS et ANSWERS via env sans interpolation."""
+    wf = _load_workflow()
+    step = _steps_by_name(wf)["Lancer la sonde du juge"]
+    env = step["env"]
+    run_script = step["run"]
+
+    assert (
+        env["QUESTIONS"]
+        == "${{ inputs.jeu == 'm3' && 'data/questions-m3.json' || 'data/questions.json' }}"
+    )
+    assert (
+        env["ANSWERS"]
+        == "${{ inputs.jeu == 'm3' && 'data/eval/m3-answers.jsonl' || 'data/eval/m2-answers.jsonl' }}"
+    )
+    assert '--questions "$QUESTIONS"' in run_script
+    assert '--answers "$ANSWERS"' in run_script
+    assert "inputs." not in run_script
+
+
+def test_workflow_judge_probe_secret_limite() -> None:
+    """Vérifie que secrets.GEMINI_API_KEY reste limité à l'env du pas d'exécution."""
+    wf = _load_workflow()
+    for step in wf["jobs"]["judge-probe"]["steps"]:
+        step_name = step.get("name", "")
+        serialized = yaml.safe_dump(step)
+        if "secrets.GEMINI_API_KEY" in serialized:
+            assert step_name == "Lancer la sonde du juge"
+            assert step.get("env", {}).get("GEMINI_API_KEY") == "${{ secrets.GEMINI_API_KEY }}"
+
+
+def test_workflow_judge_probe_caches_inchanges() -> None:
+    """Vérifie que les clés et restore-keys des deux pas de cache restent inchangées."""
+    wf = _load_workflow()
+    steps = _steps_by_name(wf)
+
+    restore_with = steps["Restaurer le cache du juge"]["with"]
+    assert restore_with["key"] == CACHE_KEY
+    assert restore_with["restore-keys"] == CACHE_RESTORE_KEYS
+
+    save_with = steps["Enregistrer le cache du juge"]["with"]
+    assert save_with["key"] == CACHE_KEY
+
+
+def test_workflow_judge_probe_budget_m3_sous_plafond() -> None:
+    """Vérifie que le nombre de questions M3 (30) est <= au défaut max_calls du workflow."""
+    wf = _load_workflow()
+    on_block = wf.get("on", wf.get(True))
+    max_calls_default = int(on_block["workflow_dispatch"]["inputs"]["max_calls"]["default"])
+
+    questions_m3 = json.loads(Path("data/questions-m3.json").read_text(encoding="utf-8"))
+    assert len(questions_m3) == 30
+    assert len(questions_m3) <= max_calls_default
