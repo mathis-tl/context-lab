@@ -9,6 +9,7 @@ import json
 import re
 from pathlib import Path
 
+from rag.chunking import make_chunks
 from rag.corpus import load_pages
 from rag.textnorm import normalize_for_match
 
@@ -28,6 +29,10 @@ NOMBRE_SINGLE = 25
 NOMBRE_MULTI = 15
 MIN_PAR_LOI = 3
 MIN_MODIFICATIONS = 8
+NOMBRE_QUESTIONS_M3 = 30
+MIN_PAR_ZONE_M3 = 4
+MIN_CHAINED_M3 = 11
+ZONES_CORPUS = tuple(str(loi) for loi in PLAGES_LOIS) + ("modifications",)
 ANCRE_MIN = 25
 ANCRE_MAX = 60
 MOTS_RECOPIES_MAX = 5
@@ -229,6 +234,145 @@ def check_distribution(questions: list[dict]) -> list[str]:
             f"{nb_mod} questions avec une ancre dans les pages {debut} à {fin}, "
             f"au moins {MIN_MODIFICATIONS} attendues"
         )
+    return problemes
+
+
+def zone_of_page(page: int) -> str:
+    """Associe un numéro de page imprimé du corpus à sa zone (Loi 11 à 17 ou modifications).
+
+    Entrée : page (int), numéro de page imprimé du PDF IFAB (117 à 161 ou 179 à 201).
+    Comment : parcourt PLAGES_LOIS pour tester si page tombe dans une Loi (renvoie "11" à "17"),
+    sinon teste PLAGE_MODIFICATIONS (renvoie "modifications"). Exemple : 117 -> "11", 185 -> "modifications".
+    Sortie : str parmi "11", "12", "13", "14", "15", "16", "17" ou "modifications".
+    Piège : lève ValueError si le numéro de page est hors du corpus retenu (ex. 170).
+    """
+    for loi, (debut, fin) in PLAGES_LOIS.items():
+        if debut <= page <= fin:
+            return str(loi)
+    debut_mod, fin_mod = PLAGE_MODIFICATIONS
+    if debut_mod <= page <= fin_mod:
+        return "modifications"
+    raise ValueError(f"Page {page} hors du corpus retenu.")
+
+
+def check_distribution_m3(
+    questions: list[dict],
+    existing_path: str | Path = "data/questions.json",
+    pages_path: str | Path = "data/corpus/pages.jsonl",
+) -> list[str]:
+    """Vérifie la répartition et les contraintes spécifiques du jeu M3d1a (30 questions multi-étapes).
+
+    Entrée : questions (list[dict]) au format de questions-m3.json ; existing_path (str ou Path,
+    défaut "data/questions.json") chemin du jeu M1 dont aucune ancre ne doit être réutilisée ;
+    pages_path (str ou Path, défaut "data/corpus/pages.jsonl") pour valider les chunk_id de
+    distractor_exclude contre les chunks fixed-1600.
+    Comment : 1) vérifie le total (30), le type "multi" pour toutes et l'ordre exact des ids m01..m30 ;
+    2) contrôle pour chaque question au moins 2 zones distinctes parmi ses ancres ;
+    3) vérifie que chacune des 8 zones (Lois 11..17 et modifications) apparaît dans au moins 4 questions ;
+    4) vérifie l'absence d'ancre partagée (forme normalisée) avec existing_path ;
+    5) contrôle que le champ "distractor" est présent exactement sur les 15 ids pairs (m02..m30) ;
+    6) vérifie "chained" (booléen sur les 30, au moins 11 à True), "etapes" (présent si et seulement
+    si chained, même longueur que needs, chaque entrée commence par « p.<page> : ») et
+    "distractor_exclude" (si présent, liste de chunk_id fixed-1600 existants).
+    Exemple : une étape qui cite p.999 alors que le need est en p.119 donne un message citant l'id.
+    Sortie : list[str] de messages en français ; liste vide si toutes les règles sont respectées.
+    Piège : lève FileNotFoundError si existing_path (ou pages_path si distractor_exclude est utilisé)
+    est absent.
+    """
+    problemes: list[str] = []
+    if len(questions) != NOMBRE_QUESTIONS_M3:
+        problemes.append(f"{len(questions)} questions au lieu de {NOMBRE_QUESTIONS_M3}")
+
+    attendus_ids = [f"m{i:02d}" for i in range(1, NOMBRE_QUESTIONS_M3 + 1)]
+    ids_reels = [q.get("id") for q in questions]
+    if ids_reels != attendus_ids:
+        problemes.append("les identifiants ne sont pas m01 à m30 dans l'ordre exact")
+
+    non_multi = [q.get("id", "?") for q in questions if q.get("type") != "multi"]
+    if non_multi:
+        problemes.append(f"questions non multi : {', '.join(non_multi)}")
+
+    ancres_existantes = {
+        normalize_for_match(need["anchor"])
+        for q in load_questions(existing_path)
+        for need in q["needs"]
+    }
+
+    chunks_valides: set[str] | None = None
+    if any("distractor_exclude" in q for q in questions):
+        chunks_valides = {c["id"] for c in make_chunks(load_pages(pages_path), "fixed-1600")}
+
+    compteur_zones = {zone: 0 for zone in ZONES_CORPUS}
+    nb_chained = 0
+    for q in questions:
+        qid = q.get("id", "?")
+        needs = q.get("needs", [])
+        zones_q: set[str] = set()
+        for need in needs:
+            try:
+                zones_q.add(zone_of_page(need["page"]))
+            except ValueError as exc:
+                problemes.append(f"{qid} : {exc}")
+            if normalize_for_match(need["anchor"]) in ancres_existantes:
+                problemes.append(f"{qid} : ancre partagée avec {existing_path}")
+
+        if len(zones_q) < 2:
+            problemes.append(f"{qid} : moins de 2 zones distinctes ({sorted(zones_q)})")
+        for zone in zones_q:
+            compteur_zones[zone] += 1
+
+        if isinstance(qid, str) and len(qid) == 3 and qid.startswith("m") and qid[1:].isdigit():
+            est_paire = int(qid[1:]) % 2 == 0
+            a_distracteur = "distractor" in q
+            if est_paire and not a_distracteur:
+                problemes.append(f"{qid} : champ distractor absent sur une question paire")
+            elif not est_paire and a_distracteur:
+                problemes.append(f"{qid} : champ distractor interdit sur une question impaire")
+
+        chained = q.get("chained")
+        if not isinstance(chained, bool):
+            problemes.append(f"{qid} : champ chained absent ou non booléen")
+        elif chained:
+            nb_chained += 1
+            etapes = q.get("etapes")
+            if not isinstance(etapes, list):
+                problemes.append(f"{qid} : champ etapes absent ou non liste sur une question enchaînée")
+            elif len(etapes) != len(needs):
+                problemes.append(
+                    f"{qid} : etapes a {len(etapes)} élément(s) au lieu de {len(needs)}"
+                )
+            else:
+                for etape, need in zip(etapes, needs, strict=True):
+                    prefixe = f"p.{need['page']} :"
+                    if not isinstance(etape, str) or not etape.startswith(prefixe):
+                        problemes.append(
+                            f"{qid} : étape mal formée (préfixe « {prefixe} » attendu)"
+                        )
+        elif "etapes" in q:
+            problemes.append(f"{qid} : champ etapes interdit sur une question non enchaînée")
+
+        if "distractor_exclude" in q:
+            exclus = q["distractor_exclude"]
+            if not isinstance(exclus, list) or not all(isinstance(cid, str) for cid in exclus):
+                problemes.append(f"{qid} : distractor_exclude doit être une liste de chunk_id")
+            elif chunks_valides is not None:
+                inconnus = [cid for cid in exclus if cid not in chunks_valides]
+                if inconnus:
+                    problemes.append(
+                        f"{qid} : distractor_exclude contient des chunk_id inconnus ({', '.join(inconnus)})"
+                    )
+
+    if nb_chained < MIN_CHAINED_M3:
+        problemes.append(
+            f"{nb_chained} question(s) enchaînée(s), au moins {MIN_CHAINED_M3} attendues"
+        )
+
+    for zone in ZONES_CORPUS:
+        if compteur_zones[zone] < MIN_PAR_ZONE_M3:
+            problemes.append(
+                f"zone {zone} : {compteur_zones[zone]} question(s), au moins {MIN_PAR_ZONE_M3} attendues"
+            )
+
     return problemes
 
 
