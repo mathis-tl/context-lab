@@ -2,10 +2,20 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
-from lab.judge_probe import build_judge_config, parse_note, run_judge_probe
+import pytest
+
+from lab.judge_probe import (
+    DEFAULT_ANSWERS_PATH,
+    DEFAULT_QUESTIONS_PATH,
+    _parse_args,
+    build_judge_config,
+    parse_note,
+    run_judge_probe,
+)
 from lab.quota_probe import Reponse
 
 
@@ -369,3 +379,141 @@ def test_judge_config_minimal_thinking_and_short_backoffs() -> None:
     assert cfg["thinking_level"] == "minimal"
     assert cfg["retry_backoffs"] == (1.0,) * 8
     assert cfg["rpm"] == 25
+
+
+M3_ANSWERS_SHA256 = "304c8b39d2a2c4c073b658f3be68b2fdd98f575a5e26e5953d680e6e77b962a7"
+
+
+def test_m3_answers_snapshot_matches_questions() -> None:
+    """Les 30 lignes de data/eval/m3-answers.jsonl correspondent aux 30 id M3 et au sha256 figé."""
+    answers_path = Path("data/eval/m3-answers.jsonl")
+    raw_bytes = answers_path.read_bytes()
+    assert hashlib.sha256(raw_bytes).hexdigest() == M3_ANSWERS_SHA256
+
+    questions = json.loads(Path("data/questions-m3.json").read_text(encoding="utf-8"))
+    lines = [
+        json.loads(line)
+        for line in raw_bytes.decode("utf-8").splitlines()
+        if line.strip()
+    ]
+
+    assert len(questions) == 30
+    assert len(lines) == 30
+    assert [q["id"] for q in questions] == [row["qid"] for row in lines]
+    for row in lines:
+        assert isinstance(row.get("reponse"), str) and row["reponse"].strip()
+
+
+def test_judge_refuse_reponses_incompletes(tmp_path: Path) -> None:
+    """Une question sans réponse lève ValueError avant tout appel et sans écrire notes.jsonl."""
+    q_path = tmp_path / "questions.json"
+    a_path = tmp_path / "answers.jsonl"
+    out_dir = tmp_path / "out"
+    q_path.write_text(
+        json.dumps(
+            [
+                {
+                    "id": "q01",
+                    "question": "Question 1 ?",
+                    "type": "single",
+                    "needs": [{"page": 10, "anchor": "Ancre 1"}],
+                    "answer": "Réponse 1.",
+                },
+                {
+                    "id": "q02",
+                    "question": "Question 2 ?",
+                    "type": "single",
+                    "needs": [{"page": 11, "anchor": "Ancre 2"}],
+                    "answer": "Réponse 2.",
+                },
+            ],
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    a_path.write_text(
+        json.dumps({"qid": "q01", "reponse": "Réponse agent 1."}, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    calls = 0
+
+    def fake_send(method: str, url: str, body: bytes | None) -> Reponse:
+        nonlocal calls
+        calls += 1
+        return Reponse(200, {}, _gemini_ok_body('{"note": "juste", "justification": "ok"}'))
+
+    with pytest.raises(ValueError, match="q02"):
+        run_judge_probe(
+            model="gemma-4-26b-a4b-it",
+            max_calls=10,
+            deadline_seconds=780.0,
+            out_dir=out_dir,
+            cache_path=tmp_path / "cache.json",
+            questions_path=q_path,
+            answers_path=a_path,
+            send=fake_send,
+            env={},
+        )
+
+    assert calls == 0
+    assert not (out_dir / "notes.jsonl").exists()
+
+
+def test_judge_m3_lit_fichiers_passes(tmp_path: Path) -> None:
+    """run_judge_probe lit les 30 questions/réponses M3 dans l'ordre et écrit summary['questions']."""
+    out_dir = tmp_path / "out"
+    clk = FakeClock()
+
+    def fake_send(method: str, url: str, body: bytes | None) -> Reponse:
+        clk.advance(0.05)
+        payload = json.dumps({"note": "juste", "justification": "Conforme."}, ensure_ascii=False)
+        return Reponse(200, {}, _gemini_ok_body(payload))
+
+    rc = run_judge_probe(
+        model="gemma-4-26b-a4b-it",
+        max_calls=50,
+        deadline_seconds=780.0,
+        out_dir=out_dir,
+        cache_path=tmp_path / "cache.json",
+        questions_path=Path("data/questions-m3.json"),
+        answers_path=Path("data/eval/m3-answers.jsonl"),
+        clock=clk,
+        sleep=clk.sleep,
+        send=fake_send,
+        env={},
+    )
+
+    assert rc == 0
+    expected_ids = [
+        q["id"]
+        for q in json.loads(Path("data/questions-m3.json").read_text(encoding="utf-8"))
+    ]
+    notes = [
+        json.loads(line)
+        for line in (out_dir / "notes.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert len(notes) == 30
+    assert [row["qid"] for row in notes] == expected_ids
+
+    summary = json.loads((out_dir / "summary.json").read_text(encoding="utf-8"))
+    assert summary["questions"] == "data/questions-m3.json"
+
+
+def test_cli_judge_probe_defauts_m2() -> None:
+    """_parse_args conserve M2 par défaut et accepte --questions/--answers M3."""
+    default_args = _parse_args(["--model", "x"])
+    assert default_args.questions == DEFAULT_QUESTIONS_PATH
+    assert default_args.answers == DEFAULT_ANSWERS_PATH
+
+    m3_args = _parse_args(
+        [
+            "--model",
+            "x",
+            "--questions",
+            "data/questions-m3.json",
+            "--answers",
+            "data/eval/m3-answers.jsonl",
+        ]
+    )
+    assert m3_args.questions == Path("data/questions-m3.json")
+    assert m3_args.answers == Path("data/eval/m3-answers.jsonl")

@@ -1,6 +1,6 @@
-"""Sonde du juge LLM (Gemma 4) sur les 40 réponses de l'agent M2 (jalon M3a).
+"""Sonde du juge LLM (Gemma 4) sur les réponses figées (M2 ou M3).
 
-Usage : python -m lab.judge_probe --model <id> --max-calls N --deadline-seconds S --out DIR [--cache PATH]
+Usage : python -m lab.judge_probe --model <id> --max-calls N --deadline-seconds S --out DIR [--cache PATH] [--questions PATH] [--answers PATH]
 """
 
 from __future__ import annotations
@@ -64,8 +64,8 @@ def build_judge_config(model: str) -> dict[str, Any]:
 def build_judge_prompt(question: dict[str, Any], agent_answer: str) -> str:
     """Construit le prompt de notation provisoire (version v0) pour une question.
 
-    Entrée : question (dict issu de data/questions.json avec question, answer, needs) ;
-    agent_answer (str), réponse produite par l'agent M2.
+    Entrée : question (dict issu de data/questions*.json avec question, answer, needs) ;
+    agent_answer (str), réponse produite par l'agent sur les réponses figées (M2 ou M3).
     Comment : assemble la question, la réponse attendue, les passages nécessaires
     (page et ancre) et la réponse de l'agent, puis demande uniquement le JSON de note.
     Sortie : prompt texte complet envoyé au modèle juge.
@@ -215,7 +215,7 @@ def make_recording_send(
 
 
 def _load_answers_by_qid(answers_path: Path) -> dict[str, dict[str, Any]]:
-    """Charge les réponses figées de M2 indexées par qid."""
+    """Charge les réponses figées (M2 ou M3) indexées par qid."""
     answers: dict[str, dict[str, Any]] = {}
     for line in answers_path.read_text(encoding="utf-8").splitlines():
         if line.strip():
@@ -227,6 +227,7 @@ def _load_answers_by_qid(answers_path: Path) -> dict[str, dict[str, Any]]:
 def _build_summary(
     *,
     model: str,
+    questions_path: Path,
     modele_absent: bool,
     attempts: list[dict[str, Any]],
     questions_notees: int,
@@ -258,6 +259,7 @@ def _build_summary(
 
     return {
         "model": model,
+        "questions": str(questions_path),
         "prompt_version": JUDGE_PROMPT_VERSION,
         "modele_absent": modele_absent,
         "tentatives": len(attempts),
@@ -293,16 +295,17 @@ def run_judge_probe(
     send: Callable[[str, str, bytes | None], Reponse] | None = None,
     env: dict[str, str] | None = None,
 ) -> int:
-    """Exécute la sonde du juge LLM sur les questions et réponses figées M2.
+    """Exécute la sonde du juge LLM sur les questions et réponses figées (M2 ou M3).
 
     Entrée : model (str) ; max_calls (int) ; deadline_seconds (float) ; out_dir (Path) ;
     cache_path (Path | None, défaut .cache/judge-<model>.json) ; questions_path et answers_path ;
     clock, sleep, send, env (injectables pour les tests sans réseau).
-    Comment : 1) construit les prompts et compte ceux absents du cache ; 2) affiche le plan
-    avec print_budget_plan et les tokens estimés (caractères ÷ 4), puis refuse (code 2) si
-    check_llm_budget échoue ; 3) boucle sur les questions avec CachedLLMClient et un send
-    enregistreur ; 4) gère LLMCallError (arrêt sur 404 avec modele_absent=True), DeadlineReached
-    et MaxCallsReached (code 3) ; 5) écrit notes.jsonl et summary.json même sur arrêt anticipé.
+    Comment : 1) vérifie la complétude des réponses puis construit les prompts et compte ceux
+    absents du cache ; 2) affiche le plan avec print_budget_plan et les tokens estimés
+    (caractères ÷ 4), puis refuse (code 2) si check_llm_budget échoue ; 3) boucle sur les
+    questions avec CachedLLMClient et un send enregistreur ; 4) gère LLMCallError (arrêt sur 404
+    avec modele_absent=True), DeadlineReached et MaxCallsReached (code 3) ; 5) écrit notes.jsonl
+    et summary.json même sur arrêt anticipé.
     Sortie : code de sortie entier (0 fin normale ou modèle absent 404, 2 budget refusé,
     3 échéance ou plafond atteint).
     """
@@ -313,6 +316,12 @@ def run_judge_probe(
 
     questions = json.loads(Path(questions_path).read_text(encoding="utf-8"))
     answers = _load_answers_by_qid(Path(answers_path))
+    missing_qids = [str(q["id"]) for q in questions if str(q["id"]) not in answers]
+    if missing_qids:
+        shown = ", ".join(missing_qids[:5])
+        suffix = f" (+{len(missing_qids) - 5} autres)" if len(missing_qids) > 5 else ""
+        raise ValueError(f"Réponses manquantes pour les questions : {shown}{suffix}")
+
     config = build_judge_config(model)
     params = build_llm_params(config)
 
@@ -425,6 +434,7 @@ def run_judge_probe(
     finally:
         summary = _build_summary(
             model=model,
+            questions_path=Path(questions_path),
             modele_absent=modele_absent,
             attempts=attempts,
             questions_notees=questions_notees,
@@ -445,12 +455,16 @@ def run_judge_probe(
 
 def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     """Analyse les arguments CLI de lab.judge_probe."""
-    parser = argparse.ArgumentParser(description="Sonde du juge Gemma 4 sur les réponses M2 (M3a).")
+    parser = argparse.ArgumentParser(
+        description="Sonde du juge Gemma 4 sur les réponses figées (M2 ou M3)."
+    )
     parser.add_argument("--model", required=True, help="Identifiant du modèle juge à sonder")
     parser.add_argument("--max-calls", type=int, default=DEFAULT_MAX_CALLS)
     parser.add_argument("--deadline-seconds", type=float, default=DEFAULT_DEADLINE_SECONDS)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT_DIR)
     parser.add_argument("--cache", type=Path, default=None)
+    parser.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS_PATH)
+    parser.add_argument("--answers", type=Path, default=DEFAULT_ANSWERS_PATH)
     return parser.parse_args(argv)
 
 
@@ -468,6 +482,8 @@ def main(argv: list[str] | None = None) -> int:
         deadline_seconds=args.deadline_seconds,
         out_dir=args.out,
         cache_path=args.cache,
+        questions_path=args.questions,
+        answers_path=args.answers,
     )
 
 
