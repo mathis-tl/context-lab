@@ -1,6 +1,6 @@
 # Spécification M3 — Évals et juge calibré
 
-Statut : M3a clos le 2026-12-05. Juge retenu : `gemma-4-26b-a4b-it`, prompt `v0-min` (run `47538475116`, voir « Résultats »). Calibration humaine : à faire.
+Statut : M3a clos le 2026-12-05 (`gemma-4-26b-a4b-it`, prompt `v0-min`, run `47538475116`). M3b prêt le 2026-12-05 : statut `0` réessayable (2 fois max) et fiche de calibration humaine à l'aveugle (`data/eval/calibration-m2.md`) générée.
 
 ## M3a — Sonde du juge (Gemma 4 31B et 26B sur les 40 réponses M2)
 
@@ -60,3 +60,12 @@ En cas d'échec des deux candidats Gemma 4, passage aux replis : réserve xAI, o
 
 - Run retenu `47538475116` : 84 appels, environ 10 600 tokens (8 845 en entrée, 1 742 en sortie, 0 en raisonnement), 0 $ ; notes non calibrées : 32 juste, 6 partiel, 1 faux (q24). Seul échec : q03, statut 0 (délai HTTP de 60 s), non réessayé par le client actuel.
 - Critère M3a2 atteint (≥ 30 / 40 au 1er run, ≥ 38 / 40 en ≤ 2 runs, ≥ 95 % de JSON lisible).
+
+## M3b — Statut 0 réessayable et fiche de calibration humaine à l'aveugle
+
+- **Statut `0` réessayable (`agent/config.py`, `agent/llm.py`) :** ajout de `MAX_NETWORK_RETRIES = 2` (un délai coûte jusqu'à 60 s). Dans `_call_real_with_retry`, le statut `0` emprunte le chemin des codes réessayables (`_retry_delay` et garde `DeadlineReached` avant de dormir) avec un compteur réseau séparé ; au 3e statut `0` (ou si `attempt >= max_retries`), lève `LLMCallError(0, corps, essais, "retry_epuise")`. `0` n'est pas ajouté à `RETRY_HTTP_CODES` ; clé de cache, payload et `lab/quota_probe.py` restent inchangés (couvert par `tests/test_agent_llm.py`).
+- **Fiche de calibration (`lab/calibration.py`) :**
+  - `build_sheet(questions, answers)` génère une fiche Markdown dans l'ordre de `data/questions.json` avec en-tête court (barème `juste` / `partiel` / `faux`, consigne « une note par question, commentaire facultatif ») puis une section par question (`## q01`, `Question :`, `Réponse attendue :`, `Passages :` en lignes `- p.<page> : <anchor>` ou `- (aucun passage spécifié)`, `Réponse de l'agent :`, `Note : `, `Commentaire : `). Lève `ValueError` si les `qid` diffèrent ou se répètent. Exclut `sources`, `n_appels`, `usage`, `trace_ids`, `contexte_couvre_ancres` et toute note du juge.
+  - `parse_sheet(text)` lit la fiche et renvoie `{qid: note | None}` (`juste` / `partiel` / `faux`, casse et espaces ignorés, `None` si vide), ou lève `ValueError` en citant le `qid` si la note est hors barème.
+  - CLI `uv run python -m lab.calibration --write <chemin>` (entrées par défaut : `data/questions.json` et `data/eval/m2-answers.jsonl`) : refuse d'écraser un fichier existant (code de sortie `1`, contenu préservé).
+- **Fiche générée :** `data/eval/calibration-m2.md` (40 sections `## q01` à `## q40`, prête pour la notation à l'aveugle par Mathis). Couvert par `tests/test_calibration.py`.
