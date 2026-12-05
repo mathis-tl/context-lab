@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-05 (session Exécution M3d2 : choix du fichier de questions dans `agent-run.yml`, sans appel API ni lancement). Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-05 (session Architecture : M3d2 poussé, run M3 `47568637494` terminé). Ce fichier est écrasé sur place à chaque fin de tâche.
 
 
 
@@ -8,7 +8,7 @@ Mis à jour : 2026-12-05 (session Exécution M3d2 : choix du fichier de question
 
 • **`origin/main` (`08c7d93`) :** M0 (`b7eb3f4`), M1 (PR #4, `cc805f7`) et M2 (PR #9, `6520b63`) terminés et fusionnés ; PR #10 ajoute seulement le workflow manuel `judge-probe.yml`.
 
-• **M3 (Évals et juge calibré) : en cours sur `m3-evals`** (M3d1a + M3d1b commités jusqu’à `3cdc9f1` ; M3d2 commité localement, push en attente de la relecture de Mathis). `bash .claude/check.sh` vert. `.venv` : 73 Mo.
+• **M3 (Évals et juge calibré) : en cours sur `m3-evals`** (dernier commit poussé `ff49870` : M3d2 + relecture des 15 distracteurs, tous `Inutile : oui`). `bash .claude/check.sh` vert. `.venv` : 73 Mo.
 
 • **M3a (sonde du juge) : terminé. Juge retenu : `gemma-4-26b-a4b-it`**, raisonnement coupé (`thinkingLevel: "minimal"`), 8 réessais à 1 s, 25 requêtes/min, prompt `v0-min`. Run `47538475116` (05/12) sur les 40 réponses M2 : 39/40 notées, 1 échec `q03` (statut 0).
 
@@ -23,7 +23,7 @@ Mis à jour : 2026-12-05 (session Exécution M3d2 : choix du fichier de question
   - `agent/run.py` : garde `variant == "fixed-1600"` avant le plan de budget, vérification des `chunk_id` dans l'index, ajout de `distractor_id` et `distracteur_deja_recupere` dans `answers.jsonl` uniquement sur les questions avec distracteur.
   - 5 tests dédiés verts (`tests/test_agent_graph.py`, `tests/test_agent_run.py`) ; `bash .claude/check.sh` vert (`287 passed, 4 skipped`).
 
-• **M3d2 (choix du fichier de questions dans `.github/workflows/agent-run.yml`, sans lancement) : prêt.**
+• **M3d2 (choix du fichier de questions dans `.github/workflows/agent-run.yml`) : poussé (`d4fdb14`) et run M3 `47568637494` terminé (05/12, 10 min 31 s).** Sur les 30 questions : 30 terminées, 113 appels réels, 0 erreur, 282 821 tokens ; 4 appels médians par question (max 5) ; les ancres nécessaires sont dans le contexte pour 16 questions sur 30 seulement (3 sur 11 enchaînées), contre 35 sur 40 en M2 ; distracteur déjà ramené par la recherche pour `m12` et `m18` ; aucun distracteur cité dans les sources. Artefact `agent-run-results-m3`.
   - Entrée `questions` (`choice`, défaut `data/questions.json`, option `data/questions-m3.json`) passée via `env.QUESTIONS`, artefact conditionnel `agent-run-results-m3`, résumé nommé avec le fichier ; `tests/test_workflows.py` (6 tests verts), `bash .claude/check.sh` vert (`293 passed, 4 skipped`).
 
 • **Écartés :** `gemma-4-31b-it` et replis gratuits hors Gemini (voir `docs/PISTES_ABANDONNEES.md`). Réserve : xAI (5 $).
@@ -46,7 +46,7 @@ Mis à jour : 2026-12-05 (session Exécution M3d2 : choix du fichier de question
 
 ## 3. Prochaine étape
 
-**1.** **Revue & lancement M3 :** Opus relit le diff à risque haut de `.github/workflows/agent-run.yml` (M3d2) avec Mathis, Mathis termine `data/eval/distracteurs-m3.md`, puis lancement du run Actions M3 (`questions: data/questions-m3.json`) ; notation par le juge en M3d3 + ~10 notes humaines nouvelles.
+**1.** **M3d3 :** figer les 30 réponses du run `47568637494` dans `data/eval/` et les faire noter par le juge (`lab/judge_probe.py` lit aujourd'hui seulement les fichiers M2), puis ~10 notes humaines nouvelles pour tester le barème `v1`. À trancher d'abord : la couverture des ancres tombe à 16 sur 30 (3 sur 11 enchaînées).
 
 **2.** **Ticket optionnel M2 (dette mineure) :** tracer réessais et durées dans `agent/trace.py`, restaurer `answers.jsonl` entre runs pour le plan d'appels, écrire les traces de `tests/test_real_agent.py` dans l'artefact.
 
