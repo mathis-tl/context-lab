@@ -1,6 +1,6 @@
 # Spécification M3 — Évals et juge calibré
 
-Statut : M3a clos le 2026-12-05 (`gemma-4-26b-a4b-it`, prompt `v0-min`, run `47538475116`). M3b prêt le 2026-12-05 (`calibration-m2.md`). M3c versionné le 2026-12-05 (`accord_brut = 0,949`, `kappa = 0,809`, `kappa_lineaire = 0,835` sur 39 communes). M3d1a corrigé le 2026-12-05 (`data/questions-m3.json`, 30 questions multi-étapes dont 11 enchaînées, 15 distracteurs plantés). M3d1b implémenté localement le 2026-12-05 (injection du distracteur en fin de liste dans `agent/`, sans appel API).
+Statut : M3a clos le 2026-12-05 (`gemma-4-26b-a4b-it`, prompt `v0-min`, run `47538475116`). M3b prêt le 2026-12-05 (`calibration-m2.md`). M3c versionné le 2026-12-05 (`accord_brut = 0,949`, `kappa = 0,809`, `kappa_lineaire = 0,835` sur 39 communes). M3d1a corrigé le 2026-12-05 (`data/questions-m3.json`, 30 questions multi-étapes dont 11 enchaînées, 15 distracteurs plantés). M3d1b implémenté localement le 2026-12-05 (injection du distracteur en fin de liste dans `agent/`, sans appel API). M3d2 prêt le 2026-12-05 (choix du fichier de questions dans `agent-run.yml`, sans lancement).
 
 ## M3a — Sonde du juge (Gemma 4 31B et 26B sur les 40 réponses M2)
 
@@ -107,3 +107,9 @@ En cas d'échec des deux candidats Gemma 4, passage aux replis : réserve xAI, o
 - **Cas « déjà récupéré » et passages suivants :** si la recherche du premier passage ramène déjà le `chunk_id` du distracteur, il reste à sa place d'origine sans doublon et `distracteur_deja_recupere` passe à `True` ; aux passages suivants (`outil` → `recuperer`), `distracteur_traite` bloque toute ré-injection et la déduplication par `id` empêche tout doublon.
 - **Garde-fous et trace (`agent/run.py`) :** `run_agent` refuse par `ValueError` toute variante autre que `"fixed-1600"` avant le plan de budget dès qu'une question restante a un `distractor`, et vérifie que chaque `chunk_id` existe dans `make_chunks`. Dans `answers.jsonl`, seules les questions avec distracteur ajoutent `"distractor_id"` et `"distracteur_deja_recupere"` (les questions sans distracteur gardent leurs clés M2 exactes).
 - **Vérification locale (sans API) :** 5 tests dédiés dans `tests/test_agent_graph.py` et `tests/test_agent_run.py` (`FakeLLM` + `FakeEmbedder`) ; avec `FakeEmbedder`, 1 question paire sur 15 (`m04`) avait déjà son distracteur ramené par la recherche.
+
+## M3d2 — Choix du fichier de questions dans `agent-run.yml` (sans lancement)
+
+- **Décision A (Mathis, 05/12) :** ajout de l'entrée `workflow_dispatch.inputs.questions` (type `choice`, défaut `data/questions.json`, options `data/questions.json` et `data/questions-m3.json`) passée via `QUESTIONS` à `--questions "$QUESTIONS"`, titre de résumé incluant le fichier, et artefact nommé `agent-run-results-m3` sur M3 (`agent-run-results` par défaut). Caches, secrets, permissions (`contents: read`), `timeout-minutes` (15) et défauts (`max_calls: 200`, `deadline_seconds: 780`) inchangés ; couvert par `tests/test_workflows.py` (6 tests sans réseau).
+- **Budget prévu pour le run M3 :** 30 questions × 5 appels max = **150 appels** prévus (`525 000` tokens estimés à 3 500 tokens/appel) sous le plafond `200`, avec ~90 à 110 appels réels attendus d'après la médiane M2 de 3 appels/question, au quota de `15` appels/min (`4,0` s/appel).
+- **Gouvernance :** le lancement Actions est différé après relecture humaine des 15 distracteurs (`data/eval/distracteurs-m3.md`) et revue d'Opus ; la notation par le juge des 30 réponses M3 relève du ticket M3d3.
