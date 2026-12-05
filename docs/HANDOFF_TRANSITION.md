@@ -1,31 +1,27 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-05 (session Exécution : M4a livré localement).
+Mis à jour : 2026-12-05 (session Exécution : M4b livré localement).
 
 
 
 ## 1. Ce qui s'est passé
 
-• **Moteur d'ablation (`lab/ablation.py`) :** livré avec `freeze_contexts`, `rebuild_segments`, `build_variants`, `run_ablation` et la CLI `freeze` / `run`, avec 0 appel réseau.
+• **Workflow manuel M4b (`.github/workflows/ablation-run.yml`) :** créé avec déclenchement `workflow_dispatch` (`niveaux`, `max_calls`, `deadline_seconds`, `require_zero_calls`), installation `--group dev` seule, cache LLM cumulatif `.cache/ablation-llm.json`, tolérance du code de sortie `3` (arrêt partiel borné) et résumé `summary.json`.
 
-• **Préparation client et graphe (`agent/llm.py`, `agent/graph.py`) :** ajout de `repetition` (> 0) dans `build_llm_params` sans modifier le payload HTTP ; extraction de `chunk_segment(c)` utilisée par `_context_segments` et `rebuild_segments`.
+• **Tests workflow (`tests/test_workflow_ablation.py`) :** 7 tests ajoutés (entrées, secret limité au seul pas de lancement, passage par `env`, cache cumulatif, acceptation du code `3`, absence de `fastembed`/`--group embed`, et vérification des volumes `120` et `225` via `build_variants`).
 
-• **Contextes figés (`data/eval/m3-repondre-contexts.json`) :** générés depuis `.agent-work/m3-traces` (30 questions, 60 455 octets avec indentation JSON, SHA-256 vérifié 30/30).
-
-• **Vérifications :** 11 tests ajoutés dans `tests/test_ablation.py` ; `bash .claude/check.sh` vert (`319 passed, 4 skipped`, `code_map.py --check` OK, 11 notes Obsidian synchronisées).
+• **Documentation :** `docs/specs/spec-m4-ablations.md` (section M4b et séquence des 4 lancements), `docs/STATE.md` et ce handoff mis à jour.
 
 
 
 ## 2. Découvertes
 
-• **Cache partagé entre répétitions :** `CachedLLMClient` charge le cache en mémoire à l'initialisation ; partager le dict `cache`, `_last_real_call` et le budget restant entre les clients (`repetition` 0, 1, 2) évite d'écraser les entrées disque des autres répétitions et respecte le plafond global `--max-calls`.
-
-• **Taille du snapshot figé :** `60 455` octets (`59 Ko`) avec indentation JSON (`indent=2`), contre ~42 Ko en JSON compact.
+• **Volumes vérifiés sur les 30 contextes figés :** `build_variants` produit exactement `120` variantes `bruit`+`groupe` (défaut `max_calls`) et `225` variantes `chunk`.
 
 
 
 ## 3. Points en suspens
 
-• **Revue M4a & commit (Opus) :** valider `git diff` sur `m4-ablations` puis préparer M4b (`ablation-run.yml`, accord visuel de Mathis requis).
+• **Revue M4b (Opus) :** valider `git diff` sur `.github/workflows/ablation-run.yml` (accord visuel de Mathis requis avant push/merge), puis lancer la séquence des 4 runs sur accord explicite.
 
 • **Tâches manuelles :** voir `docs/STATE.md` §4.

@@ -1,6 +1,6 @@
 # Spécification M4 — Ablations de contexte
 
-Statut : M4a implémenté localement le 2026-12-05 (moteur `lab/ablation.py`, contextes figés `data/eval/m3-repondre-contexts.json`, 11 tests unitaires sans réseau). Aucun appel API lancé.
+Statut : M4a et M4b implémentés localement le 2026-12-05 (moteur `lab/ablation.py`, contextes figés `data/eval/m3-repondre-contexts.json`, workflow `.github/workflows/ablation-run.yml`, 18 tests unitaires sans réseau). Aucun appel API lancé.
 
 ## M4a — Moteur d'ablation de l'étape `repondre`
 
@@ -23,3 +23,28 @@ Rejouer hors graphe le prompt figé de l'étape `repondre` des 30 questions M3 e
 - `build_variants(qid, segments)` : produit dans l'ordre `rep-1`, `rep-2` (niveau `bruit`, prompt complet, `repetition` 1 et 2), `sans-chunks`, `sans-historique` (niveau `groupe`, `repetition` 0), puis `sans-chunk-<chunk_id>` dans l'ordre du contexte (niveau `chunk`, `repetition` 0). Total mesuré sur les 30 contextes M3 : `345` variantes (`60` bruit, `60` groupe, `225` chunk).
 - `run_ablation(...)` : vérifie le SHA-256 des 30 prompts reconstruits avant tout appel (`ValueError` sinon) ; ordonne les variantes par niveau (`bruit`, puis `groupe`, puis `chunk`) puis par `qid` ; compte les variantes absentes du cache via `compute_llm_cache_key` ; affiche le plan (`print_budget_plan`) et refuse (`code 2`, 0 appel) si `check_llm_budget` échoue ; instancie un `CachedLLMClient` par valeur de `repetition` partageant le même cache disque et un plafond global d'appels ; extrait `reponse`/`sources` via `parse_json_tolerant` sans 2e essai JSON (`parse_error: true` + texte brut sinon) ; écrit `ablation-answers.jsonl` et `summary.json` même en cas d'arrêt (`code 0` fini, `2` budget refusé, `3` sur `DeadlineReached`/`MaxCallsReached`).
 - CLI : `python -m lab.ablation freeze --traces DIR --out PATH` (refuse d'écraser avec code `1`) et `python -m lab.ablation run --max-calls N --deadline-seconds S --out DIR [--cache PATH] [--niveaux bruit,groupe,chunk]` (défauts : `--max-calls 200`, `--deadline-seconds 780`, `--out results/ablation`, `--cache .cache/ablation-llm.json`, contextes `data/eval/m3-repondre-contexts.json`).
+
+## M4b — Workflow manuel `ablation-run.yml`
+
+### 1. Fichiers et environnement
+
+- `.github/workflows/ablation-run.yml` : job `ablation-run` (`ubuntu-latest`, `timeout-minutes: 15`, `permissions: contents: read`), installation `--group dev` uniquement (sans `fastembed` ni groupe `embed`).
+- `tests/test_workflow_ablation.py` : 7 tests locaux de structure, secrets, cache cumulatif, passage des entrées par `env` et couverture des volumes `120` / `225`.
+- Cache LLM cumulatif `.cache/ablation-llm.json` via `actions/cache/restore@v4` et `actions/cache/save@v4` (`if: ${{ always() }}`), clé `ablation-llm-${{ runner.os }}-${{ hashFiles('lab/ablation.py', 'agent/config.py', 'agent/llm.py', 'data/eval/m3-repondre-contexts.json', 'data/corpus/pages.jsonl') }}-${{ github.run_id }}` et `restore-keys` par préfixe.
+- Secret `GEMINI_API_KEY` limité à l'environnement du seul pas « Lancer l'ablation » ; artefact `ablation-results` publié sur `results/ablation/`.
+
+### 2. Entrées `workflow_dispatch`
+
+- `niveaux` (`choice`, défaut `"bruit,groupe"`, options `["bruit,groupe", "chunk", "bruit,groupe,chunk"]`)
+- `max_calls` (`string`, défaut `"120"`)
+- `deadline_seconds` (`string`, défaut `"780"`)
+- `require_zero_calls` (`boolean`, défaut `false`) : fait échouer le pas de résumé si `calls_made != 0` ou `summary.json` absent.
+
+### 3. Codes de sortie et séquence de lancement prévue
+
+- Codes de sortie du pas « Lancer l'ablation » : `0` (terminé) et `3` (arrêt partiel borné sur échéance ou plafond, reprise au lancement suivant) → pas vert ; tout autre code (dont `2`, budget refusé) → échec du workflow.
+- Séquence de 4 lancements manuels sur accord explicite :
+  1. `niveaux=bruit,groupe`, `max_calls=120` → 120 appels (~8 min), code `0`.
+  2. `niveaux=chunk`, `max_calls=225` → ~195 appels max (cadence 15 rpm sur 780 s), code `3` attendu.
+  3. `niveaux=chunk`, `max_calls=225` → reste (~30 appels), code `0`.
+  4. `niveaux=bruit,groupe,chunk`, `max_calls=345`, `require_zero_calls=true` → 0 appel, artefact complet de 345 lignes.
