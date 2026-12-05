@@ -17,6 +17,8 @@ AGENT_MODEL_REPLI = "gemini-3.1-flash-lite"
 LLM_RETRY_BACKOFFS = (5.0, 10.0, 20.0, 40.0)
 # Plafond absolu d'une attente avant réessai (Retry-After ou palier), en secondes.
 MAX_RETRY_WAIT_S = 120.0
+# Nombre maximal de réessais sur erreur réseau ou délai (statut 0) : un délai coûte jusqu'à 60 s.
+MAX_NETWORK_RETRIES = 2
 
 # Valeurs par défaut de M2 (le choix final de taille de chunk reste à M5).
 AGENT_VARIANT = "fixed-1600"

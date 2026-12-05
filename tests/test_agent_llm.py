@@ -240,9 +240,9 @@ def test_fatales_jamais_reessayees(tmp_path: Path, code: int) -> None:
     assert clk.sleeps == []
 
 
-@pytest.mark.parametrize("code", [418, 0])
+@pytest.mark.parametrize("code", [418])
 def test_code_inconnu_pas_de_reessai(tmp_path: Path, code: int) -> None:
-    """Un code HTTP inconnu (418) ou réseau (0) s'arrête en 1 tentative sans réessai."""
+    """Un code HTTP inconnu (418) s'arrête en 1 tentative sans réessai."""
     clk = FakeClock()
     client = CachedLLMClient(
         config=AGENT_LLM,
@@ -557,3 +557,89 @@ def test_default_retry_backoffs_unchanged(tmp_path: Path) -> None:
     assert exc_info.value.classe == "retry_epuise"
     assert exc_info.value.essais == len(LLM_RETRY_BACKOFFS) + 1
     assert clk.sleeps == list(LLM_RETRY_BACKOFFS)
+
+
+def test_statut0_puis_200(tmp_path: Path) -> None:
+    """Un statut 0 suivi de 200 réussit en 2 appels après le 1er palier d'attente."""
+    clk = FakeClock()
+    reponses = [
+        Reponse(0, {}, "timeout réseau"),
+        Reponse(200, {}, _ok_body("succès")),
+    ]
+    client = CachedLLMClient(
+        config=AGENT_LLM,
+        cache_path=tmp_path / "llm.json",
+        max_calls=10,
+        clock=clk,
+        sleep=clk.sleep,
+        send=lambda m, u, b: reponses.pop(0),
+    )
+    res = client.generate("prompt")
+    assert res.text == "succès"
+    assert client.calls_made == 2
+    assert clk.sleeps == [LLM_RETRY_BACKOFFS[0]]
+
+
+def test_statut0_plafonne(tmp_path: Path) -> None:
+    """Des statuts 0 répétés s'arrêtent au 3e essai (classe retry_epuise) sans écrire au cache."""
+    clk = FakeClock()
+    cache_path = tmp_path / "llm.json"
+    cfg = {**AGENT_LLM, "retry_backoffs": [1.0] * 8}
+    client = CachedLLMClient(
+        config=cfg,
+        cache_path=cache_path,
+        max_calls=20,
+        clock=clk,
+        sleep=clk.sleep,
+        send=lambda m, u, b: Reponse(0, {}, "timeout"),
+    )
+    with pytest.raises(LLMCallError) as exc_info:
+        client.generate("prompt")
+
+    err = exc_info.value
+    assert err.classe == "retry_epuise"
+    assert err.status == 0
+    assert err.essais == 3
+    assert client.calls_made == 3
+    assert not cache_path.exists()
+
+
+def test_statut0_et_503_compteurs(tmp_path: Path) -> None:
+    """Les compteurs de réessais statut 0 et HTTP 503 sont indépendants (0, 503, 0, 200)."""
+    clk = FakeClock()
+    cfg = {**AGENT_LLM, "retry_backoffs": [1.0] * 8}
+    reponses = [
+        Reponse(0, {}, "timeout 1"),
+        Reponse(503, {}, "surcharge"),
+        Reponse(0, {}, "timeout 2"),
+        Reponse(200, {}, _ok_body("passé")),
+    ]
+    client = CachedLLMClient(
+        config=cfg,
+        cache_path=tmp_path / "llm.json",
+        max_calls=20,
+        clock=clk,
+        sleep=clk.sleep,
+        send=lambda m, u, b: reponses.pop(0),
+    )
+    res = client.generate("prompt")
+    assert res.text == "passé"
+    assert client.calls_made == 4
+
+
+def test_statut0_attente_depasse_echeance(tmp_path: Path) -> None:
+    """Un statut 0 dont l'attente dépasse l'échéance lève DeadlineReached sans dormir."""
+    clk = FakeClock()
+    client = CachedLLMClient(
+        config=AGENT_LLM,
+        cache_path=tmp_path / "llm.json",
+        max_calls=10,
+        deadline=clk() + 3.0,
+        clock=clk,
+        sleep=clk.sleep,
+        send=lambda m, u, b: Reponse(0, {}, "timeout"),
+    )
+    with pytest.raises(DeadlineReached):
+        client.generate("prompt")
+
+    assert clk.sleeps == []

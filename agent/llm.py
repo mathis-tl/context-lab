@@ -17,6 +17,7 @@ from agent.config import (
     DEFAULT_LLM_CACHE_PATH,
     ESTIMATED_TOKENS_PER_CALL,
     LLM_RETRY_BACKOFFS,
+    MAX_NETWORK_RETRIES,
     MAX_RETRY_WAIT_S,
 )
 from lab.quota_probe import (
@@ -323,8 +324,9 @@ class CachedLLMClient:
         éventuellement thinking_level).
         Comment : vérifie deadline, max_calls et rythme RPM avant chaque tentative,
         compte chaque envoi dans calls_made, injecte thinkingConfig si thinking_level est
-        présent, puis sur code réessayable (429/5xx) borne l'attente à MAX_RETRY_WAIT_S (120 s)
-        et lève DeadlineReached avant de dormir si clock() + delay >= deadline.
+        présent, puis sur code réessayable (429/5xx, ou statut 0 borné à MAX_NETWORK_RETRIES)
+        borne l'attente à MAX_RETRY_WAIT_S (120 s) et lève DeadlineReached avant de dormir
+        si clock() + delay >= deadline.
         Sortie : tuple (text, usage | None).
         Piège : lève LLMCallError (fatale, inconnue, retry_epuise), MaxCallsReached ou
         DeadlineReached sans rien écrire dans le cache.
@@ -352,6 +354,7 @@ class CachedLLMClient:
         ).encode("utf-8")
         send = self._get_transport()
         max_retries = len(self._retry_backoffs)
+        network_retries = 0
 
         for attempt in range(max_retries + 1):
             self._enforce_guards_and_rpm()
@@ -366,8 +369,12 @@ class CachedLLMClient:
             corps = self._sanitize_error_body(rep.corps)
             if rep.status in FATAL_HTTP_CODES:
                 raise LLMCallError(rep.status, corps, essais, "fatale")
-            if rep.status in RETRY_HTTP_CODES:
-                if attempt >= max_retries:
+            if rep.status in RETRY_HTTP_CODES or rep.status == 0:
+                if rep.status == 0:
+                    if network_retries >= MAX_NETWORK_RETRIES or attempt >= max_retries:
+                        raise LLMCallError(0, corps, essais, "retry_epuise")
+                    network_retries += 1
+                elif attempt >= max_retries:
                     raise LLMCallError(rep.status, corps, essais, "retry_epuise")
                 delay = min(self._retry_delay(rep.en_tetes, attempt), MAX_RETRY_WAIT_S)
                 if self.deadline is not None and self.clock() + delay >= self.deadline:
@@ -385,8 +392,9 @@ class CachedLLMClient:
         Comment : 1) extrait les paramètres via build_llm_params et calcule l'empreinte ;
         2) si présente dans self.cache, incrémente cache_hits et renvoie sans pause ni appel
         réseau (usage=None) ; 3) sinon vérifie deadline, max_calls et pause RPM avant chaque
-        tentative réelle, compte chaque tentative dans calls_made, réessaie sur 429/5xx selon
-        self._retry_backoffs (ou Retry-After), puis sauve le cache atomiquement si succès.
+        tentative réelle, compte chaque tentative dans calls_made, réessaie sur 429/5xx et sur
+        statut 0 (au plus MAX_NETWORK_RETRIES fois) selon self._retry_backoffs (ou Retry-After),
+        puis sauve le cache atomiquement si succès.
         Sortie : LLMResult(text, usage, from_cache).
         Piège : lève DeadlineReached (y compris si une attente de réessai dépasse
         l'échéance), MaxCallsReached ou LLMCallError sans écrire au cache.
