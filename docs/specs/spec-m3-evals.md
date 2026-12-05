@@ -1,6 +1,6 @@
 # Spécification M3 — Évals et juge calibré
 
-Statut : M3a clos le 2026-12-05 (`gemma-4-26b-a4b-it`, prompt `v0-min`, run `47538475116`). M3b prêt le 2026-12-05 : statut `0` réessayable (2 fois max) et fiche de calibration humaine à l'aveugle (`data/eval/calibration-m2.md`) générée.
+Statut : M3a clos le 2026-12-05 (`gemma-4-26b-a4b-it`, prompt `v0-min`, run `47538475116`). M3b prêt le 2026-12-05 (`calibration-m2.md`). M3c prêt le 2026-12-05 : mesure outillée de l'accord juge / Mathis (`accord_brut = 0,949`, `kappa = 0,809`, `kappa_lineaire = 0,835` sur 39 communes).
 
 ## M3a — Sonde du juge (Gemma 4 31B et 26B sur les 40 réponses M2)
 
@@ -69,3 +69,16 @@ En cas d'échec des deux candidats Gemma 4, passage aux replis : réserve xAI, o
   - `parse_sheet(text)` lit la fiche et renvoie `{qid: note | None}` (`juste` / `partiel` / `faux`, casse et espaces ignorés, `None` si vide), ou lève `ValueError` en citant le `qid` si la note est hors barème.
   - CLI `uv run python -m lab.calibration --write <chemin>` (entrées par défaut : `data/questions.json` et `data/eval/m2-answers.jsonl`) : refuse d'écraser un fichier existant (code de sortie `1`, contenu préservé).
 - **Fiche générée :** `data/eval/calibration-m2.md` (40 sections `## q01` à `## q40`, prête pour la notation à l'aveugle par Mathis). Couvert par `tests/test_calibration.py`.
+
+## M3c — Mesure outillée de l'accord juge / Mathis
+
+- **Fichiers :**
+  - `lab/agreement.py` : réutilise `parse_sheet` et `VALID_NOTES` (`lab/calibration.py`) ; expose `LABELS = ("juste", "partiel", "faux")`, `load_judge_notes(path)`, `align(human, judge)`, `confusion(human, judge, qids)`, `cohen_kappa(matrix, weights=None)` (`None` ou `"linear"` avec poids 1 / 0,5 / 0, lève `ValueError` si `p_e == 1`), `disagreements(human, judge, qids)`.
+  - `tests/test_agreement.py` : 6 tests unitaires et d'intégration sans réseau sur les 40 questions réelles.
+  - `data/eval/accord-m2.json` : rapport généré sur `data/eval/calibration-m2.md` (40 notes humaines) et `data/eval/judge-m2-notes.jsonl` (39 notes valides, `q03 = null`).
+- **CLI :** `uv run python -m lab.agreement --sheet data/eval/calibration-m2.md --judge data/eval/judge-m2-notes.jsonl --out data/eval/accord-m2.json` (écrit le JSON arrondi à 3 décimales et affiche 5 lignes de résumé, code de sortie `0`).
+- **Mesures M3c (39 communes, `exclues = ["q03"]`) :**
+  - Matrice humain (lignes) × juge (colonnes), ordre `juste / partiel / faux` : `[[32, 2, 0], [0, 4, 0], [0, 0, 1]]`.
+  - Accord brut : `0,949` (`37 / 39`) ; kappa de Cohen : `0,809` ; kappa pondéré linéaire : `0,835`.
+  - Désaccords (2) : `q15` (humain `juste`, juge `partiel`) et `q35` (humain `juste`, juge `partiel`).
+- **Décision :** prompt `v0-min` figé (`lab/judge_probe.py` inchangé) ; biais de sévérité du juge sur 2 cas (`q15` omission non demandée, `q35` ajout exact) ; barème explicite `v1` à tester plus tard sur des notes humaines nouvelles.

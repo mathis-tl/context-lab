@@ -1,31 +1,31 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-05 (session Exécution M3b).
+Mis à jour : 2026-12-05 (session Exécution M3c).
 
 
 
 ## 1. Ce qui s'est passé
 
-• **Statut 0 réessayable (`agent/config.py`, `agent/llm.py`) :** ajout de `MAX_NETWORK_RETRIES = 2` (un délai HTTP coûte jusqu'à 60 s). `_call_real_with_retry` réessaie le statut `0` au plus 2 fois avec un compteur réseau séparé, sans ajouter `0` à `RETRY_HTTP_CODES`, en appliquant `_retry_delay` et la garde `DeadlineReached` (`LLMCallError(0, corps, essais, "retry_epuise")` au 3e statut `0`).
+• **Mesure d'accord juge / humain (`lab/agreement.py`) :** réutilise `parse_sheet` et `VALID_NOTES` de `lab/calibration.py` ; implémente `load_judge_notes`, `align`, `confusion`, `cohen_kappa` (simple et pondéré `"linear"`, lève `ValueError` si `p_e == 1`), `disagreements` et le CLI `python -m lab.agreement`.
 
-• **Fiche de calibration à l'aveugle (`lab/calibration.py`) :** `build_sheet`, `parse_sheet` (insensible à la casse/espaces, `ValueError` citant le `qid` si hors barème) et CLI `--write` (refus code `1` si le fichier existe).
+• **Rapport généré (`data/eval/accord-m2.json`) :** sur les 39 questions communes (`q03` exclue car `null` côté juge), matrice `[[32, 2, 0], [0, 4, 0], [0, 0, 1]]`, accord brut `0,949`, kappa `0,809`, kappa linéaire `0,835`, 2 désaccords (`q15` et `q35` : humain `juste`, juge `partiel`).
 
-• **Fichier généré et tests :** `data/eval/calibration-m2.md` (40 sections `## q01` à `## q40`) ; `tests/test_agent_llm.py` (+4 tests statut 0, `test_code_inconnu_pas_de_reessai` sur `[418]`) et `tests/test_calibration.py` (5 tests sur les 40 vraies questions/réponses).
+• **Tests et vérifications :** `tests/test_agreement.py` (6 tests) ajouté ; `bash .claude/check.sh` vert (`271 passed, 4 skipped`) ; `lab/judge_probe.py` (prompt `v0-min`) inchangé.
 
-• **Documentation mise à jour :** `docs/specs/spec-m2-agent.md`, `docs/specs/spec-m3-evals.md`, `docs/stack.md` §9, `docs/STATE.md`. Aucun commit effectué.
+• **Documentation mise à jour :** `docs/specs/spec-m3-evals.md` (section M3c), `docs/STATE.md`, `docs/HANDOFF_TRANSITION.md`. Aucun commit effectué.
 
 
 
 ## 2. Découvertes
 
-• **Zéro fuite d'indices dans le corpus M2 :** aucune des 40 questions, ancres, réponses attendues ou réponses M2 ne contient le mot « juge » ni les noms de champs techniques (`sources`, `n_appels`, `usage`, `trace_ids`, `contexte_couvre_ancres`), et aucune réponse M2 ne contient de saut de ligne.
+• **Accord solide sur M2 (`kappa = 0,809`, `kappa_lineaire = 0,835`) :** les 2 seuls désaccords (`q15` omission non demandée, `q35` ajout exact) montrent un léger biais de sévérité du juge, sans désaccord extrême (`juste` ↔ `faux` = `0`).
 
 
 
 ## 3. Points en suspens
 
-• **Revue & commit M3b (Opus) :** valider le diff sur `m3-evals` et commiter (code, tests, docs, `data/eval/calibration-m2.md`).
+• **Revue & commit M3c (Opus) :** valider le diff sur `m3-evals` et versionner `lab/agreement.py`, `tests/test_agreement.py`, `data/eval/accord-m2.json` et les docs.
 
-• **Notation humaine (Mathis) :** compléter les lignes `Note : ` dans `data/eval/calibration-m2.md` avant la mesure d'accord juge / humain.
+• **Suite M3 :** ~30 questions multi-étapes + distracteurs plantés et ~10 notes humaines nouvelles (~50 au total) pour tester plus tard un barème explicite `v1`.
 
 • **PR `m3-evals` → `main` :** à ouvrir à la fin de M3. **Hygiène (Mathis) :** voir `docs/STATE.md` §4.
