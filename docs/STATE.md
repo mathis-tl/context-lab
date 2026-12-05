@@ -1,14 +1,16 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-05 (session Architecture : accord juge / humain M3 mesuré, M3 clos, PR `m3-evals` → `main` ouverte). Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-05 (session Architecture : M3 fusionné, M4 démarré, ticket M4a prêt). Ce fichier est écrasé sur place à chaque fin de tâche.
 
 
 
 ## 1. Jalon & État actuel
 
-• **`origin/main` (`08c7d93`) :** M0 (`b7eb3f4`), M1 (PR #4, `cc805f7`) et M2 (PR #9, `6520b63`) terminés et fusionnés ; PR #10 ajoute le workflow manuel `judge-probe.yml`.
+• **`origin/main` (`5ff0693`) :** M0 (`b7eb3f4`), M1 (PR #4, `cc805f7`), M2 (PR #9, `6520b63`) et M3 (PR #11, `ee31f16`) fusionnés ; PR #12 : règles de style de la session Architecture.
 
-• **M3 (Évals et juge calibré) : clos sur `m3-evals`, PR vers `main` ouverte (fusion en attente de l'accord visuel de Mathis : la PR touche `.github/workflows/agent-run.yml` et `judge-probe.yml`).** `bash .claude/check.sh` vert (`308 passed, 4 skipped`). `.venv` : 73 Mo.
+• **M4 (Ablations) : en cours sur `m4-ablations`.** Choix validés par Mathis (05/12) : ablation de l'étape `repondre` seule, rejouée depuis son prompt figé ; niveaux bruit (2 répétitions, 60 appels) → groupes (sans chunks, sans historique, 60) → chunk par chunk (225) ; environ 345 appels agent + jusqu'à 345 appels juge. Ticket M4a (moteur local, 0 appel API) prêt. `bash .claude/check.sh` vert (`308 passed, 4 skipped`). `.venv` : 73 Mo.
+
+• **Sondes M4 (traces du run M3) :** chunks = 96 % des tokens du prompt `repondre` (3 117 tokens moyens) ; 8 chunks médians par question dont 2 portent une ancre (21 % des tokens de chunks) ; 15 distracteurs sur 15 présents dans ce contexte ; 30 prompts sur 30 reconstruits à l'identique depuis les `chunk_id`.
 
 • **Juge retenu :** `gemma-4-26b-a4b-it`, raisonnement `minimal`, prompt `v0-min` figé, 25 requêtes/min.
 
@@ -39,9 +41,9 @@ Mis à jour : 2026-12-05 (session Architecture : accord juge / humain M3 mesuré
 
 ## 3. Prochaine étape
 
-**1.** **Fusion de la PR `m3-evals` → `main`** après accord visuel de Mathis sur les diffs de workflows.
+**1.** **M4a** (`mains`) : moteur `lab/ablation.py`, contextes figés `data/eval/m3-repondre-contexts.json`, tests sans réseau.
 
-**2.** **M4 — Ablations :** session Architecture de recherche (sondes) avant tout ticket : quelles parties du contexte retirer (chunks, plan, résultats d'outil, historique), mesure du bruit du juge (relance identique), budget dans Actions.
+**2.** **M4b** : workflow manuel `ablation-run.yml` (accord visuel de Mathis), puis lancement Actions sur accord explicite. **M4c** : notes du juge, importance par chunk comparée au bruit, taux de validation des distracteurs.
 
 **3.** **Ticket optionnel M2 (dette mineure) :** tracer réessais et durées dans `agent/trace.py`, restaurer `answers.jsonl` entre runs, écrire les traces de `tests/test_real_agent.py` dans l'artefact.
 
