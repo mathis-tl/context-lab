@@ -16,7 +16,7 @@ Passages :
 
 Réponse de l'agent : La faute est sanctionnée car elle s’est produite avant l’infraction de hors-jeu (l'attaquant s'étant seulement dirigé vers le ballon avec l'intention de le jouer sans encore tenter de le jouer ou de le disputer). L'infraction commise par le défenseur dans la surface de réparation (le faucher imprudemment) prime, et la reprise accordée est un penalty.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## m06
@@ -31,7 +31,7 @@ Passages :
 
 Réponse de l'agent : Quand le gardien relance à la main, le dernier point de contact du ballon est pris en considération comme référence pour le hors-jeu. De plus, le texte ajouté à la Loi 5 en 2026/27 autorise bien les compétitions à utiliser la technologie semi-automatisée de détection du hors-jeu.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## m07
@@ -46,7 +46,7 @@ Passages :
 
 Réponse de l'agent : L'arbitre signale un coup franc indirect (accordé pour une infraction de hors-jeu) en levant le bras à la verticale. Il maintient son bras dans cette position pendant l'exécution du coup franc et jusqu'à ce que le ballon touche un autre joueur, ne soit plus en jeu ou qu'un but ne puisse clairement pas être marqué directement.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## m12
@@ -61,7 +61,7 @@ Passages :
 
 Réponse de l'agent : L'arbitre matérialise les cinq dernières secondes en effectuant un décompte visuel, main levée. Le corner sanctionnant cette infraction est placé dans la surface de coin la plus proche de l’endroit où le ballon a franchi la ligne de but, ou du côté le plus proche de l’endroit où se situait le gardien au moment où l’infraction a été signalée.
 
-Note : 
+Note : partiel
 Commentaire : 
 
 ## m15
@@ -76,7 +76,7 @@ Passages :
 
 Réponse de l'agent : Le jeu repart par un coup franc indirect pour la défense. Avant la mise en jeu, tous les joueurs autres que le tireur et le gardien de but doivent se trouver : au moins à 9,15 m du point de penalty, derrière le point de penalty, dans les limites du terrain, et hors de la surface de réparation.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## m16
@@ -91,7 +91,7 @@ Passages :
 
 Réponse de l'agent : L'arbitre doit permettre au jeu de se poursuivre, que ce soit lors d'un coup franc ou d'une rentrée de touche, si l'exécutant projette intentionnellement le ballon contre un adversaire sans violence (ni de manière imprudente ou inconsidérée) afin de pouvoir ensuite le rejouer.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## m23
@@ -106,7 +106,7 @@ Passages :
 
 Réponse de l'agent : En cas de double contact accidentel des deux pieds par le tireur sur un penalty manqué (Loi 14), un coup franc indirect est accordé. En revanche, selon le contexte fourni, le texte concernant la Loi 10 (tirs au but) n'indique pas qu'un coup franc indirect est accordé si le tir est manqué, mais précise simplement que le tir au but est alors considéré comme raté.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## m25
@@ -121,7 +121,7 @@ Passages :
 
 Réponse de l'agent : Si le coup de pied de but n'a pas été effectué à la fin des cinq secondes, un corner est accordé à l'équipe adverse. Un attaquant qui reçoit directement le ballon sur un coup de pied de but ne peut pas être signalé hors-jeu.
 
-Note : 
+Note : partiel
 Commentaire : 
 
 ## m27
@@ -136,7 +136,7 @@ Passages :
 
 Réponse de l'agent : Si le ballon pénètre directement dans le but adverse sur une rentrée de touche, un coup de pied de but doit être accordé. Concernant les adversaires, tous doivent se trouver à au moins 2 m du point de la ligne de touche où doit être effectuée la rentrée de touche jusqu'à ce que le ballon soit en jeu.
 
-Note : 
+Note : partiel
 Commentaire : 
 
 ## m29
@@ -151,5 +151,5 @@ Passages :
 
 Réponse de l'agent : Si le ballon d'un coup de pied de but pénètre directement dans le but de l'exécutant sans qu'aucun autre joueur ne le touche, un corner est accordé à l'équipe adverse. Le contexte ne mentionne pas la possibilité de retirer le drapeau pour cette situation (il est uniquement précisé pour le corner que le drapeau de coin ne peut être enlevé).
 
-Note : 
+Note : partiel
 Commentaire : 
