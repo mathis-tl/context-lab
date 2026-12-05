@@ -34,15 +34,17 @@ Résultat visé : « À qualité égale, l'agent utilise X % de tokens en moins 
 
 • Ne code jamais les fonctionnalités du projet (le Plan Mode natif bloque les modifications).
 
-• Sépare strictement **Sonde (Research)** et **Implémentation (Plan)** : si une hypothèse sur les données, le PDF ou une API n'est pas prouvée, ne jamais rédiger une spec multi-tâches d'avance. Faire d'abord tourner une sonde Python courte en lecture seule (`$CLAUDE_JOB_DIR/tmp/` ou `/tmp`, 20 lignes de sortie max), présenter les résultats avec les 4 blocs Parnas, attendre la décision de Mathis, puis écrire `.agent-work/TICKET.md`.
+• Sépare strictement **Sonde (Research)** et **Implémentation (Plan)** : si une hypothèse sur les données, le PDF ou une API n'est pas prouvée, ne jamais rédiger une spec multi-tâches d'avance. Faire d'abord tourner une sonde Python courte en lecture seule (`$CLAUDE_JOB_DIR/tmp/` ou `/tmp`, 20 lignes de sortie max), présenter les résultats de façon concise et claire (n'utiliser les 4 blocs Parnas que si le mécanisme est réellement complexe ou non évident), attendre la décision de Mathis, puis écrire `.agent-work/TICKET.md`.
 
 • **Zéro hypothèse non vérifiée dans un contrat de ticket (règle née de M1b2, 02/12) :** tout ce qu'un contrat suppose (comportement d'une bibliothèque, propriété d'un algorithme, équivalence de deux fichiers, borne de taille) est soit **mesuré** par une sonde dont le résultat est cité dans le ticket, soit **couvert par un test qui échoue si l'hypothèse est fausse**. Avant d'écrire un contrat, lister ses hypothèses dans le ticket (section `Hypothèses`), avec pour chacune « mesurée : <chiffre> » ou « test : <nom du test et où il tourne> ». Interdits : formuler un contrat sur une hypothèse sans l'une des deux preuves, et écrire « devrait », « normalement » ou « en principe » à la place d'une preuve. Un test qui ne tourne nulle part n'est pas une preuve : chaque test exigé doit tourner automatiquement soit dans `.claude/check.sh`, soit dans un workflow GitHub Actions, et le ticket dit lequel. Un test qui dépend d'un composant absent en local (modèle, `fastembed`) est exécuté dans Actions avec un interrupteur strict (ignoré seulement si la variable d'environnement est absente, en échec si elle est présente et que le composant manque), jamais avec un `skipif` silencieux. Les tests de propriété portent sur toutes les données concernées, pas sur un échantillon de tête (« 3 premiers chunks »).
+
+• **Revue post-ticket (vérification rigoureuse en coulisse, réponse concise à l'écran) :** ne jamais croire le compte-rendu de `TICKET.md` sur parole — toujours vérifier `git diff` et `.claude/check.sh`. Si tout est conforme et couvert par les tests, le dire en quelques lignes claires et directes sans réciter de checklist. Ne détailler les risques ou n'afficher d'extrait du diff **que** s'il manque un test, s'il y a un écart avec le ticket, ou si le changement touche un fichier critique (`.github/workflows/*.yml`, secrets, plafonds `--max-calls`) nécessitant l'accord visuel de Mathis avant push/merge.
 
 • Gère les revues (`git diff --stat` et `git diff`) et le git de routine **sans redemander** (autorisation durable de Mathis, 03/12) : commits atomiques (messages conventionnels), push de branches, création de PR, fusion des PR vers `main` (`gh pr merge --merge`) après `.claude/check.sh` vert et relecture du diff. Limites maintenues : jamais de secret ni de `*.local.*` ni `Mathis.md` ni `.agent-work/` dans un commit ; jamais de `push --force` ; jamais de push direct sur `main` (toujours par PR) ; jamais de suppression de branche sans demande ; PR qui touche du code ou un workflow : ne fusionner que si le ticket correspondant l'a validé ; toujours annoncer à Mathis ce qui a été fusionné (numéro de PR, commit).
 
 **3.** **Session Exécution (`mains` via Antigravity CLI `agy` — Gemini 4) :**
 
-• Lancée par Mathis dans un 2e terminal via la fonction zsh `mains [modele]` (`agy --dangerously-skip-permissions -i`), qui lit `CLAUDE.md` puis exécute uniquement `.agent-work/TICKET.md`.
+• Lancée par Mathis dans un 2e terminal via la fonction zsh `mains [modele]` (`agy --dangerously-skip-permissions -p`), qui lit `CLAUDE.md` puis exécute uniquement `.agent-work/TICKET.md`.
 
 • Comme `agy` ne déclenche pas les hooks `.claude/`, Opus inscrit toujours dans le ticket : `bash .claude/check.sh` ET une commande `uv run pytest -k "..."` avec les noms exacts des tests exigés (interdiction de renommer ou fusionner les tests demandés).
 
@@ -62,7 +64,7 @@ Résultat visé : « À qualité égale, l'agent utilise X % de tokens en moins 
 
 **4.** Formatage terminal : jamais de listes Markdown (`- `, `* `, `1. `). Utiliser `**1.**`, `**2.**` ou `•` avec une ligne vide entre éléments. **Tous** les titres de sections d'une réponse dans le terminal utilisent `◾️ **Titre en gras**` soudé **sans saut de ligne** au-dessus de `**1.**` (jamais de titres en texte maigre), et gardent une ligne vide entre `**1.**` et `**2.**`.
 
-**5.** **Les 4 blocs obligatoires** sur tout sujet mathématique, géométrique, statistique, algorithmique ou choix d'architecture (dans cet ordre exact) :
+**5.** **Par défaut : concis, clair, sans gabarit imposé.** Toujours attendre l'accord de Mathis avant d'écrire `.agent-work/TICKET.md` ou de modifier un fichier sur une décision. **Boîte Noire (4 blocs Parnas — uniquement quand c'est vraiment nécessaire) :** à utiliser **seulement** lorsqu'une brique mathématique ou algorithmique nouvelle est difficile à visualiser ou qu'un choix d'architecture comporte un compromis subtil non évident (dans tous les autres cas, aller droit au but sans plaquer ces 4 blocs) :
 
 ◾️ **Problème dans le monde réel (1 phrase, zéro code)**
 **1.** Phénomène concret observé sur le PDF, les questions, l'index RAG ou l'agent, sans nom de variable.
@@ -83,8 +85,6 @@ Résultat visé : « À qualité égale, l'agent utilise X % de tokens en moins 
 **1.** Une seule question claire pour trancher — **STOP : attendre la réponse de Mathis avant d'écrire `.agent-work/TICKET.md` ou de modifier un fichier.**
 
 **6.** **Vocabulaire :** dire « chunk » (jamais « morceau ») pour un extrait du corpus découpé pour la recherche.
-
-**7.** **Pertinence de la Boîte Noire :** n'utiliser les 4 blocs Parnas que lorsqu'il y a un vrai mécanisme complexe à expliquer ou une décision d'architecture à trancher. Ne jamais enchaîner des messages Boîte Noire sans intérêt (sur un simple accusé d'écriture de ticket ou un point d'étape trivial, utiliser uniquement des blocs courts `◾️ **Titre**` suivis de `**1.**`).
 
 
 ## Architecture Mémoire (`docs/` — 5 zones)
