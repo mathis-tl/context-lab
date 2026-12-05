@@ -1,0 +1,130 @@
+name: ablation-run
+
+# Exécution du moteur d'ablation M4b dans GitHub Actions (déclenchement manuel).
+# Secret requis : GEMINI_API_KEY (passé uniquement au pas d'exécution de l'ablation).
+
+on:
+  workflow_dispatch:
+    inputs:
+      niveaux:
+        description: "Niveaux d'ablation à exécuter dans l'ordre"
+        required: false
+        default: "bruit,groupe"
+        type: choice
+        options:
+          - bruit,groupe
+          - chunk
+          - bruit,groupe,chunk
+      max_calls:
+        description: "Plafond d'appels LLM réels (défaut 120 = bruit + groupe)"
+        required: false
+        default: "120"
+        type: string
+      deadline_seconds:
+        description: "Échéance avant arrêt propre en secondes (défaut 780)"
+        required: false
+        default: "780"
+        type: string
+      require_zero_calls:
+        description: "Exiger calls_made == 0 dans summary.json (vérification cache)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  ablation-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v7
+
+      - name: Installer uv
+        uses: astral-sh/setup-uv@v10.4.0
+
+      - name: Installer Python 3.12
+        run: uv python install 3.12
+
+      - name: Installer les dépendances (groupe dev)
+        run: uv sync --group dev
+
+      - name: Restaurer le cache LLM ablation
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/ablation-llm.json
+          key: ablation-llm-${{ runner.os }}-${{ hashFiles('lab/ablation.py', 'agent/config.py', 'agent/llm.py', 'data/eval/m3-repondre-contexts.json', 'data/corpus/pages.jsonl') }}-${{ github.run_id }}
+          restore-keys: |
+            ablation-llm-${{ runner.os }}-${{ hashFiles('lab/ablation.py', 'agent/config.py', 'agent/llm.py', 'data/eval/m3-repondre-contexts.json', 'data/corpus/pages.jsonl') }}-
+            ablation-llm-${{ runner.os }}-
+
+      - name: Lancer l'ablation
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          NIVEAUX: ${{ inputs.niveaux }}
+          MAX_CALLS: ${{ inputs.max_calls }}
+          DEADLINE_SECONDS: ${{ inputs.deadline_seconds }}
+        run: |
+          set +e
+          uv run python -m lab.ablation run \
+            --niveaux "$NIVEAUX" \
+            --max-calls "$MAX_CALLS" \
+            --deadline-seconds "$DEADLINE_SECONDS" \
+            --out results/ablation \
+            --cache .cache/ablation-llm.json
+          rc=$?
+          echo "ABLATION_EXIT_CODE=$rc" >> "$GITHUB_ENV"
+          if [ "$rc" -eq 0 ] || [ "$rc" -eq 3 ]; then
+            exit 0
+          fi
+          exit "$rc"
+
+      - name: Enregistrer le cache LLM ablation
+        if: ${{ always() }}
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/ablation-llm.json
+          key: ablation-llm-${{ runner.os }}-${{ hashFiles('lab/ablation.py', 'agent/config.py', 'agent/llm.py', 'data/eval/m3-repondre-contexts.json', 'data/corpus/pages.jsonl') }}-${{ github.run_id }}
+
+      - name: Vérifier summary.json et écrire le résumé
+        if: ${{ always() }}
+        env:
+          REQUIRE_ZERO_CALLS: ${{ inputs.require_zero_calls }}
+        run: |
+          uv run python - << 'EOF'
+          import json
+          import os
+          from pathlib import Path
+
+          rc = os.environ.get("ABLATION_EXIT_CODE", "?")
+          summary_path = Path("results/ablation/summary.json")
+          lines = ["## Résumé Ablation M4b", "", f"- Code de sortie : `{rc}`"]
+          if summary_path.exists():
+              s = json.loads(summary_path.read_text(encoding="utf-8"))
+              lines.extend([
+                  f"- Appels réels : `{s['calls_made']}`",
+                  f"- Hits cache : `{s['cache_hits']}`",
+                  f"- Variantes faites / restantes : `{s['variantes_faites']}` / `{s['variantes_restantes']}`",
+                  f"- Par niveau : `{json.dumps(s['par_niveau'], ensure_ascii=False)}`",
+                  f"- Tokens : `{json.dumps(s['tokens'], ensure_ascii=False)}`",
+              ])
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+                  f.write("\n".join(lines) + "\n")
+              if os.environ.get("REQUIRE_ZERO_CALLS") == "true" and s["calls_made"] != 0:
+                  raise SystemExit(f"Échec vérification cache : calls_made={s['calls_made']} != 0.")
+          else:
+              lines.append("- `summary.json` absent.")
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+                  f.write("\n".join(lines) + "\n")
+              if os.environ.get("REQUIRE_ZERO_CALLS") == "true":
+                  raise SystemExit("Échec vérification cache : summary.json absent.")
+          EOF
+
+      - name: Publier les résultats
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ablation-results
+          path: results/ablation/

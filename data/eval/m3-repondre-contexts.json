@@ -1,0 +1,1821 @@
+{
+  "variant": "fixed-1600",
+  "run": "47568637494",
+  "questions": {
+    "m01": {
+      "segments": [
+        {
+          "id": "sys-rep",
+          "type": "system",
+          "source": "prompt_repondre",
+          "text": "Réponds à la question en t'appuyant uniquement sur le contexte fourni. Réponds en JSON : {\"reponse\": \"...\", \"sources\": [\"id_chunk\", ...]}.\n\n"
+        },
+        {
+          "id": "q-1",
+          "type": "question",
+          "source": "m01",
+          "text": "Question : Lorsqu’un joueur en position de hors-jeu bloque un adversaire sans le toucher, quelle Loi s’applique et quelle reprise sanctionne cet obstacle sans contact ?\n\n"
+        },
+        {
+          "id": "chunk-fixed-1600-0001",
+          "type": "chunk",
+          "source": "fixed-1600-0001"
+        },
+        {
+          "id": "chunk-fixed-1600-0002",
+          "type": "chunk",
+          "source": "fixed-1600-0002"
+        },
+        {
+          "id": "chunk-fixed-1600-0005",
+          "type": "chunk",
+          "source": "fixed-1600-0005"
+        },
+        {
+          "id": "chunk-fixed-1600-0054",
+          "type": "chunk",
+          "source": "fixed-1600-0054"
+        },
+        {
+          "id": "chunk-fixed-1600-0040",
+          "type": "chunk",
+          "source": "fixed-1600-0040"
+        },
+        {
+          "id": "history-1",
+          "type": "history",
+          "source": "agent_history",
+          "text": "Historique des recherches :\nplanifier: Loi 11 hors-jeu influence adversaire sans contact\n\n"
+        }
+      ],
+      "prompt_sha256": "8e319bed8547176dc006cf3a5e2a4d069f45b968bf35140b955ae3bf6120b676"
+    },
+    "m02": {
+      "segments": [
+        {
+          "id": "sys-rep",
+          "type": "system",
+          "source": "prompt_repondre",
+          "text": "Réponds à la question en t'appuyant uniquement sur le contexte fourni. Réponds en JSON : {\"reponse\": \"...\", \"sources\": [\"id_chunk\", ...]}.\n\n"
+        },
+        {
+          "id": "q-1",
+          "type": "question",
+          "source": "m02",
+          "text": "Question : Un joueur est sanctionné pour hors-jeu alors qu’il se trouvait dans sa propre moitié de terrain : où la reprise est-elle exécutée, et que décide l’arbitre si l’exécutant envoie directement le ballon dans le but adverse ?\n\n"
+        },
+        {
+          "id": "chunk-fixed-1600-0004",
+          "type": "chunk",
+          "source": "fixed-1600-0004"
+        },
+        {
+          "id": "chunk-fixed-1600-0005",
+          "type": "chunk",
+          "source": "fixed-1600-0005"
+        },
+        {
+          "id": "chunk-fixed-1600-0050",
+          "type": "chunk",
+          "source": "fixed-1600-0050"
+        },
+        {
+          "id": "chunk-fixed-1600-0021",
+          "type": "chunk",
+          "source": "fixed-1600-0021"
+        },
+        {
+          "id": "chunk-fixed-1600-0030",
+          "type": "chunk",
+          "source": "fixed-1600-0030"
+        },
+        {
+          "id": "chunk-fixed-1600-0034",
+          "type": "chunk",
+          "source": "fixed-1600-0034"
+        },
+        {
+          "id": "chunk-fixed-1600-0023",
+          "type": "chunk",
+          "source": "fixed-1600-0023"
+        },
+        {
+          "id": "chunk-fixed-1600-0022",
+          "type": "chunk",
+          "source": "fixed-1600-0022"
+        },
+        {
+          "id": "chunk-fixed-1600-0037",
+          "type": "chunk",
+          "source": "fixed-1600-0037"
+        },
+        {
+          "id": "history-1",
+          "type": "history",
+          "source": "agent_history",
+          "text": "Historique des recherches :\nplanifier: hors-jeu propre moitié terrain lieu reprise but direct\noutil: chercher(coup franc indirect tire directement dans le but adverse hors-jeu)\n\n"
+        }
+      ],
+      "prompt_sha256": "a88a6e0a43810ab9952bea2d7188a285d31d15a2bf8e5cf87050911c69473d37"
+    },
+    "m03": {
+      "segments": [
+        {
+          "id": "sys-rep",
+          "type": "system",
+          "source": "prompt_repondre",
+          "text": "Réponds à la question en t'appuyant uniquement sur le contexte fourni. Réponds en JSON : {\"reponse\": \"...\", \"sources\": [\"id_chunk\", ...]}.\n\n"
+        },
+        {
+          "id": "q-1",
+          "type": "question",
+          "source": "m03",
+          "text": "Question : Un attaquant en position de hors-jeu court vers le ballon sans encore tenter de le jouer lorsqu’un défenseur le fauche imprudemment dans la surface de réparation : quelle infraction prime et quelle reprise est accordée ?\n\n"
+        },
+        {
+          "id": "chunk-fixed-1600-0005",
+          "type": "chunk",
+          "source": "fixed-1600-0005"
+        },
+        {
+          "id": "chunk-fixed-1600-0004",
+          "type": "chunk",
+          "source": "fixed-1600-0004"
+        },
+        {
+          "id": "chunk-fixed-1600-0003",
+          "type": "chunk",
+          "source": "fixed-1600-0003"
+        },
+        {
+          "id": "chunk-fixed-1600-0046",
+          "type": "chunk",
+          "source": "fixed-1600-0046"
+        },
+        {
+          "id": "chunk-fixed-1600-0012",
+          "type": "chunk",
+          "source": "fixed-1600-0012"
+        },
+        {
+          "id": "history-1",
+          "type": "history",
+          "source": "agent_history",
+          "text": "Historique des recherches :\nplanifier: hors-jeu ou faute sanctionnable surface de réparation IFAB\n\n"
+        }
+      ],
+      "prompt_sha256": "dfedb22dcc9facb50da94e9b290e2b79300cb01aad648ecdb97bb2c83bcb657b"
+    },
+    "m04": {
+      "segments": [
+        {
+          "id": "sys-rep",
+          "type": "system",
+          "source": "prompt_repondre",
+          "text": "Réponds à la question en t'appuyant uniquement sur le contexte fourni. Réponds en JSON : {\"reponse\": \"...\", \"sources\": [\"id_chunk\", ...]}.\n\n"
+        },
+        {
+          "id": "q-1",
+          "type": "question",
+          "source": "m04",
+          "text": "Question : Un attaquant placé en hors-jeu reçoit le ballon directement après un dégagement aux six mètres : y a-t-il faute, et depuis quel emplacement le ballon doit-il être botté ?\n\n"
+        },
+        {
+          "id": "chunk-fixed-1600-0004",
+          "type": "chunk",
+          "source": "fixed-1600-0004"
+        },
+        {
+          "id": "chunk-fixed-1600-0001",
+          "type": "chunk",
+          "source": "fixed-1600-0001"
+        },
+        {
+          "id": "chunk-fixed-1600-0003",
+          "type": "chunk",
+          "source": "fixed-1600-0003"
+        },
+        {
+          "id": "chunk-fixed-1600-0002",
+          "type": "chunk",
+          "source": "fixed-1600-0002"
+        },
+        {
+          "id": "chunk-fixed-1600-0005",
+          "type": "chunk",
+          "source": "fixed-1600-0005"
+        },
+        {
+          "id": "chunk-fixed-1600-0016",
+          "type": "chunk",
+          "source": "fixed-1600-0016"
+        },
+        {
+          "id": "history-1",
+          "type": "history",
+          "source": "agent_history",
+          "text": "Historique des recherches :\nplanifier: hors-jeu dégagement aux six mètres\n\n"
+        }
+      ],
+      "prompt_sha256": "c564b82e4d6ada799041688afd0aa69a01704e74db3b6f5d391a822ae5a2802d"
+    },
+    "m05": {
+      "segments": [
+        {
+          "id": "sys-rep",
+          "type": "system",
+          "source": "prompt_repondre",
+          "text": "Réponds à la question en t'appuyant uniquement sur le contexte fourni. Réponds en JSON : {\"reponse\": \"...\", \"sources\": [\"id_chunk\", ...]}.\n\n"
+        },
+        {
+          "id": "q-1",
+          "type": "question",
+          "source": "m05",
+          "text": "Question : Un attaquant en hors-jeu auquel un défenseur envoie volontairement le ballon (hors sauvetage) tire-t-il avantage de sa position, et sur un corner le ballon doit-il quitter la surface de coin pour être en jeu ?\n\n"
+        },
+        {
+          "id": "chunk-fixed-1600-0002",
+          "type": "chunk",
+          "source": "fixed-1600-0002"
+        },
+        {
+          "id": "chunk-fixed-1600-0004",
+          "type": "chunk",
+          "source": "fixed-1600-0004"
+        },
+        {
+          "id": "chunk-fixed-1600-0009",
+          "type": "chunk",
+          "source": "fixed-1600-0009"
+        },
+        {
+          "id": "chunk-fixed-1600-0001",
+          "type": "chunk",
+          "source": "fixed-1600-0001"
+        },
+        {
+          "id": "chunk-fixed-1600-0036",
+          "type": "chunk",
+          "source": "fixed-1600-0036"
+        },
+        {
+          "id": "history-1",
+          "type": "history",
+          "source": "agent_history",
+          "text": "Historique des recherches :\nplanifier: IFAB hors jeu passe volontaire adversaire corner enjeu\n\n"
+        }
+      ],
+      "prompt_sha256": "9d42bed5d9c1e30dac4314cfdd8620950cb4215637e73f36b45ccd830bb2f8a5"
+    },
+    "m06": {
+      "segments": [
+        {
+          "id": "sys-rep",
+          "type": "system",
+          "source": "prompt_repondre",
+          "text": "Réponds à la question en t'appuyant uniquement sur le contexte fourni. Réponds en JSON : {\"reponse\": \"...\", \"sources\": [\"id_chunk\", ...]}.\n\n"
+        },
+        {
+          "id": "q-1",
+          "type": "question",
+          "source": "m06",
+          "text": "Question : Quel instant de contact sert de référence pour le hors-jeu quand le gardien relance à la main, et le texte ajouté à la Loi 5 en 2026/27 autorise-t-il la détection semi-automatisée ?\n\n"
+        },
+        {
+          "id": "chunk-fixed-1600-0054",
+          "type": "chunk",
+          "source": "fixed-1600-0054"
+        },
+        {
+          "id": "chunk-fixed-1600-0041",
+          "type": "chunk",
+          "source": "fixed-1600-0041"
+        },
+        {
+          "id": "chunk-fixed-1600-0040",
+          "type": "chunk",
+          "source": "fixed-1600-0040"
+        },
+        {
+          "id": "chunk-fixed-1600-0038",
+          "type": "chunk",
+          "source": "fixed-1600-0038"
+        },
+        {
+          "id": "chunk-fixed-1600-0055",
+          "type": "chunk",
+          "source": "fixed-1600-0055"
+        },
+        {
+          "id": "chunk-fixed-1600-0032",
+          "type": "chunk",
+          "source": "fixed-1600-0032"
+        },
+        {
+          "id": "chunk-fixed-1600-0007",
+          "type": "chunk",
+          "source": "fixed-1600-0007"
+        },
+        {
+          "id": "chunk-fixed-1600-0033",
+          "type": "chunk",
+          "source": "fixed-1600-0033"
+        },
+        {
+          "id": "chunk-fixed-1600-0001",
+          "type": "chunk",
+          "source": "fixed-1600-0001"
+        },
+        {
+          "id": "chunk-fixed-1600-0030",
+          "type": "chunk",
+          "source": "fixed-1600-0030"
+        },
+        {
+          "id": "history-1",
+          "type": "history",
+          "source": "agent_history",
+          "text": "Historique des recherches :\nplanifier: hors-jeu gardien relance main instant contact Loi 5 2026 2027 semi-automatisée\noutil: chercher(hors-jeu gardien relance main instant contact)\n\n"
+        }
+      ],
+      "prompt_sha256": "e323ed9a2fdd80f0b5e968eb3da70551079c19e9f8f49ceb45091b964bb90134"
+    },
+    "m07": {
+      "segments": [
+        {
+          "id": "sys-rep",
+          "type": "system",
+          "source": "prompt_repondre",
+          "text": "Réponds à la question en t'appuyant uniquement sur le contexte fourni. Réponds en JSON : {\"reponse\": \"...\", \"sources\": [\"id_chunk\", ...]}.\n\n"
+        },
+        {
+          "id": "q-1",
+          "type": "question",
+          "source": "m07",
+          "text": "Question : Un attaquant en position de hors-jeu prend part au jeu et l’arbitre arrête la partie : quel geste fait-il pour signaler la reprise accordée, et jusqu’à quand garde-t-il ce geste ?\n\n"
+        },
+        {
+          "id": "chunk-fixed-1600-0022",
+          "type": "chunk",
+          "source": "fixed-1600-0022"
+        },
+        {
+          "id": "chunk-fixed-1600-0054",
+          "type": "chunk",
+          "source": "fixed-1600-0054"
+        },
+        {
+          "id": "chunk-fixed-1600-0030",
+          "type": "chunk",
+          "source": "fixed-1600-0030"
+        },
+        {
+          "id": "chunk-fixed-1600-0025",
+          "type": "chunk",
+          "source": "fixed-1600-0025"
+        },
+        {
+          "id": "chunk-fixed-1600-0033",
+          "type": "chunk",
+          "source": "fixed-1600-0033"
+        },
+        {
+          "id": "chunk-fixed-1600-0001",
+          "type": "chunk",
+          "source": "fixed-1600-0001"
+        },
+        {
+          "id": "chunk-fixed-1600-0005",
+          "type": "chunk",
+          "source": "fixed-1600-0005"
+        },
+        {
+          "id": "chunk-fixed-1600-0023",
+          "type": "chunk",
+          "source": "fixed-1600-0023"
+        },
+        {
+          "id": "history-1",
+          "type": "history",
+          "source": "agent_history",
+          "text": "Historique des recherches :\nplanifier: Lois du jeu IFAB signal de reprise coup franc indirect hors-jeu\noutil: chercher(Loi 11 hors-jeu signal coup franc indirect)\noutil: chercher(Loi 13 signal coup franc indirect hors-jeu)\n\n"
+        }
+      ],
+      "prompt_sha256": "1c3b3835514a8cdd22b0b13cb4c6de1cf8a3c40be8e3ea0ef56d98de91bf37cd"
+    },
+    "m08": {
+      "segments": [
+        {
+          "id": "sys-rep",
+          "type": "system",
+          "source": "prompt_repondre",
+          "text": "Réponds à la question en t'appuyant uniquement sur le contexte fourni. Réponds en JSON : {\"reponse\": \"...\", \"sources\": [\"id_chunk\", ...]}.\n\n"
+        },
+        {
+          "id": "q-1",
+          "type": "question",
+          "source": "m08",
+          "text": "Question : Un défenseur tire un coup franc directement dans son propre but sans que personne ne touche le ballon : quelle reprise est accordée à l’adversaire et à quel moment le ballon y est-il en jeu ?\n\n"
+        },
+        {
+          "id": "chunk-fixed-1600-0023",
+          "type": "chunk",
+          "source": "fixed-1600-0023"
+        },
+        {
+          "id": "chunk-fixed-1600-0022",
+          "type": "chunk",
+          "source": "fixed-1600-0022"
+        },
+        {
+          "id": "chunk-fixed-1600-0037",
+          "type": "chunk",
+          "source": "fixed-1600-0037"
+        },
+        {
+          "id": "chunk-fixed-1600-0025",
+          "type": "chunk",
+          "source": "fixed-1600-0025"
+        },
+        {
+          "id": "chunk-fixed-1600-0021",
+          "type": "chunk",
+          "source": "fixed-1600-0021"
+        },
+        {
+          "id": "chunk-fixed-1600-0005",
+          "type": "chunk",
+          "source": "fixed-1600-0005"
+        },
+        {
+          "id": "history-1",
+          "type": "history",
+          "source": "agent_history",
+          "text": "Historique des recherches :\nplanifier: coup franc direct dans son propre but IFAB\n\n"
+        }
+      ],
+      "prompt_sha256": "006bd41a2a719a7b7410b64433e3c06fa39c12f7b842e3b67f28765c51f5da8f"
+    },
+    "m09": {
+      "segments": [
+        {
+          "id": "sys-rep",
+          "type": "system",
+          "source": "prompt_repondre",
+          "text": "Réponds à la question en t'appuyant uniquement sur le contexte fourni. Réponds en JSON : {\"reponse\": \"...\", \"sources\": [\"id_chunk\", ...]}.\n\n"
+        },
+        {
+          "id": "q-1",
+          "type": "question",
+          "source": "m09",
+          "text": "Question : Un défenseur commence à retenir un attaquant hors de la surface de réparation et continue à l’intérieur : quelle reprise est accordée, et où doivent se tenir les autres joueurs pendant cette reprise ?\n\n"
+        },
+        {
+          "id": "chunk-fixed-1600-0046",
+          "type": "chunk",
+          "source": "fixed-1600-0046"
+        },
+        {
+          "id": "chunk-fixed-1600-0054",
+          "type": "chunk",
+          "source": "fixed-1600-0054"
+        },
+        {
+          "id": "chunk-fixed-1600-0033",
+          "type": "chunk",
+          "source": "fixed-1600-0033"
+        },
+        {
+          "id": "chunk-fixed-1600-0026",
+          "type": "chunk",
+          "source": "fixed-1600-0026"
+        },
+        {
+          "id": "chunk-fixed-1600-0035",
+          "type": "chunk",
+          "source": "fixed-1600-0035"
+        },
+        {
+          "id": "chunk-fixed-1600-0030",
+          "type": "chunk",
+          "source": "fixed-1600-0030"
+        },
+        {
+          "id": "chunk-fixed-1600-0005",
+          "type": "chunk",
+          "source": "fixed-1600-0005"
+        },
+        {
+          "id": "chunk-fixed-1600-0004",
+          "type": "chunk",
+          "source": "fixed-1600-0004"
+        },
+        {
+          "id": "chunk-fixed-1600-0028",
+          "type": "chunk",
+          "source": "fixed-1600-0028"
+        },
+        {
+          "id": "chunk-fixed-1600-0027",
+          "type": "chunk",
+          "source": "fixed-1600-0027"
+        },
+        {
+          "id": "history-1",
+          "type": "history",
+          "source": "agent_history",
+          "text": "Historique des recherches :\nplanifier: IFAB lois du jeu retenir adversaire cheval surface de reparation penalty\noutil: chercher(retenir attaquant hors surface continue interieur penalty)\noutil: chercher(retenir adversaire continue surface de reparation penalty)\n\n"
+        }
+      ],
+      "prompt_sha256": "3f97e8d73b145274badf7d82b69138053b4a9c8d2a4e23962c14dc8a5ef9511c"
+    },
+    "m10": {
+      "segments": [
+        {
+          "id": "sys-rep",
+          "type": "system",
+          "source": "prompt_repondre",
+          "text": "Réponds à la question en t'appuyant uniquement sur le contexte fourni. Réponds en JSON : {\"reponse\": \"...\", \"sources\": [\"id_chunk\", ...]}.\n\n"
+        },
+        {
+          "id": "q-1",
+          "type": "question",
+          "source": "m10",
+          "text": "Question : Un gardien lâche le ballon des mains dans sa surface de but puis le reprend aussitôt des mains avant qu’un autre joueur ne le touche : quelle reprise est accordée et où exactement doit-elle être exécutée ?\n\n"
+        },
+        {
+          "id": "chunk-fixed-1600-0007",
+          "type": "chunk",
+          "source": "fixed-1600-0007"
+        },
+        {
+          "id": "chunk-fixed-1600-0037",
+          "type": "chunk",
+          "source": "fixed-1600-0037"
+        },
+        {
+          "id": "chunk-fixed-1600-0030",
+          "type": "chunk",
+          "source": "fixed-1600-0030"
+        },
+        {
+          "id": "chunk-fixed-1600-0033",
+          "type": "chunk",
+          "source": "fixed-1600-0033"
+        },
+        {
+          "id": "chunk-fixed-1600-0054",
+          "type": "chunk",
+          "source": "fixed-1600-0054"
+        },
+        {
+          "id": "chunk-fixed-1600-0034",
+          "type": "chunk",
+          "source": "fixed-1600-0034"
+        },
+        {
+          "id": "chunk-fixed-1600-0010",
+          "type": "chunk",
+          "source": "fixed-1600-0010"
+        },
+        {
+          "id": "chunk-fixed-1600-0032",
+          "type": "chunk",
+          "source": "fixed-1600-0032"
+        },
+        {
+          "id": "chunk-fixed-1600-0003",
+          "type": "chunk",
+          "source": "fixed-1600-0003"
+        },
+        {
+          "id": "chunk-fixed-1600-0009",
+          "type": "chunk",
+          "source": "fixed-1600-0009"
+        },
+        {
+          "id": "history-1",
+          "type": "history",
+          "source": "agent_history",
+          "text": "Historique des recherches :\nplanifier: gardien lâche ballon mains reprend surface réparation coup franc indirect\noutil: chercher(gardien lâche ballon mains reprend surface but)\noutil: chercher(gardien de but lâche le ballon des mains puis le reprend)\n\n"
+        }
+      ],
+      "prompt_sha256": "4ea6fc6f3552a589f5d38d8961f95a47af222ca07f7aab139241167f12a562d5"
+    },
+    "m11": {
+      "segments": [
+        {
+          "id": "sys-rep",
+          "type": "system",
+          "source": "prompt_repondre",
+          "text": "Réponds à la question en t'appuyant uniquement sur le contexte fourni. Réponds en JSON : {\"reponse\": \"...\", \"sources\": [\"id_chunk\", ...]}.\n\n"
+        },
+        {
+          "id": "q-1",
+          "type": "question",
+          "source": "m11",
+          "text": "Question : Quelle reprise sanctionne un gardien qui garde le ballon en main plus de huit secondes, et quelle reprise est accordée si un coup de pied de but n’est pas exécuté avant la fin du décompte de cinq secondes ?\n\n"
+        },
+        {
+          "id": "chunk-fixed-1600-0010",
+          "type": "chunk",
+          "source": "fixed-1600-0010"
+        },
+        {
+          "id": "chunk-fixed-1600-0055",
+          "type": "chunk",
+          "source": "fixed-1600-0055"
+        },
+        {
+          "id": "chunk-fixed-1600-0035",
+          "type": "chunk",
+          "source": "fixed-1600-0035"
+        },
+        {
+          "id": "chunk-fixed-1600-0033",
+          "type": "chunk",
+          "source": "fixed-1600-0033"
+        },
+        {
+          "id": "chunk-fixed-1600-0046",
+          "type": "chunk",
+          "source": "fixed-1600-0046"
+        },
+        {
+          "id": "chunk-fixed-1600-0007",
+          "type": "chunk",
+          "source": "fixed-1600-0007"
+        },
+        {
+          "id": "chunk-fixed-1600-0009",
+          "type": "chunk",
+          "source": "fixed-1600-0009"
+        },
+        {
+          "id": "chunk-fixed-1600-0054",
+          "type": "chunk",
+          "source": "fixed-1600-0054"
+        },
+        {
+          "id": "history-1",
+          "type": "history",
+          "source": "agent_history",
+          "text": "Historique des recherches :\nplanifier: gardien ballon main 8 secondes reprise jeu coup de pied de but 5 secondes\noutil: chercher(gardien ballon main huit secondes reprise)\n\n"
+        }
+      ],
+      "prompt_sha256": "cd0951901e10912d974b8171eb14dee438e02bd9e1dd294f56ff2c2ec46e3f76"
+    },
+    "m12": {
+      "segments": [
+        {
+          "id": "sys-rep",
+          "type": "system",
+          "source": "prompt_repondre",
+          "text": "Réponds à la question en t'appuyant uniquement sur le contexte fourni. Réponds en JSON : {\"reponse\": \"...\", \"sources\": [\"id_chunk\", ...]}.\n\n"
+        },
+        {
+          "id": "q-1",
+          "type": "question",
+          "source": "m12",
+          "text": "Question : Comment l’arbitre matérialise-t-il les cinq dernières secondes des huit secondes du gardien, et dans quelle surface de coin le corner sanctionnant cette infraction est-il placé ?\n\n"
+        },
+        {
+          "id": "chunk-fixed-1600-0056",
+          "type": "chunk",
+          "source": "fixed-1600-0056"
+        },
+        {
+          "id": "chunk-fixed-1600-0036",
+          "type": "chunk",
+          "source": "fixed-1600-0036"
+        },
+        {
+          "id": "chunk-fixed-1600-0009",
+          "type": "chunk",
+          "source": "fixed-1600-0009"
+        },
+        {
+          "id": "chunk-fixed-1600-0041",
+          "type": "chunk",
+          "source": "fixed-1600-0041"
+        },
+        {
+          "id": "chunk-fixed-1600-0035",
+          "type": "chunk",
+          "source": "fixed-1600-0035"
+        },
+        {
+          "id": "chunk-fixed-1600-0010",
+          "type": "chunk",
+          "source": "fixed-1600-0010"
+        },
+        {
+          "id": "chunk-fixed-1600-0055",
+          "type": "chunk",
+          "source": "fixed-1600-0055"
+        },
+        {
+          "id": "chunk-fixed-1600-0027",
+          "type": "chunk",
+          "source": "fixed-1600-0027"
+        },
+        {
+          "id": "history-1",
+          "type": "history",
+          "source": "agent_history",
+          "text": "Historique des recherches :\nplanifier: gardien 8 secondes décompte 5 dernières secondes corner surface de coin\noutil: chercher(décompte gardien huit secondes cinq dernières secondes)\n\n"
+        }
+      ],
+      "prompt_sha256": "0f97f734aa32fba16ff97c60440875501f9aca89a1cafb6300ba3b8d54fbbbe3"
+    },
+    "m13": {
+      "segments": [
+        {
+          "id": "sys-rep",
+          "type": "system",
+          "source": "prompt_repondre",
+          "text": "Réponds à la question en t'appuyant uniquement sur le contexte fourni. Réponds en JSON : {\"reponse\": \"...\", \"sources\": [\"id_chunk\", ...]}.\n\n"
+        },
+        {
+          "id": "q-1",
+          "type": "question",
+          "source": "m13",
+          "text": "Question : Un défenseur retient un attaquant dans sa surface de réparation pour détruire une occasion manifeste : quelle sanction disciplinaire encourt-il si le jeu est arrêté, et qu’en est-il en 2026/27 si l’avantage mène à un but ?\n\n"
+        },
+        {
+          "id": "chunk-fixed-1600-0039",
+          "type": "chunk",
+          "source": "fixed-1600-0039"
+        },
+        {
+          "id": "chunk-fixed-1600-0046",
+          "type": "chunk",
+          "source": "fixed-1600-0046"
+        },
+        {
+          "id": "chunk-fixed-1600-0011",
+          "type": "chunk",
+          "source": "fixed-1600-0011"
+        },
+        {
+          "id": "chunk-fixed-1600-0005",
+          "type": "chunk",
+          "source": "fixed-1600-0005"
+        },
+        {
+          "id": "chunk-fixed-1600-0047",
+          "type": "chunk",
+          "source": "fixed-1600-0047"
+        },
+        {
+          "id": "chunk-fixed-1600-0051",
+          "type": "chunk",
+          "source": "fixed-1600-0051"
+        },
+        {
+          "id": "chunk-fixed-1600-0053",
+          "type": "chunk",
+          "source": "fixed-1600-0053"
+        },
+        {
+          "id": "chunk-fixed-1600-0052",
+          "type": "chunk",
+          "source": "fixed-1600-0052"
+        },
+        {
+          "id": "chunk-fixed-1600-0054",
+          "type": "chunk",
+          "source": "fixed-1600-0054"
+        },
+        {
+          "id": "history-1",
+          "type": "history",
+          "source": "agent_history",
+          "text": "Historique des recherches :\nplanifier: IFAB Lois du Jeu DOGSO surface de reparation carton rouge avantage but\noutil: chercher(IFAB Loi 12 DOGSO tirage surface de reparation penalty carton rouge avantage but)\noutil: chercher(IFAB Loi 12 DOGSO tirage surface de reparation penalty carton rouge)\n\n"
+        }
+      ],
+      "prompt_sha256": "4ad8b1c591d98292744c46e92a54624677bcf92c7d8ef050ee7b7c3978b47c18"
+    },
+    "m14": {
+      "segments": [
+        {
+          "id": "sys-rep",
+          "type": "system",
+          "source": "prompt_repondre",
+          "text": "Réponds à la question en t'appuyant uniquement sur le contexte fourni. Réponds en JSON : {\"reponse\": \"...\", \"sources\": [\"id_chunk\", ...]}.\n\n"
+        },
+        {
+          "id": "q-1",
+          "type": "question",
+          "source": "m14",
+          "text": "Question : Un attaquant est blessé par un tacle effectué sans se soucier du danger qu’il lui fait courir : quelle sanction disciplinaire reçoit le fautif, et le blessé peut-il rester sur le terrain pour être soigné selon la modification 2026/27 ?\n\n"
+        },
+        {
+          "id": "chunk-fixed-1600-0047",
+          "type": "chunk",
+          "source": "fixed-1600-0047"
+        },
+        {
+          "id": "chunk-fixed-1600-0006",
+          "type": "chunk",
+          "source": "fixed-1600-0006"
+        },
+        {
+          "id": "chunk-fixed-1600-0046",
+          "type": "chunk",
+          "source": "fixed-1600-0046"
+        },
+        {
+          "id": "chunk-fixed-1600-0053",
+          "type": "chunk",
+          "source": "fixed-1600-0053"
+        },
+        {
+          "id": "chunk-fixed-1600-0018",
+          "type": "chunk",
+          "source": "fixed-1600-0018"
+        },
+        {
+          "id": "chunk-fixed-1600-0002",
+          "type": "chunk",
+          "source": "fixed-1600-0002"
+        },
+        {
+          "id": "history-1",
+          "type": "history",
+          "source": "agent_history",
+          "text": "Historique des recherches :\nplanifier: tacle sans se soucier du danger sanction disciplinaire soins joueur blesse sur le terrain IFAB\n\n"
+        }
+      ],
+      "prompt_sha256": "acb26c7193d77d8c203785c885e1d257192d15b76ffdf755e8c60d354a6872f4"
+    },
+    "m15": {
+      "segments": [
+        {
+          "id": "sys-rep",
+          "type": "system",
+          "source": "prompt_repondre",
+          "text": "Réponds à la question en t'appuyant uniquement sur le contexte fourni. Réponds en JSON : {\"reponse\": \"...\", \"sources\": [\"id_chunk\", ...]}.\n\n"
+        },
+        {
+          "id": "q-1",
+          "type": "question",
+          "source": "m15",
+          "text": "Question : Lors d’un penalty, le tireur talonne le ballon vers l’arrière : par quelle reprise le jeu repart-il pour la défense et où les attaquants doivent-ils se placer avant la mise en jeu ?\n\n"
+        },
+        {
+          "id": "chunk-fixed-1600-0054",
+          "type": "chunk",
+          "source": "fixed-1600-0054"
+        },
+        {
+          "id": "chunk-fixed-1600-0027",
+          "type": "chunk",
+          "source": "fixed-1600-0027"
+        },
+        {
+          "id": "chunk-fixed-1600-0055",
+          "type": "chunk",
+          "source": "fixed-1600-0055"
+        },
+        {
+          "id": "chunk-fixed-1600-0033",
+          "type": "chunk",
+          "source": "fixed-1600-0033"
+        },
+        {
+          "id": "chunk-fixed-1600-0031",
+          "type": "chunk",
+          "source": "fixed-1600-0031"
+        },
+        {
+          "id": "chunk-fixed-1600-0026",
+          "type": "chunk",
+          "source": "fixed-1600-0026"
+        },
+        {
+          "id": "chunk-fixed-1600-0053",
+          "type": "chunk",
+          "source": "fixed-1600-0053"
+        },
+        {
+          "id": "chunk-fixed-1600-0034",
+          "type": "chunk",
+          "source": "fixed-1600-0034"
+        },
+        {
+          "id": "history-1",
+          "type": "history",
+          "source": "agent_history",
+          "text": "Historique des recherches :\nplanifier: penalty tireur talonne ballon arrière reprise jeu défense position attaquants IFAB\noutil: chercher(Loi 14 penalty placement joueurs talonnade ballon vers l'arrière)\n\n"
+        }
+      ],
+      "prompt_sha256": "dce286fb8bde27353cab4d953f583ea5808b0df5303547e67cbef12a5b81ba67"
+    },
+    "m16": {
+      "segments": [
+        {
+          "id": "sys-rep",
+          "type": "system",
+          "source": "prompt_repondre",
+          "text": "Réponds à la question en t'appuyant uniquement sur le contexte fourni. Réponds en JSON : {\"reponse\": \"...\", \"sources\": [\"id_chunk\", ...]}.\n\n"
+        },
+        {
+          "id": "q-1",
+          "type": "question",
+          "source": "m16",
+          "text": "Question : Que décide l’arbitre lorsqu’un exécutant projette volontairement et sans violence le ballon sur un adversaire pour le rejouer sur coup franc, puis sur rentrée de touche ?\n\n"
+        },
+        {
+          "id": "chunk-fixed-1600-0032",
+          "type": "chunk",
+          "source": "fixed-1600-0032"
+        },
+        {
+          "id": "chunk-fixed-1600-0054",
+          "type": "chunk",
+          "source": "fixed-1600-0054"
+        },
+        {
+          "id": "chunk-fixed-1600-0025",
+          "type": "chunk",
+          "source": "fixed-1600-0025"
+        },
+        {
+          "id": "chunk-fixed-1600-0033",
+          "type": "chunk",
+          "source": "fixed-1600-0033"
+        },
+        {
+          "id": "chunk-fixed-1600-0034",
+          "type": "chunk",
+          "source": "fixed-1600-0034"
+        },
+        {
+          "id": "chunk-fixed-1600-0017",
+          "type": "chunk",
+          "source": "fixed-1600-0017"
+        },
+        {
+          "id": "history-1",
+          "type": "history",
+          "source": "agent_history",
+          "text": "Historique des recherches :\nplanifier: coup franc rentree touche adversaire projeter ballon rejouer\n\n"
+        }
+      ],
+      "prompt_sha256": "d156e2c2a071b5252778398779b88b44def443163336041150a32adbc7ccccef"
+    },
+    "m17": {
+      "segments": [
+        {
+          "id": "sys-rep",
+          "type": "system",
+          "source": "prompt_repondre",
+          "text": "Réponds à la question en t'appuyant uniquement sur le contexte fourni. Réponds en JSON : {\"reponse\": \"...\", \"sources\": [\"id_chunk\", ...]}.\n\n"
+        },
+        {
+          "id": "q-1",
+          "type": "question",
+          "source": "m17",
+          "text": "Question : Que décide l’arbitre si un adversaire entre dans la surface et touche le ballon avant sa mise en jeu sur un coup franc défensif, et à quel moment le ballon est-il en jeu sur un coup de pied de but ?\n\n"
+        },
+        {
+          "id": "chunk-fixed-1600-0034",
+          "type": "chunk",
+          "source": "fixed-1600-0034"
+        },
+        {
+          "id": "chunk-fixed-1600-0035",
+          "type": "chunk",
+          "source": "fixed-1600-0035"
+        },
+        {
+          "id": "chunk-fixed-1600-0025",
+          "type": "chunk",
+          "source": "fixed-1600-0025"
+        },
+        {
+          "id": "chunk-fixed-1600-0037",
+          "type": "chunk",
+          "source": "fixed-1600-0037"
+        },
+        {
+          "id": "chunk-fixed-1600-0030",
+          "type": "chunk",
+          "source": "fixed-1600-0030"
+        },
+        {
+          "id": "history-1",
+          "type": "history",
+          "source": "agent_history",
+          "text": "Historique des recherches :\nplanifier: coup franc dans surface adverse rentre avant mise en jeu coup de pied de but ballon en jeu IFAB\n\n"
+        }
+      ],
+      "prompt_sha256": "b150e1c15aca6875eb8f699db68c226b756128b3dc7ea6386a08e2c6e04df5a8"
+    },
+    "m18": {
+      "segments": [
+        {
+          "id": "sys-rep",
+          "type": "system",
+          "source": "prompt_repondre",
+          "text": "Réponds à la question en t'appuyant uniquement sur le contexte fourni. Réponds en JSON : {\"reponse\": \"...\", \"sources\": [\"id_chunk\", ...]}.\n\n"
+        },
+        {
+          "id": "q-1",
+          "type": "question",
+          "source": "m18",
+          "text": "Question : Sur une rentrée de touche, le ballon entre directement dans le propre but de l’exécutant : quelle reprise est accordée et à quelle distance minimale les adversaires de l’exécutant de cette reprise doivent-ils se tenir ?\n\n"
+        },
+        {
+          "id": "chunk-fixed-1600-0032",
+          "type": "chunk",
+          "source": "fixed-1600-0032"
+        },
+        {
+          "id": "chunk-fixed-1600-0054",
+          "type": "chunk",
+          "source": "fixed-1600-0054"
+        },
+        {
+          "id": "chunk-fixed-1600-0034",
+          "type": "chunk",
+          "source": "fixed-1600-0034"
+        },
+        {
+          "id": "chunk-fixed-1600-0030",
+          "type": "chunk",
+          "source": "fixed-1600-0030"
+        },
+        {
+          "id": "chunk-fixed-1600-0033",
+          "type": "chunk",
+          "source": "fixed-1600-0033"
+        },
+        {
+          "id": "history-1",
+          "type": "history",
+          "source": "agent_history",
+          "text": "Historique des recherches :\nplanifier: rentree touche but direct propre camp\n\n"
+        }
+      ],
+      "prompt_sha256": "39bcd894c28d4bf2f674286409128f34acb29f6ca448031157bdf371a144f529"
+    },
+    "m19": {
+      "segments": [
+        {
+          "id": "sys-rep",
+          "type": "system",
+          "source": "prompt_repondre",
+          "text": "Réponds à la question en t'appuyant uniquement sur le contexte fourni. Réponds en JSON : {\"reponse\": \"...\", \"sources\": [\"id_chunk\", ...]}.\n\n"
+        },
+        {
+          "id": "q-1",
+          "type": "question",
+          "source": "m19",
+          "text": "Question : Où s’exécute un coup franc indirect offensif accordé dans la surface de but adverse, et la modification 2026/27 de la Loi 5 permet-elle d’appliquer l’avantage après une reprise incorrecte ?\n\n"
+        },
+        {
+          "id": "chunk-fixed-1600-0023",
+          "type": "chunk",
+          "source": "fixed-1600-0023"
+        },
+        {
+          "id": "chunk-fixed-1600-0037",
+          "type": "chunk",
+          "source": "fixed-1600-0037"
+        },
+        {
+          "id": "chunk-fixed-1600-0030",
+          "type": "chunk",
+          "source": "fixed-1600-0030"
+        },
+        {
+          "id": "chunk-fixed-1600-0025",
+          "type": "chunk",
+          "source": "fixed-1600-0025"
+        },
+        {
+          "id": "chunk-fixed-1600-0005",
+          "type": "chunk",
+          "source": "fixed-1600-0005"
+        },
+        {
+          "id": "chunk-fixed-1600-0046",
+          "type": "chunk",
+          "source": "fixed-1600-0046"
+        },
+        {
+          "id": "chunk-fixed-1600-0039",
+          "type": "chunk",
+          "source": "fixed-1600-0039"
+        },
+        {
+          "id": "chunk-fixed-1600-0051",
+          "type": "chunk",
+          "source": "fixed-1600-0051"
+        },
+        {
+          "id": "chunk-fixed-1600-0045",
+          "type": "chunk",
+          "source": "fixed-1600-0045"
+        },
+        {
+          "id": "chunk-fixed-1600-0054",
+          "type": "chunk",
+          "source": "fixed-1600-0054"
+        },
+        {
+          "id": "history-1",
+          "type": "history",
+          "source": "agent_history",
+          "text": "Historique des recherches :\nplanifier: coup franc indirect surface de but avantage reprise incorrecte\noutil: chercher(reprise incorrecte loi 5 avantage)\n\n"
+        }
+      ],
+      "prompt_sha256": "1a51dae8f841648999c22b68e1bf45a9bda6b2b8863742cbbecf1c942a92935e"
+    },
+    "m20": {
+      "segments": [
+        {
+          "id": "sys-rep",
+          "type": "system",
+          "source": "prompt_repondre",
+          "text": "Réponds à la question en t'appuyant uniquement sur le contexte fourni. Réponds en JSON : {\"reponse\": \"...\", \"sources\": [\"id_chunk\", ...]}.\n\n"
+        },
+        {
+          "id": "q-1",
+          "type": "question",
+          "source": "m20",
+          "text": "Question : Comment le ballon doit-il être placé sur un penalty, et quelle position doivent avoir les pieds de l’exécutant lors d’une rentrée de touche ?\n\n"
+        },
+        {
+          "id": "chunk-fixed-1600-0054",
+          "type": "chunk",
+          "source": "fixed-1600-0054"
+        },
+        {
+          "id": "chunk-fixed-1600-0027",
+          "type": "chunk",
+          "source": "fixed-1600-0027"
+        },
+        {
+          "id": "chunk-fixed-1600-0032",
+          "type": "chunk",
+          "source": "fixed-1600-0032"
+        },
+        {
+          "id": "chunk-fixed-1600-0055",
+          "type": "chunk",
+          "source": "fixed-1600-0055"
+        },
+        {
+          "id": "chunk-fixed-1600-0034",
+          "type": "chunk",
+          "source": "fixed-1600-0034"
+        },
+        {
+          "id": "chunk-fixed-1600-0001",
+          "type": "chunk",
+          "source": "fixed-1600-0001"
+        },
+        {
+          "id": "chunk-fixed-1600-0026",
+          "type": "chunk",
+          "source": "fixed-1600-0026"
+        },
+        {
+          "id": "chunk-fixed-1600-0028",
+          "type": "chunk",
+          "source": "fixed-1600-0028"
+        },
+        {
+          "id": "chunk-fixed-1600-0024",
+          "type": "chunk",
+          "source": "fixed-1600-0024"
+        },
+        {
+          "id": "chunk-fixed-1600-0030",
+          "type": "chunk",
+          "source": "fixed-1600-0030"
+        },
+        {
+          "id": "history-1",
+          "type": "history",
+          "source": "agent_history",
+          "text": "Historique des recherches :\nplanifier: placement ballon penalty position pieds rentree de touche IFAB\noutil: chercher(placement du ballon penalty)\n\n"
+        }
+      ],
+      "prompt_sha256": "32f4b91194f8f5717ae40e3c69060e962e7deeadc064620be22bf851683e9188"
+    },
+    "m21": {
+      "segments": [
+        {
+          "id": "sys-rep",
+          "type": "system",
+          "source": "prompt_repondre",
+          "text": "Réponds à la question en t'appuyant uniquement sur le contexte fourni. Réponds en JSON : {\"reponse\": \"...\", \"sources\": [\"id_chunk\", ...]}.\n\n"
+        },
+        {
+          "id": "q-1",
+          "type": "question",
+          "source": "m21",
+          "text": "Question : Quelle position le pied du gardien doit-il avoir au moment du tir d’un penalty, et où doivent se tenir les adversaires jusqu’à la mise en jeu d’un coup de pied de but ?\n\n"
+        },
+        {
+          "id": "chunk-fixed-1600-0026",
+          "type": "chunk",
+          "source": "fixed-1600-0026"
+        },
+        {
+          "id": "chunk-fixed-1600-0027",
+          "type": "chunk",
+          "source": "fixed-1600-0027"
+        },
+        {
+          "id": "chunk-fixed-1600-0029",
+          "type": "chunk",
+          "source": "fixed-1600-0029"
+        },
+        {
+          "id": "chunk-fixed-1600-0028",
+          "type": "chunk",
+          "source": "fixed-1600-0028"
+        },
+        {
+          "id": "chunk-fixed-1600-0036",
+          "type": "chunk",
+          "source": "fixed-1600-0036"
+        },
+        {
+          "id": "chunk-fixed-1600-0034",
+          "type": "chunk",
+          "source": "fixed-1600-0034"
+        },
+        {
+          "id": "chunk-fixed-1600-0023",
+          "type": "chunk",
+          "source": "fixed-1600-0023"
+        },
+        {
+          "id": "chunk-fixed-1600-0032",
+          "type": "chunk",
+          "source": "fixed-1600-0032"
+        },
+        {
+          "id": "chunk-fixed-1600-0024",
+          "type": "chunk",
+          "source": "fixed-1600-0024"
+        },
+        {
+          "id": "history-1",
+          "type": "history",
+          "source": "agent_history",
+          "text": "Historique des recherches :\nplanifier: gardien penalty pieds position coup de pied de but adversaires position\noutil: chercher(coup de pied de but adversaires position)\n\n"
+        }
+      ],
+      "prompt_sha256": "ef42cc625e19770980bc03be98b0d8a0260cec0b5131d07a83f9147e3ed33554"
+    },
+    "m22": {
+      "segments": [
+        {
+          "id": "sys-rep",
+          "type": "system",
+          "source": "prompt_repondre",
+          "text": "Réponds à la question en t'appuyant uniquement sur le contexte fourni. Réponds en JSON : {\"reponse\": \"...\", \"sources\": [\"id_chunk\", ...]}.\n\n"
+        },
+        {
+          "id": "q-1",
+          "type": "question",
+          "source": "m22",
+          "text": "Question : Quelle sanction reçoit le gardien dont l’infraction fait retirer un penalty puis s’il récidive, et quelle sanction s’applique si le tireur d’un corner retouche le ballon de la main ?\n\n"
+        },
+        {
+          "id": "chunk-fixed-1600-0007",
+          "type": "chunk",
+          "source": "fixed-1600-0007"
+        },
+        {
+          "id": "chunk-fixed-1600-0029",
+          "type": "chunk",
+          "source": "fixed-1600-0029"
+        },
+        {
+          "id": "chunk-fixed-1600-0031",
+          "type": "chunk",
+          "source": "fixed-1600-0031"
+        },
+        {
+          "id": "chunk-fixed-1600-0055",
+          "type": "chunk",
+          "source": "fixed-1600-0055"
+        },
+        {
+          "id": "chunk-fixed-1600-0010",
+          "type": "chunk",
+          "source": "fixed-1600-0010"
+        },
+        {
+          "id": "chunk-fixed-1600-0053",
+          "type": "chunk",
+          "source": "fixed-1600-0053"
+        },
+        {
+          "id": "chunk-fixed-1600-0036",
+          "type": "chunk",
+          "source": "fixed-1600-0036"
+        },
+        {
+          "id": "chunk-fixed-1600-0037",
+          "type": "chunk",
+          "source": "fixed-1600-0037"
+        },
+        {
+          "id": "chunk-fixed-1600-0056",
+          "type": "chunk",
+          "source": "fixed-1600-0056"
+        },
+        {
+          "id": "chunk-fixed-1600-0059",
+          "type": "chunk",
+          "source": "fixed-1600-0059"
+        },
+        {
+          "id": "chunk-fixed-1600-0032",
+          "type": "chunk",
+          "source": "fixed-1600-0032"
+        },
+        {
+          "id": "history-1",
+          "type": "history",
+          "source": "agent_history",
+          "text": "Historique des recherches :\nplanifier: gardien infraction penalty avertissement récidive tireur corner touche ballon main\noutil: chercher(tireur corner retouche ballon main)\n\n"
+        }
+      ],
+      "prompt_sha256": "54926da2024cf7eef97da828e53de16c22dbbf061bd192a1ef9c7c59417a853a"
+    },
+    "m23": {
+      "segments": [
+        {
+          "id": "sys-rep",
+          "type": "system",
+          "source": "prompt_repondre",
+          "text": "Réponds à la question en t'appuyant uniquement sur le contexte fourni. Réponds en JSON : {\"reponse\": \"...\", \"sources\": [\"id_chunk\", ...]}.\n\n"
+        },
+        {
+          "id": "q-1",
+          "type": "question",
+          "source": "m23",
+          "text": "Question : En cas de double contact accidentel des deux pieds par le tireur, quelle décision diffère entre un penalty manqué (Loi 14) et un tir au but manqué selon la modification 2026/27 (Loi 10) ?\n\n"
+        },
+        {
+          "id": "chunk-fixed-1600-0054",
+          "type": "chunk",
+          "source": "fixed-1600-0054"
+        },
+        {
+          "id": "chunk-fixed-1600-0034",
+          "type": "chunk",
+          "source": "fixed-1600-0034"
+        },
+        {
+          "id": "chunk-fixed-1600-0040",
+          "type": "chunk",
+          "source": "fixed-1600-0040"
+        },
+        {
+          "id": "chunk-fixed-1600-0051",
+          "type": "chunk",
+          "source": "fixed-1600-0051"
+        },
+        {
+          "id": "chunk-fixed-1600-0055",
+          "type": "chunk",
+          "source": "fixed-1600-0055"
+        },
+        {
+          "id": "chunk-fixed-1600-0050",
+          "type": "chunk",
+          "source": "fixed-1600-0050"
+        },
+        {
+          "id": "chunk-fixed-1600-0026",
+          "type": "chunk",
+          "source": "fixed-1600-0026"
+        },
+        {
+          "id": "chunk-fixed-1600-0053",
+          "type": "chunk",
+          "source": "fixed-1600-0053"
+        },
+        {
+          "id": "history-1",
+          "type": "history",
+          "source": "agent_history",
+          "text": "Historique des recherches :\nplanifier: tir au but double contact tireur Loi 10 IFAB\noutil: chercher(tir au but double contact accidentel tireur Loi 10)\noutil: chercher(penalty double contact accidentel tireur Loi 14)\n\n"
+        }
+      ],
+      "prompt_sha256": "de141c75e735e9482ea1ce7d3bcfd89888a4d904b7398f8effceedc2483ddc2f"
+    },
+    "m24": {
+      "segments": [
+        {
+          "id": "sys-rep",
+          "type": "system",
+          "source": "prompt_repondre",
+          "text": "Réponds à la question en t'appuyant uniquement sur le contexte fourni. Réponds en JSON : {\"reponse\": \"...\", \"sources\": [\"id_chunk\", ...]}.\n\n"
+        },
+        {
+          "id": "q-1",
+          "type": "question",
+          "source": "m24",
+          "text": "Question : Ballon en jeu hors de la surface, un joueur resté sur le terrain commet une faute contre un agent extérieur : par quelle reprise le jeu repart-il et à quelle équipe est-elle attribuée selon la modification 2026/27 ?\n\n"
+        },
+        {
+          "id": "chunk-fixed-1600-0046",
+          "type": "chunk",
+          "source": "fixed-1600-0046"
+        },
+        {
+          "id": "chunk-fixed-1600-0012",
+          "type": "chunk",
+          "source": "fixed-1600-0012"
+        },
+        {
+          "id": "chunk-fixed-1600-0030",
+          "type": "chunk",
+          "source": "fixed-1600-0030"
+        },
+        {
+          "id": "chunk-fixed-1600-0039",
+          "type": "chunk",
+          "source": "fixed-1600-0039"
+        },
+        {
+          "id": "chunk-fixed-1600-0005",
+          "type": "chunk",
+          "source": "fixed-1600-0005"
+        },
+        {
+          "id": "chunk-fixed-1600-0001",
+          "type": "chunk",
+          "source": "fixed-1600-0001"
+        },
+        {
+          "id": "chunk-fixed-1600-0022",
+          "type": "chunk",
+          "source": "fixed-1600-0022"
+        },
+        {
+          "id": "history-1",
+          "type": "history",
+          "source": "agent_history",
+          "text": "Historique des recherches :\nplanifier: IFAB lois du jeu faute joueur agent exterieur reprise\noutil: chercher(lois du jeu faute contre agent exterieur reprise)\noutil: chercher(lois du jeu faute contre agent exterieur reprise)\n\n"
+        }
+      ],
+      "prompt_sha256": "4f7303f8a719bf08232c00a47f200b937806278b294d8fad4a8d14eacd87da2a"
+    },
+    "m25": {
+      "segments": [
+        {
+          "id": "sys-rep",
+          "type": "system",
+          "source": "prompt_repondre",
+          "text": "Réponds à la question en t'appuyant uniquement sur le contexte fourni. Réponds en JSON : {\"reponse\": \"...\", \"sources\": [\"id_chunk\", ...]}.\n\n"
+        },
+        {
+          "id": "q-1",
+          "type": "question",
+          "source": "m25",
+          "text": "Question : Un gardien laisse expirer le décompte de cinq secondes sur un coup de pied de but : quelle reprise est accordée à l’adversaire et un attaquant qui reçoit directement le ballon sur cette reprise peut-il être signalé hors-jeu ?\n\n"
+        },
+        {
+          "id": "chunk-fixed-1600-0035",
+          "type": "chunk",
+          "source": "fixed-1600-0035"
+        },
+        {
+          "id": "chunk-fixed-1600-0030",
+          "type": "chunk",
+          "source": "fixed-1600-0030"
+        },
+        {
+          "id": "chunk-fixed-1600-0054",
+          "type": "chunk",
+          "source": "fixed-1600-0054"
+        },
+        {
+          "id": "chunk-fixed-1600-0033",
+          "type": "chunk",
+          "source": "fixed-1600-0033"
+        },
+        {
+          "id": "chunk-fixed-1600-0007",
+          "type": "chunk",
+          "source": "fixed-1600-0007"
+        },
+        {
+          "id": "chunk-fixed-1600-0005",
+          "type": "chunk",
+          "source": "fixed-1600-0005"
+        },
+        {
+          "id": "chunk-fixed-1600-0004",
+          "type": "chunk",
+          "source": "fixed-1600-0004"
+        },
+        {
+          "id": "chunk-fixed-1600-0034",
+          "type": "chunk",
+          "source": "fixed-1600-0034"
+        },
+        {
+          "id": "chunk-fixed-1600-0021",
+          "type": "chunk",
+          "source": "fixed-1600-0021"
+        },
+        {
+          "id": "history-1",
+          "type": "history",
+          "source": "agent_history",
+          "text": "Historique des recherches :\nplanifier: gardien de butt delai 5 secondes coup de franc indirect hors jeu\noutil: chercher(coup de pied de but hors jeu)\n\n"
+        }
+      ],
+      "prompt_sha256": "81cb120a23e9a72b2c06e5edb47cc9708565e49b63be432b805591a526589ced"
+    },
+    "m26": {
+      "segments": [
+        {
+          "id": "sys-rep",
+          "type": "system",
+          "source": "prompt_repondre",
+          "text": "Réponds à la question en t'appuyant uniquement sur le contexte fourni. Réponds en JSON : {\"reponse\": \"...\", \"sources\": [\"id_chunk\", ...]}.\n\n"
+        },
+        {
+          "id": "q-1",
+          "type": "question",
+          "source": "m26",
+          "text": "Question : Quelles sanctions frappent un adversaire qui gêne abusivement l’exécutant d’une rentrée de touche déjà jouée, et que décide l’arbitre pour toute autre infraction non listée sur un corner ?\n\n"
+        },
+        {
+          "id": "chunk-fixed-1600-0055",
+          "type": "chunk",
+          "source": "fixed-1600-0055"
+        },
+        {
+          "id": "chunk-fixed-1600-0054",
+          "type": "chunk",
+          "source": "fixed-1600-0054"
+        },
+        {
+          "id": "chunk-fixed-1600-0036",
+          "type": "chunk",
+          "source": "fixed-1600-0036"
+        },
+        {
+          "id": "chunk-fixed-1600-0034",
+          "type": "chunk",
+          "source": "fixed-1600-0034"
+        },
+        {
+          "id": "chunk-fixed-1600-0033",
+          "type": "chunk",
+          "source": "fixed-1600-0033"
+        },
+        {
+          "id": "chunk-fixed-1600-0004",
+          "type": "chunk",
+          "source": "fixed-1600-0004"
+        },
+        {
+          "id": "chunk-fixed-1600-0056",
+          "type": "chunk",
+          "source": "fixed-1600-0056"
+        },
+        {
+          "id": "chunk-fixed-1600-0058",
+          "type": "chunk",
+          "source": "fixed-1600-0058"
+        },
+        {
+          "id": "chunk-fixed-1600-0037",
+          "type": "chunk",
+          "source": "fixed-1600-0037"
+        },
+        {
+          "id": "chunk-fixed-1600-0053",
+          "type": "chunk",
+          "source": "fixed-1600-0053"
+        },
+        {
+          "id": "history-1",
+          "type": "history",
+          "source": "agent_history",
+          "text": "Historique des recherches :\nplanifier: rentrée de touche sanction antijeu distance corner infraction\noutil: chercher(corner infractions et sanctions)\n\n"
+        }
+      ],
+      "prompt_sha256": "be88ae2c2c06d2e31f5ef20e7bea1e46822928fdf4ced18a0653a32a49fe2dd6"
+    },
+    "m27": {
+      "segments": [
+        {
+          "id": "sys-rep",
+          "type": "system",
+          "source": "prompt_repondre",
+          "text": "Réponds à la question en t'appuyant uniquement sur le contexte fourni. Réponds en JSON : {\"reponse\": \"...\", \"sources\": [\"id_chunk\", ...]}.\n\n"
+        },
+        {
+          "id": "q-1",
+          "type": "question",
+          "source": "m27",
+          "text": "Question : Sur une rentrée de touche, le ballon entre directement dans le but adverse sans toucher personne : quelle reprise est accordée et où doivent se tenir les adversaires de l’exécutant de cette reprise jusqu’à ce que le ballon soit en jeu ?\n\n"
+        },
+        {
+          "id": "chunk-fixed-1600-0032",
+          "type": "chunk",
+          "source": "fixed-1600-0032"
+        },
+        {
+          "id": "chunk-fixed-1600-0054",
+          "type": "chunk",
+          "source": "fixed-1600-0054"
+        },
+        {
+          "id": "chunk-fixed-1600-0034",
+          "type": "chunk",
+          "source": "fixed-1600-0034"
+        },
+        {
+          "id": "chunk-fixed-1600-0033",
+          "type": "chunk",
+          "source": "fixed-1600-0033"
+        },
+        {
+          "id": "chunk-fixed-1600-0030",
+          "type": "chunk",
+          "source": "fixed-1600-0030"
+        },
+        {
+          "id": "history-1",
+          "type": "history",
+          "source": "agent_history",
+          "text": "Historique des recherches :\nplanifier: rentrée de touche directe dans le but adverse\n\n"
+        }
+      ],
+      "prompt_sha256": "bcb39d08d7a9057de9c4ddbf4c63e236f886ec37b47835b83603a20f4a2f0ed7"
+    },
+    "m28": {
+      "segments": [
+        {
+          "id": "sys-rep",
+          "type": "system",
+          "source": "prompt_repondre",
+          "text": "Réponds à la question en t'appuyant uniquement sur le contexte fourni. Réponds en JSON : {\"reponse\": \"...\", \"sources\": [\"id_chunk\", ...]}.\n\n"
+        },
+        {
+          "id": "q-1",
+          "type": "question",
+          "source": "m28",
+          "text": "Question : Peut-on marquer sans autre touche contre l’adversaire depuis un coup de pied de but, et quelle reprise est accordée si un corner entre directement dans le but de son propre exécutant ?\n\n"
+        },
+        {
+          "id": "chunk-fixed-1600-0036",
+          "type": "chunk",
+          "source": "fixed-1600-0036"
+        },
+        {
+          "id": "chunk-fixed-1600-0037",
+          "type": "chunk",
+          "source": "fixed-1600-0037"
+        },
+        {
+          "id": "chunk-fixed-1600-0056",
+          "type": "chunk",
+          "source": "fixed-1600-0056"
+        },
+        {
+          "id": "chunk-fixed-1600-0034",
+          "type": "chunk",
+          "source": "fixed-1600-0034"
+        },
+        {
+          "id": "chunk-fixed-1600-0023",
+          "type": "chunk",
+          "source": "fixed-1600-0023"
+        },
+        {
+          "id": "chunk-fixed-1600-0033",
+          "type": "chunk",
+          "source": "fixed-1600-0033"
+        },
+        {
+          "id": "history-1",
+          "type": "history",
+          "source": "agent_history",
+          "text": "Historique des recherches :\nplanifier: coup de pied de but but direct corner contre son camp\n\n"
+        }
+      ],
+      "prompt_sha256": "4cae37f075f5e48782d32bf620c301458eb410ad87791f0b39f68b072b4145c1"
+    },
+    "m29": {
+      "segments": [
+        {
+          "id": "sys-rep",
+          "type": "system",
+          "source": "prompt_repondre",
+          "text": "Réponds à la question en t'appuyant uniquement sur le contexte fourni. Réponds en JSON : {\"reponse\": \"...\", \"sources\": [\"id_chunk\", ...]}.\n\n"
+        },
+        {
+          "id": "q-1",
+          "type": "question",
+          "source": "m29",
+          "text": "Question : Un défenseur botte un coup de pied de but directement dans son propre but sans qu’aucun autre joueur ne touche le ballon : quelle reprise est accordée à l’adversaire et peut-on retirer le drapeau avant de l’exécuter ?\n\n"
+        },
+        {
+          "id": "chunk-fixed-1600-0036",
+          "type": "chunk",
+          "source": "fixed-1600-0036"
+        },
+        {
+          "id": "chunk-fixed-1600-0056",
+          "type": "chunk",
+          "source": "fixed-1600-0056"
+        },
+        {
+          "id": "chunk-fixed-1600-0034",
+          "type": "chunk",
+          "source": "fixed-1600-0034"
+        },
+        {
+          "id": "chunk-fixed-1600-0037",
+          "type": "chunk",
+          "source": "fixed-1600-0037"
+        },
+        {
+          "id": "chunk-fixed-1600-0035",
+          "type": "chunk",
+          "source": "fixed-1600-0035"
+        },
+        {
+          "id": "history-1",
+          "type": "history",
+          "source": "agent_history",
+          "text": "Historique des recherches :\nplanifier: coup de pied de but propre but corner\n\n"
+        }
+      ],
+      "prompt_sha256": "768a72b2cc06e6b540f44f8cb500d8b52146e46b9431bf7d2635f15d347a2470"
+    },
+    "m30": {
+      "segments": [
+        {
+          "id": "sys-rep",
+          "type": "system",
+          "source": "prompt_repondre",
+          "text": "Réponds à la question en t'appuyant uniquement sur le contexte fourni. Réponds en JSON : {\"reponse\": \"...\", \"sources\": [\"id_chunk\", ...]}.\n\n"
+        },
+        {
+          "id": "q-1",
+          "type": "question",
+          "source": "m30",
+          "text": "Question : Comment le ballon doit-il être joué sur un corner, et à quelle condition un corner accordé à tort peut-il être analysé en vidéo selon la modification 2026/27 ?\n\n"
+        },
+        {
+          "id": "chunk-fixed-1600-0041",
+          "type": "chunk",
+          "source": "fixed-1600-0041"
+        },
+        {
+          "id": "chunk-fixed-1600-0056",
+          "type": "chunk",
+          "source": "fixed-1600-0056"
+        },
+        {
+          "id": "chunk-fixed-1600-0036",
+          "type": "chunk",
+          "source": "fixed-1600-0036"
+        },
+        {
+          "id": "chunk-fixed-1600-0058",
+          "type": "chunk",
+          "source": "fixed-1600-0058"
+        },
+        {
+          "id": "chunk-fixed-1600-0037",
+          "type": "chunk",
+          "source": "fixed-1600-0037"
+        },
+        {
+          "id": "chunk-fixed-1600-0002",
+          "type": "chunk",
+          "source": "fixed-1600-0002"
+        },
+        {
+          "id": "history-1",
+          "type": "history",
+          "source": "agent_history",
+          "text": "Historique des recherches :\nplanifier: corner procedure IFAB VAR wrong corner 2026 2027\n\n"
+        }
+      ],
+      "prompt_sha256": "65175d651320827a885348531b7299f44f978cc23651a72dbebb46ed6601744f"
+    }
+  }
+}

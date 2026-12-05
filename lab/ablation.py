@@ -1,0 +1,472 @@
+"""Moteur d'ablation du prompt repondre des questions M3 (M4a).
+
+Usage :
+  python -m lab.ablation freeze --traces DIR --out PATH
+  python -m lab.ablation run --max-calls N --deadline-seconds S --out DIR [--cache PATH] [--niveaux bruit,groupe,chunk]
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import sys
+import time
+from collections.abc import Callable, Sequence
+from pathlib import Path
+from typing import Any
+
+from agent.config import (
+    AGENT_LLM,
+    DEFAULT_DEADLINE_SECONDS,
+    DEFAULT_MAX_CALLS,
+)
+from agent.graph import chunk_segment, parse_json_tolerant
+from agent.llm import (
+    CachedLLMClient,
+    FakeLLM,
+    MaxCallsReached,
+    build_llm_params,
+    check_llm_budget,
+    compute_llm_cache_key,
+    load_llm_cache,
+    print_budget_plan,
+)
+from agent.trace import assemble_prompt, estimate_tokens, make_segment
+from lab.quota_probe import Reponse
+from rag.chunking import make_chunks
+from rag.config import DEFAULT_PAGES_PATH
+from rag.corpus import load_pages
+from rag.embeddings import DeadlineReached
+
+NIVEAUX_ORDRE = ("bruit", "groupe", "chunk")
+DEFAULT_ABLATION_VARIANT = "fixed-1600"
+DEFAULT_ABLATION_RUN = "47568637494"
+DEFAULT_CONTEXTS_PATH = Path("data/eval/m3-repondre-contexts.json")
+DEFAULT_QUESTIONS_M3_PATH = Path("data/questions-m3.json")
+DEFAULT_ABLATION_OUT_DIR = Path("results/ablation")
+DEFAULT_ABLATION_CACHE_PATH = Path(".cache/ablation-llm.json")
+
+
+def freeze_contexts(
+    traces_dir: Path,
+    questions_path: Path,
+    variant: str = DEFAULT_ABLATION_VARIANT,
+    run: str = DEFAULT_ABLATION_RUN,
+) -> dict[str, Any]:
+    """Fige les segments et empreintes des prompts repondre depuis les traces d'un run.
+
+    Entrée : traces_dir (Path) contenant les traces JSON ; questions_path (Path) fixant
+    l'ordre des questions ; variant (str) ; run (str), identifiant du run source.
+    Comment : lit toutes les traces node == 'repondre', vérifie qu'il en existe exactement
+    une par question de questions_path, conserve le texte des seuls segments non-chunk et
+    enregistre le SHA-256 du prompt complet.
+    Sortie : dict {"variant": str, "run": str, "questions": {qid: {"segments": ..., "prompt_sha256": str}}}.
+    Piège : lève ValueError en citant le qid si 0 ou >= 2 traces 'repondre' sont trouvées.
+    """
+    traces_path = Path(traces_dir)
+    questions = json.loads(Path(questions_path).read_text(encoding="utf-8"))
+
+    repondre_by_qid: dict[str, list[dict[str, Any]]] = {}
+    for trace_file in sorted(traces_path.glob("*.json")):
+        trace = json.loads(trace_file.read_text(encoding="utf-8"))
+        if trace.get("node") == "repondre":
+            qid = str(trace["qid"])
+            repondre_by_qid.setdefault(qid, []).append(trace)
+
+    frozen_questions: dict[str, dict[str, Any]] = {}
+    for q in questions:
+        qid = str(q["id"])
+        matches = repondre_by_qid.get(qid, [])
+        if len(matches) != 1:
+            raise ValueError(
+                f"Attendu exactement 1 trace 'repondre' pour {qid}, trouvé {len(matches)}."
+            )
+        trace = matches[0]
+        prompt = str(trace["prompt"])
+        if "".join(str(seg["text"]) for seg in trace["segments"]) != prompt:
+            raise ValueError(f"Segments incohérents avec prompt dans la trace de {qid}.")
+        frozen_segments: list[dict[str, Any]] = []
+        for seg in trace["segments"]:
+            entry_seg: dict[str, Any] = {
+                "id": seg["id"],
+                "type": seg["type"],
+                "source": seg["source"],
+            }
+            if seg["type"] != "chunk":
+                entry_seg["text"] = seg["text"]
+            frozen_segments.append(entry_seg)
+        frozen_questions[qid] = {
+            "segments": frozen_segments,
+            "prompt_sha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest(),
+        }
+
+    return {
+        "variant": variant,
+        "run": run,
+        "questions": frozen_questions,
+    }
+
+
+def rebuild_segments(
+    entry: dict[str, Any],
+    chunks_by_id: dict[str, dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Reconstruit la liste complète des segments d'une question depuis l'entrée figée.
+
+    Entrée : entry (dict) issu de contexts['questions'][qid] ; chunks_by_id (dict[str, dict])
+    indexant les chunks par identifiant.
+    Comment : reconstruit chaque segment 'chunk' via chunk_segment(chunks_by_id[source]) et
+    chaque autre segment via make_segment avec son texte figé.
+    Sortie : list[dict] de segments complets dans l'ordre d'origine.
+    Piège : lève ValueError si un chunk référencé est absent de chunks_by_id.
+    """
+    rebuilt: list[dict[str, Any]] = []
+    for seg in entry["segments"]:
+        if seg["type"] == "chunk":
+            chunk_id = str(seg["source"])
+            if chunk_id not in chunks_by_id:
+                raise ValueError(f"Chunk {chunk_id!r} absent de l'index.")
+            rebuilt.append(chunk_segment(chunks_by_id[chunk_id]))
+        else:
+            rebuilt.append(
+                make_segment(
+                    str(seg["id"]),
+                    str(seg["type"]),
+                    str(seg["source"]),
+                    str(seg["text"]),
+                )
+            )
+    return rebuilt
+
+
+def build_variants(qid: str, segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Construit les variantes d'ablation d'une question dans l'ordre bruit, groupe, chunk.
+
+    Entrée : qid (str) ; segments (list[dict]), segments complets du prompt repondre.
+    Comment : génère rep-1 et rep-2 (niveau 'bruit', prompt complet, repetition 1 et 2),
+    puis sans-chunks et sans-historique (niveau 'groupe', repetition 0), puis une variante
+    sans-chunk-<chunk_id> par chunk dans l'ordre du contexte (niveau 'chunk', repetition 0).
+    Sortie : list[dict] où chaque variante contient qid, variante, niveau, repetition,
+    retires, prompt et tokens_est.
+    """
+    full_prompt, _ = assemble_prompt(segments)
+    full_tokens = estimate_tokens(full_prompt)
+
+    variants: list[dict[str, Any]] = [
+        {
+            "qid": qid,
+            "variante": "rep-1",
+            "niveau": "bruit",
+            "repetition": 1,
+            "retires": [],
+            "prompt": full_prompt,
+            "tokens_est": full_tokens,
+        },
+        {
+            "qid": qid,
+            "variante": "rep-2",
+            "niveau": "bruit",
+            "repetition": 2,
+            "retires": [],
+            "prompt": full_prompt,
+            "tokens_est": full_tokens,
+        },
+    ]
+
+    no_chunks = [seg for seg in segments if seg["type"] != "chunk"]
+    no_chunks_prompt, _ = assemble_prompt(no_chunks)
+    variants.append(
+        {
+            "qid": qid,
+            "variante": "sans-chunks",
+            "niveau": "groupe",
+            "repetition": 0,
+            "retires": [str(seg["id"]) for seg in segments if seg["type"] == "chunk"],
+            "prompt": no_chunks_prompt,
+            "tokens_est": estimate_tokens(no_chunks_prompt),
+        }
+    )
+
+    no_history = [seg for seg in segments if seg["type"] != "history"]
+    no_history_prompt, _ = assemble_prompt(no_history)
+    variants.append(
+        {
+            "qid": qid,
+            "variante": "sans-historique",
+            "niveau": "groupe",
+            "repetition": 0,
+            "retires": [str(seg["id"]) for seg in segments if seg["type"] == "history"],
+            "prompt": no_history_prompt,
+            "tokens_est": estimate_tokens(no_history_prompt),
+        }
+    )
+
+    for idx, seg in enumerate(segments):
+        if seg["type"] != "chunk":
+            continue
+        kept = [s for j, s in enumerate(segments) if j != idx]
+        prompt, _ = assemble_prompt(kept)
+        variants.append(
+            {
+                "qid": qid,
+                "variante": f"sans-chunk-{seg['source']}",
+                "niveau": "chunk",
+                "repetition": 0,
+                "retires": [str(seg["id"])],
+                "prompt": prompt,
+                "tokens_est": estimate_tokens(prompt),
+            }
+        )
+
+    return variants
+
+
+def _parse_ablation_response(raw_text: str) -> tuple[str, list[str], bool]:
+    """Extrait reponse et sources via parse_json_tolerant avec repli texte brut."""
+    parsed = parse_json_tolerant(raw_text)
+    if parsed is None:
+        return raw_text, [], True
+    reponse = str(parsed.get("reponse", "")).strip() or raw_text
+    raw_sources = parsed.get("sources")
+    sources = [str(s) for s in raw_sources] if isinstance(raw_sources, list) else []
+    return reponse, sources, False
+
+
+def run_ablation(
+    contexts_path: Path = DEFAULT_CONTEXTS_PATH,
+    questions_path: Path = DEFAULT_QUESTIONS_M3_PATH,
+    out_dir: Path = DEFAULT_ABLATION_OUT_DIR,
+    cache_path: Path = DEFAULT_ABLATION_CACHE_PATH,
+    max_calls: int = DEFAULT_MAX_CALLS,
+    deadline_seconds: float = DEFAULT_DEADLINE_SECONDS,
+    niveaux: Sequence[str] = NIVEAUX_ORDRE,
+    llm: FakeLLM | None = None,
+    send: Callable[[str, str, bytes | None], Reponse] | None = None,
+    env: dict[str, str] | None = None,
+    clock: Callable[[], float] | None = None,
+    sleep: Callable[[float], None] | None = None,
+    pages_path: Path = DEFAULT_PAGES_PATH,
+) -> int:
+    """Rejoue les variantes d'ablation du prompt repondre avec cache, budget et arrêt borné.
+
+    Entrée : contexts_path, questions_path, out_dir, cache_path (Path) ; max_calls (int) ;
+    deadline_seconds (float) ; niveaux (séquence parmi bruit, groupe, chunk) ; llm, send,
+    env, clock, sleep (injectables pour les tests sans réseau) ; pages_path (Path).
+    Comment : 1) reconstruit et vérifie le SHA-256 des 30 prompts complets avant tout appel ;
+    2) ordonne les variantes par niveau (bruit, groupe, chunk) puis par qid ; 3) compte les
+    variantes absentes du cache et refuse (code 2) si budget dépassé ; 4) exécute avec un
+    CachedLLMClient par valeur de repetition partageant le même cache disque et un plafond
+    global, sans 2e essai sur JSON illisible ; 5) écrit ablation-answers.jsonl et summary.json.
+    Sortie : code entier (0 fini, 2 budget refusé, 3 DeadlineReached ou MaxCallsReached).
+    Piège : lève ValueError avant tout appel si une empreinte SHA-256 diverge ou niveau invalide.
+    """
+    invalid_levels = [niv for niv in niveaux if niv not in NIVEAUX_ORDRE]
+    if invalid_levels:
+        raise ValueError(f"Niveaux invalides : {invalid_levels!r} (attendu : {NIVEAUX_ORDRE}).")
+    selected_niveaux = [niv for niv in NIVEAUX_ORDRE if niv in niveaux]
+
+    contexts = json.loads(Path(contexts_path).read_text(encoding="utf-8"))
+    questions = json.loads(Path(questions_path).read_text(encoding="utf-8"))
+    pages = load_pages(Path(pages_path))
+    chunks_by_id = {c["id"]: c for c in make_chunks(pages, contexts["variant"])}
+
+    variants_by_qid: dict[str, list[dict[str, Any]]] = {}
+    for q in questions:
+        qid = str(q["id"])
+        if qid not in contexts["questions"]:
+            raise ValueError(f"Contexte figé manquant pour la question {qid}.")
+        entry = contexts["questions"][qid]
+        segs = rebuild_segments(entry, chunks_by_id)
+        full_prompt, _ = assemble_prompt(segs)
+        actual_sha = hashlib.sha256(full_prompt.encode("utf-8")).hexdigest()
+        if actual_sha != entry["prompt_sha256"]:
+            raise ValueError(
+                f"Empreinte SHA-256 invalide pour {qid} : {actual_sha} != {entry['prompt_sha256']}."
+            )
+        variants_by_qid[qid] = build_variants(qid, segs)
+
+    ordered_qids = sorted(str(q["id"]) for q in questions)
+    ordered_variants: list[dict[str, Any]] = []
+    for niv in selected_niveaux:
+        for qid in ordered_qids:
+            ordered_variants.extend(v for v in variants_by_qid[qid] if v["niveau"] == niv)
+
+    resolved_cache = Path(cache_path)
+    existing_cache = load_llm_cache(resolved_cache)
+    reps_used = sorted({int(v["repetition"]) for v in ordered_variants})
+    params_by_rep = {
+        r: build_llm_params({**AGENT_LLM, "repetition": r} if r > 0 else AGENT_LLM)
+        for r in reps_used
+    }
+    uncached_count = sum(
+        1
+        for v in ordered_variants
+        if compute_llm_cache_key(
+            AGENT_LLM["provider"],
+            AGENT_LLM["model"],
+            params_by_rep[int(v["repetition"])],
+            v["prompt"],
+        )
+        not in existing_cache
+    )
+    print_budget_plan(uncached_count, max_calls)
+    if not check_llm_budget(uncached_count, max_calls):
+        print("Refus : appels prévus > --max-calls. Aucun appel envoyé.")
+        return 2
+
+    clk = clock or time.monotonic
+    deadline = clk() + deadline_seconds if deadline_seconds is not None else None
+    clients: dict[int, CachedLLMClient] = {}
+    for r in reps_used:
+        cfg = {**AGENT_LLM, "repetition": r} if r > 0 else dict(AGENT_LLM)
+        client = CachedLLMClient(
+            config=cfg,
+            cache_path=resolved_cache,
+            max_calls=max_calls,
+            deadline=deadline,
+            clock=clk,
+            sleep=sleep,
+            send=send,
+            env=env,
+            fake_llm=llm,
+        )
+        client.cache = existing_cache
+        clients[r] = client
+
+    out_path = Path(out_dir)
+    out_path.mkdir(parents=True, exist_ok=True)
+    answers_path = out_path / "ablation-answers.jsonl"
+
+    total_by_level = {
+        niv: sum(1 for v in ordered_variants if v["niveau"] == niv) for niv in selected_niveaux
+    }
+    done_by_level = {niv: 0 for niv in selected_niveaux}
+    done_count = 0
+    exit_code = 0
+    last_real_call: float | None = None
+
+    try:
+        with open(answers_path, "w", encoding="utf-8") as handle:
+            for v in ordered_variants:
+                rep_val = int(v["repetition"])
+                client = clients[rep_val]
+                other_calls = sum(
+                    c.calls_made for r_key, c in clients.items() if r_key != rep_val
+                )
+                client.max_calls = max(0, max_calls - other_calls)
+                client._last_real_call = last_real_call
+                try:
+                    res = client.generate(v["prompt"])
+                except (DeadlineReached, MaxCallsReached):
+                    exit_code = 3
+                    break
+                last_real_call = client._last_real_call
+
+                reponse, sources, parse_error = _parse_ablation_response(res.text)
+                row = {
+                    "qid": v["qid"],
+                    "variante": v["variante"],
+                    "niveau": v["niveau"],
+                    "repetition": rep_val,
+                    "retires": v["retires"],
+                    "tokens_est": v["tokens_est"],
+                    "reponse": reponse,
+                    "sources": sources,
+                    "parse_error": parse_error,
+                    "from_cache": res.from_cache,
+                }
+                handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+                handle.flush()
+                done_count += 1
+                done_by_level[v["niveau"]] += 1
+    finally:
+        calls_made = sum(c.calls_made for c in clients.values())
+        cache_hits = sum(c.cache_hits for c in clients.values())
+        tokens = {
+            "prompt_tokens": sum(c.total_usage["prompt_tokens"] for c in clients.values()),
+            "output_tokens": sum(c.total_usage["output_tokens"] for c in clients.values()),
+            "total": sum(c.total_usage["total"] for c in clients.values()),
+        }
+        par_niveau = {
+            niv: {
+                "total": total_by_level[niv],
+                "faites": done_by_level[niv],
+                "restantes": max(0, total_by_level[niv] - done_by_level[niv]),
+            }
+            for niv in selected_niveaux
+        }
+        summary = {
+            "calls_made": calls_made,
+            "cache_hits": cache_hits,
+            "variantes_total": len(ordered_variants),
+            "variantes_faites": done_count,
+            "variantes_restantes": max(0, len(ordered_variants) - done_count),
+            "par_niveau": par_niveau,
+            "tokens": tokens,
+        }
+        (out_path / "summary.json").write_text(
+            json.dumps(summary, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+
+    return exit_code
+
+
+def _parse_args(argv: list[str] | None) -> argparse.Namespace:
+    """Analyse les sous-commandes CLI freeze et run de lab.ablation."""
+    parser = argparse.ArgumentParser(description="Moteur d'ablation du prompt repondre (M4a).")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_freeze = sub.add_parser("freeze", help="Fige les contextes repondre depuis des traces.")
+    p_freeze.add_argument("--traces", type=Path, required=True)
+    p_freeze.add_argument("--out", type=Path, required=True)
+    p_freeze.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS_M3_PATH)
+
+    p_run = sub.add_parser("run", help="Exécute les ablations avec cache et budget.")
+    p_run.add_argument("--max-calls", type=int, default=DEFAULT_MAX_CALLS)
+    p_run.add_argument("--deadline-seconds", type=float, default=DEFAULT_DEADLINE_SECONDS)
+    p_run.add_argument("--out", type=Path, default=DEFAULT_ABLATION_OUT_DIR)
+    p_run.add_argument("--cache", type=Path, default=DEFAULT_ABLATION_CACHE_PATH)
+    p_run.add_argument("--niveaux", default=",".join(NIVEAUX_ORDRE))
+    p_run.add_argument("--contexts", type=Path, default=DEFAULT_CONTEXTS_PATH)
+    p_run.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS_M3_PATH)
+
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Point d'entrée CLI de lab.ablation.
+
+    Entrée : argv (list[str] | None, défaut sys.argv).
+    Comment : exécute 'freeze' (refuse d'écraser --out existant avec code 1) ou 'run'
+    en analysant --niveaux séparés par des virgules.
+    Sortie : code de sortie entier (0, 1, 2 ou 3).
+    """
+    args = _parse_args(argv)
+    if args.command == "freeze":
+        out_path = Path(args.out)
+        if out_path.exists():
+            print(f"Refus : le fichier {out_path} existe déjà.", file=sys.stderr)
+            return 1
+        frozen = freeze_contexts(args.traces, args.questions)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(frozen, ensure_ascii=False, indent=2), encoding="utf-8")
+        return 0
+
+    niveaux = tuple(part.strip() for part in args.niveaux.split(",") if part.strip())
+    return run_ablation(
+        contexts_path=args.contexts,
+        questions_path=args.questions,
+        out_dir=args.out,
+        cache_path=args.cache,
+        max_calls=args.max_calls,
+        deadline_seconds=args.deadline_seconds,
+        niveaux=niveaux,
+        env=os.environ,
+    )
+
+
+if __name__ == "__main__":
+    sys.exit(main())
