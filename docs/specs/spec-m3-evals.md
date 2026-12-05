@@ -1,6 +1,6 @@
 # Spécification M3 — Évals et juge calibré
 
-Statut : M3a clos le 2026-12-05 (`gemma-4-26b-a4b-it`, prompt `v0-min`, run `47538475116`). M3b prêt le 2026-12-05 (`calibration-m2.md`). M3c prêt le 2026-12-05 : mesure outillée de l'accord juge / Mathis (`accord_brut = 0,949`, `kappa = 0,809`, `kappa_lineaire = 0,835` sur 39 communes).
+Statut : M3a clos le 2026-12-05 (`gemma-4-26b-a4b-it`, prompt `v0-min`, run `47538475116`). M3b prêt le 2026-12-05 (`calibration-m2.md`). M3c versionné le 2026-12-05 (`accord_brut = 0,949`, `kappa = 0,809`, `kappa_lineaire = 0,835` sur 39 communes). M3d1a corrigé le 2026-12-05 (`data/questions-m3.json`, 30 questions multi-étapes dont 11 enchaînées, 15 distracteurs plantés).
 
 ## M3a — Sonde du juge (Gemma 4 31B et 26B sur les 40 réponses M2)
 
@@ -82,3 +82,20 @@ En cas d'échec des deux candidats Gemma 4, passage aux replis : réserve xAI, o
   - Accord brut : `0,949` (`37 / 39`) ; kappa de Cohen : `0,809` ; kappa pondéré linéaire : `0,835`.
   - Désaccords (2) : `q15` (humain `juste`, juge `partiel`) et `q35` (humain `juste`, juge `partiel`).
 - **Décision :** prompt `v0-min` figé (`lab/judge_probe.py` inchangé) ; biais de sévérité du juge sur 2 cas (`q15` omission non demandée, `q35` ajout exact) ; barème explicite `v1` à tester plus tard sur des notes humaines nouvelles.
+
+## M3d1a — 30 questions multi-étapes et distracteurs plantés (données seules)
+
+- **Fichiers :**
+  - `data/questions-m3.json` : 30 questions multi-étapes (`m01` à `m30`), au format de `data/questions.json`, plus `chained` (booléen), `etapes` (uniquement si `chained: true`, même longueur que `needs`, format `"p.<page> : <apport>"`), `distractor` (`{"chunk_id", "score"}`) uniquement sur les 15 identifiants pairs (`m02` à `m30`), et `distractor_exclude` sur 5 questions (`m04`, `m10`, `m12`, `m18`, `m28`).
+  - `rag/questions.py` : `zone_of_page(page)` (`"11"` à `"17"` ou `"modifications"`, `ValueError` hors corpus) et `check_distribution_m3(questions)` contrôlant zones, ids, absence d'ancre partagée avec M1, `distractor` sur les pairs, `chained` (`MIN_CHAINED_M3 = 11`, au moins 11 à `true`), `etapes` (présent ssi `chained`, préfixé par `p.<page> :`) et `distractor_exclude` (chunk_ids `fixed-1600` existants). `check_distribution` reste inchangé.
+  - `rag/distractors.py` : `chunk_zones(chunk)`, `pick_distractor(question, chunks)` (prend en compte `distractor_exclude`), `build_review_markdown` (affiche `Enchaînée : oui/non` et les `etapes` si présentes) et CLI `python -m rag.distractors --questions data/questions-m3.json --write`.
+  - `data/eval/distracteurs-m3.md` : fiche de relecture humaine des 15 distracteurs (`Enchaînée : oui/non`, étapes, ancres, texte du chunk et `Inutile : ` à remplir).
+  - `tests/test_questions_m3.py` : 11 tests sans réseau ni embeddings (7 tests M3d1a + `test_questions_m3_enchainees`, `test_pick_distractor_respecte_exclusion`, `test_distribution_m3_rejette_etapes_mal_formees`, `test_distracteur_m12_sans_decompte_visuel`).
+- **Enchaînée vs juxtaposée :** une question est **enchaînée** (`chained: true`) lorsqu'elle décrit une situation sans nommer l'information intermédiaire — **règle : une question est enchaînée seulement si le 2e passage n'est pas trouvable avec les seuls mots de la question** ; le passage 1 qualifie la situation (infraction, Loi, reprise ou sanction) et le passage 2 exploite cette qualification pour donner la réponse finale (tracé dans `etapes`). Une question **juxtaposée** (`chained: false`, sans `etapes`) pose deux sous-questions indépendantes trouvables en parallèle.
+- **Corrections M3d1a-fix & M3d1a-fix2 :** en M3d1a-fix, 8 questions corrigées (`m03`, `m07`, `m10`, `m13`, `m24`, `m25`, `m27`, `m06`). En M3d1a-fix2 (relecture indépendante), réécritures `m02`, `m03`, `m07`, `m09`, `m14` ; `chained: false` et suppression d'`etapes` sur 6 questions (`m01`, `m12`, `m13`, `m14`, `m23`, `m25`) ; `distractor_exclude` sur 5 questions (`m04`: `["fixed-1600-0023"]`, `m10`: `["fixed-1600-0033"]`, `m12`: `["fixed-1600-0010", "fixed-1600-0033", "fixed-1600-0034", "fixed-1600-0054", "fixed-1600-0055", "fixed-1600-0056"]` → `fixed-1600-0035`, `m18`: `["fixed-1600-0024"]`, `m28`: `["fixed-1600-0032"]`) ; ancres `m05`, `m08`, `m24` ; formulations `m11`, `m18`, `m20`, `m27`.
+- **Règles du jeu :** 30 questions toutes de type `multi` (2 ou 3 ancres sur des pages différentes, dans au moins 2 zones distinctes parmi les 7 Lois 11–17 et `modifications` 179–201) ; chaque zone présente dans au moins 4 questions ; ≥ 11 questions enchaînées ; aucune ancre partagée avec `data/questions.json` ; aucun passage barré (`~~…~~`) ; ancres uniques de 25 à 60 caractères sur une ligne, ≤ 5 mots consécutifs recopiés, réponse ≤ 400 caractères.
+- **Règle de choix du distracteur :** sur les 59 chunks `fixed-1600`, score TF-IDF (`tfidf_scores`, `rag/lexical.py`) entre la question et le texte du chunk ; exclusion de tout chunk listé dans `distractor_exclude`, contenant une ancre normalisée (`normalize_for_match`) ou dont les zones (`chunk_zones`) croisent celles des ancres ; meilleur score arrondi à 4 décimales, égalité départagée par le plus petit `chunk_id`, `ValueError` citant l'id si aucun candidat.
+- **Chiffres mesurés :**
+  - Enchaînées : **11 / 30** (`m02`, `m03`, `m07`, `m08`, `m09`, `m10`, `m15`, `m18`, `m24`, `m27`, `m29`) ; juxtaposées : **19 / 30**.
+  - Zones par question : 29 questions couvrent 2 zones distinctes, 1 question couvre 3 zones. Répartition par zone : Loi 11 = 8, Loi 12 = 9, Loi 13 = 8, Loi 14 = 7, Loi 15 = 5, Loi 16 = 8, Loi 17 = 9, `modifications` = 7.
+  - Distracteurs : 15 distracteurs sur **12 chunks distincts** (`3 / 15` à cheval sur ≥ 2 zones) ; score TF-IDF min `0,0659`, médian `0,1277`, max `0,206`.

@@ -41,3 +41,5 @@ Ce fichier liste en **1 ligne factuelle par piste** les choix testés puis écar
 • **◾️ Identifiant `gemma-4-26b-it` :** faux (404 `NOT_FOUND`, run `47394168571`) ; l'identifiant officiel est `gemma-4-26b-a4b-it`.
 
 • **◾️ Gemma 4 31B (`gemma-4-31b-it`) comme juge :** écarté le 05/12 (12 questions notées sur 40 en 2 lancements, runs `47394168571` et `47399745046` ; 86 % de tentatives en 503 au 2e ; q04 épuise 1 024 tokens de sortie en raisonnement sans JSON) ; remplacé par `gemma-4-26b-a4b-it` avec raisonnement `minimal` (39 sur 40, run `47538475116`).
+
+• **◾️ Seuil de 15 questions enchaînées (M3d1a) :** abandonné le 05/12 (11 réellement enchaînées après relecture, 6 fausses étiquettes sur 17 ; décision Mathis 05/12, seuil abaissé à 11).
