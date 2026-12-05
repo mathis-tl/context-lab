@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-04 (session Exécution, M3a prêt sur `m3-evals`). Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-04 (session Exécution, M3a2 prêt sur `m3-evals`). Ce fichier est écrasé sur place à chaque fin de tâche.
 
 
 
@@ -8,7 +8,7 @@ Mis à jour : 2026-12-04 (session Exécution, M3a prêt sur `m3-evals`). Ce fich
 
 • **`origin/main` (`6520b63`) :** à jour de la PR #9 (`m2-agent` → `main`). M0 (`b7eb3f4`), M1 (PR #4, `cc805f7`) et M2 (PR #9, `6520b63`) sont terminés et fusionnés.
 
-• **M3a (Sonde du juge Gemma 4) : implémenté sur `m3-evals` (en attente de revue et run Actions).** Copie figée `data/eval/m2-answers.jsonl` (40 lignes, ~19 Ko) extraite du run `47367871608` ; sonde `lab/judge_probe.py` ; 9 tests sans réseau (`tests/test_judge_probe.py`) ; workflow `.github/workflows/judge-probe.yml` (matrice `gemma-4-31b-it` et `gemma-4-26b-it`, déclenchement manuel seul). Aucun appel API lancé en local.
+• **M3a2 (Juge Gemma 26B réglé) : implémenté sur `m3-evals` (en attente de revue et run Actions).** `CachedLLMClient` supporte `thinking_level` et `retry_backoffs` par client sans toucher `AGENT_LLM` ; `lab/judge_probe.py` passe en `thinking_level="minimal"`, `retry_backoffs=(1.0,) * 8`, `rpm=25`, `JUDGE_PROMPT_VERSION="v0-min"` ; `.github/workflows/judge-probe.yml` cible `[gemma-4-26b-a4b-it]` avec `max_calls=300` (`check.sh` : 257 passed, 4 skipped). Aucun appel API lancé en local.
 
 • **Mesures M2 de référence (40 questions, `gemini-3.5-flash-lite`) :** prompt médian 2 345 tokens (max 4 485) ; 3 appels LLM médians par question ; 40 réponses sur 40 avec source ; 35 sur 40 avec ancres couvertes dans les chunks. Justesse à évaluer en M3.
 
@@ -28,7 +28,7 @@ Mis à jour : 2026-12-04 (session Exécution, M3a prêt sur `m3-evals`). Ce fich
 
 ## 3. Prochaine étape
 
-**1.** **Revue et fusion de M3a (`m3-evals`) puis lancement manuel du workflow `judge-probe.yml`** (après accord de Mathis) pour mesurer `gemma-4-31b-it` et `gemma-4-26b-it` sur les 40 réponses M2, puis vérifier le critère de décision (≥ 38/40 notées et ≥ 95 % de JSON lisibles en ≤ 2 runs).
+**1.** **Revue et relance du workflow `judge-probe.yml` sur `gemma-4-26b-a4b-it`** (après accord de Mathis) puis vérification du critère M3a2 (≥ 30/40 au 1er run, ≥ 38/40 en ≤ 2 runs, ≥ 95 % JSON lisibles ; sinon bascule xAI).
 
 **2.** **Ticket optionnel M2 (dette mineure) :** tracer les réessais et durées dans `agent/trace.py`, restaurer `answers.jsonl` entre runs pour le plan d'appels, écrire les traces de `tests/test_real_agent.py` dans l'artefact.
 

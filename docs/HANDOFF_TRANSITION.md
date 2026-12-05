@@ -1,31 +1,31 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-04 (session Exécution, ticket M3a implémenté).
+Mis à jour : 2026-12-04 (session Exécution, ticket M3a2 implémenté).
 
 
 
 ## 1. Ce qui s'est passé
 
-• **Copie figée M2 :** `data/eval/m2-answers.jsonl` téléchargée depuis le run `47367871608` (artefact `agent-run-results`, 40 lignes, 19 330 octets).
+• **Client LLM par client (`agent/llm.py`) :** ajout des clés optionnelles `thinking_level` (injecte `generationConfig.thinkingConfig.thinkingLevel` et isole la clé de cache via `build_llm_params`) et `retry_backoffs` (remplace `LLM_RETRY_BACKOFFS` pour le client). `AGENT_LLM` et `agent/config.py` restent inchangés.
 
-• **Sonde du juge (`lab/judge_probe.py`) :** implémentée sans toucher `agent/llm.py` ni `agent/config.py` (`CachedLLMClient`, `transport_gemini`, `extract_tokens`, `DeadlineReached` réutilisés). Enregistre chaque tentative dans `calls.jsonl`, extrait le dernier JSON `{...}` via `parse_note`, gère 404 (`modele_absent: true`), statut 0, `DeadlineReached` et `MaxCallsReached` (code 3), et écrit `summary.json` même en arrêt anticipé.
+• **Sonde du juge (`lab/judge_probe.py`) :** `build_judge_config` passe à `thinking_level="minimal"`, `retry_backoffs=(1.0,) * 8`, `rpm=25` ; `JUDGE_PROMPT_VERSION` passe à `"v0-min"` et `run_judge_probe` réutilise `build_llm_params`.
 
-• **Tests & Workflow :** 9 tests unitaires sans réseau dans `tests/test_judge_probe.py` et workflow `.github/workflows/judge-probe.yml` (matrice `gemma-4-31b-it` / `gemma-4-26b-it`, cache par modèle, `$GITHUB_STEP_SUMMARY`).
+• **Workflow (`.github/workflows/judge-probe.yml`) :** matrice réduite à `[gemma-4-26b-a4b-it]` et `max_calls` par défaut à `300`.
 
-• **Documentation :** `docs/specs/spec-m3-evals.md` créée ; `docs/STATE.md` mis à jour sur place.
+• **Tests & Vérification :** 6 nouveaux tests ajoutés (`tests/test_agent_llm.py` et `tests/test_judge_probe.py`) ; `bash .claude/check.sh` vert (`257 passed, 4 skipped`), `.venv` = `73M`.
+
+• **Documentation :** `docs/specs/spec-m2-agent.md`, `docs/specs/spec-m3-evals.md` et `docs/STATE.md` mis à jour sur place.
 
 
 
 ## 2. Découvertes
 
-• **Longueur des prompts M3a :** sur les 40 questions et réponses M2, les données utiles font au plus 1 024 caractères (~318 jetons avec consigne), sous la borne H9 de 550 jetons/prompt.
-
-• **Comptage du raisonnement :** `CachedLLMClient` utilise `_map_usage` qui omet `thoughtsTokenCount` ; l'enveloppe `send` qui appelle directement `extract_tokens` capture bien les jetons de raisonnement (`raisonnement`) et le nombre de parties `thought: true`.
+• **Cohérence du calcul de budget :** `run_judge_probe` construisait manuellement `params` sans `thinking_level` ; l'extraction de `build_llm_params` garantit l'alignement exact entre la prévision de budget et `CachedLLMClient.generate`.
 
 
 
 ## 3. Points en suspens
 
-• **Run GitHub Actions `judge-probe.yml` :** en attente de validation/fusion et de lancement manuel pour mesurer H2 (relance 0 appel), H3 (`n_parts_thought`), H5 (existence de `gemma-4-26b-it`) et H9 (jetons réels).
+• **Run GitHub Actions `judge-probe.yml` (M3a2) :** en attente de revue et lancement manuel sur `gemma-4-26b-a4b-it` pour mesurer H7 (`n_parts_thought`, `tokens.raisonnement`) et H8 (`questions_notees` ≥ 30 dès le 1er run).
 
 • **Hygiène (Mathis) :** voir `docs/STATE.md` §4.
