@@ -14,7 +14,7 @@ Passages :
 
 Réponse de l'agent : Non, être en position de hors-jeu n'est pas une infraction.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q02
@@ -28,7 +28,7 @@ Passages :
 
 Réponse de l'agent : En cas d'infraction de hors-jeu, l'arbitre accorde un coup franc indirect à l'endroit où l'infraction a été commise.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q03
@@ -42,7 +42,7 @@ Passages :
 
 Réponse de l'agent : Il n'y a pas d'infraction de hors-jeu quand un joueur reçoit le ballon directement sur un coup de pied de but, une rentrée de touche ou un corner.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q04
@@ -56,8 +56,8 @@ Passages :
 
 Réponse de l'agent : Un coup franc direct est accordé lorsqu'un joueur fait obstacle à la progression d'un adversaire avec contact.
 
-Note : 
-Commentaire : 
+Note : partiel
+Commentaire : Donne la bonne sanction (coup franc direct) mais la restreint à l'obstruction avec contact (p.124) au lieu de la règle générale des fautes avec contact (p.123).
 
 ## q05
 
@@ -70,7 +70,7 @@ Passages :
 
 Réponse de l'agent : Non, tout contact entre le ballon et le bras ou la main d’un joueur ne constitue pas nécessairement une infraction.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q06
@@ -84,7 +84,7 @@ Passages :
 
 Réponse de l'agent : Toutes les infractions verbales sont sanctionnées d'un coup franc indirect.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q07
@@ -98,7 +98,7 @@ Passages :
 
 Réponse de l'agent : L'arbitre signale un coup franc indirect en levant le bras à la verticale. Il maintient son bras dans cette position pendant l'exécution du coup franc et jusqu'à ce que le ballon touche un autre joueur, ne soit plus en jeu ou qu'un but ne puisse clairement pas être marqué directement.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q08
@@ -112,7 +112,7 @@ Passages :
 
 Réponse de l'agent : En règle générale, tous les coups francs s'exécutent à l'endroit où l'infraction a été commise (sauf dans certains cas spécifiques prévus par le règlement).
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q09
@@ -126,7 +126,7 @@ Passages :
 
 Réponse de l'agent : Un adversaire qui empêche délibérément l'exécution d'un coup franc doit être averti pour avoir retardé la reprise du jeu.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q10
@@ -140,7 +140,7 @@ Passages :
 
 Réponse de l'agent : Oui, un but peut être marqué directement sur penalty.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q11
@@ -154,7 +154,7 @@ Passages :
 
 Réponse de l'agent : Avant de tirer un penalty, le tireur doit se faire clairement identifier, et il doit botter le ballon vers l'avant (les talonnades étant autorisées tant que le ballon est joué vers l'avant). De plus, il ne doit pas faire semblant de frapper le ballon après avoir terminé sa course (bien qu'un temps d'arrêt dans sa course soit autorisé).
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q12
@@ -168,7 +168,7 @@ Passages :
 
 Réponse de l'agent : Le penalty est terminé lorsque le ballon arrête de bouger, est hors du jeu ou quand l’arbitre interrompt le jeu pour une infraction aux Lois du Jeu. Pour tout penalty devant être exécuté à la fin d'une période ou de la prolongation (temps supplémentaire), il sera terminé lorsque, après avoir été tiré, le ballon arrête de bouger, est hors du jeu, est joué par tout joueur (y compris le tireur) autre que le gardien de l’équipe en défense, ou lorsque l’arbitre interrompt le jeu pour une faute commise par le tireur ou l’équipe du tireur.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q13
@@ -182,7 +182,7 @@ Passages :
 
 Réponse de l'agent : Le ballon est en jeu dès l’instant qu’il pénètre sur le terrain lors d’une rentrée de touche.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q14
@@ -196,7 +196,7 @@ Passages :
 
 Réponse de l'agent : Non, il n'est pas possible de marquer un but directement sur une rentrée de touche. Si le ballon pénètre dans le but adverse, un coup de pied de but est accordé, et s'il pénètre dans le but de l'exécutant, un corner est accordé.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q15
@@ -210,8 +210,8 @@ Passages :
 
 Réponse de l'agent : Lors d’une rentrée de touche, le ballon doit être lancé des deux mains.
 
-Note : 
-Commentaire : 
+Note : juste
+Commentaire : Répond exactement à « avec quelles mains », sans ajouter « depuis la nuque et par-dessus la tête » (p.151).
 
 ## q16
 
@@ -224,7 +224,7 @@ Passages :
 
 Réponse de l'agent : Si le ballon pénètre directement dans le but de l'exécutant du coup de pied de but, un corner sera accordé à l'équipe adverse.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q17
@@ -238,7 +238,7 @@ Passages :
 
 Réponse de l'agent : Si un adversaire se trouvant dans la surface de réparation au moment de l'exécution du coup de pied de but ou y entrant avant que le ballon ne soit en jeu touche ou dispute le ballon avant qu’il ne soit en jeu, le coup de pied de but doit être retiré.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q18
@@ -252,7 +252,7 @@ Passages :
 
 Réponse de l'agent : Si, au moment de l’exécution du coup de pied de but, des adversaires se trouvent encore à l’intérieur de la surface car ils n’ont pas eu le temps d’en sortir, l’arbitre laisse le jeu se poursuivre.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q19
@@ -266,7 +266,7 @@ Passages :
 
 Réponse de l'agent : Oui, un but peut être marqué directement sur corner, mais uniquement contre l'équipe adverse. Si le ballon pénètre directement dans le but de l'exécutant, un corner sera accordé à l'adversaire.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q20
@@ -280,7 +280,7 @@ Passages :
 
 Réponse de l'agent : Le ballon doit être positionné dans la surface de coin la plus proche de l'endroit où il a franchi la ligne de but, ou du côté le plus proche de l'endroit où se situait le gardien au moment où l'infraction a été signalée.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q21
@@ -294,7 +294,7 @@ Passages :
 
 Réponse de l'agent : Non, le drapeau de coin ne peut pas être enlevé.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q22
@@ -308,7 +308,7 @@ Passages :
 
 Réponse de l'agent : Lors d’un corner, les adversaires doivent se tenir au moins à 9,15 m de la surface de coin jusqu’à ce que le ballon soit en jeu.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q23
@@ -322,8 +322,8 @@ Passages :
 
 Réponse de l'agent : Le contexte ne mentionne pas explicitement le nombre exact de « cas de figures rares » qui s’ajoutent, mais il indique que l'arbitre peut bénéficier du soutien de l’assistance vidéo à l’arbitrage dans quatre catégories d'incidents qui passent à cinq, et liste des ajouts tels que le deuxième carton jaune infligé à tort, l'identité erronée (carton jaune ou rouge) et les corners manifestement accordés à tort.
 
-Note : 
-Commentaire : 
+Note : partiel
+Commentaire : Cite bien les deux cas (2e carton jaune à tort, identité erronée) mais échoue à donner le nombre (« deux », p.200) et y mêle les corners.
 
 ## q24
 
@@ -336,8 +336,8 @@ Passages :
 
 Réponse de l'agent : Oui, un corner manifestement accordé à tort peut être analysé par l'arbitre assistant vidéo et rectifié, à condition que cette décision puisse être rectifiée de façon immédiate et que cela ne retarde pas la reprise du jeu (selon la discrétion des compétitions).
 
-Note : 
-Commentaire : 
+Note : faux
+Commentaire : Répond « Oui » au lieu de « Non » et ignore le cas d'un corner tiré rapidement (p.200).
 
 ## q25
 
@@ -350,7 +350,7 @@ Passages :
 
 Réponse de l'agent : Quand il revient sur sa décision après avoir été informé par l’arbitre assistant vidéo, l'arbitre doit effectuer le signal « télévision ».
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q26
@@ -365,8 +365,8 @@ Passages :
 
 Réponse de l'agent : Être en position de hors-jeu n'est pas en soi une infraction. Si un joueur se trouvant en position de hors-jeu se dirige vers le ballon et qu'il est victime d'une faute (avec contact) avant de jouer, tenter de jouer ou disputer le ballon, la faute est sanctionnée car elle s'est produite avant l'infraction de hors-jeu (laquelle ne s'est donc pas matérialisée par une infraction puisque la faute a eu lieu avant).
 
-Note : 
-Commentaire : 
+Note : partiel
+Commentaire : Rappelle justement que la position de hors-jeu n'est pas une infraction, mais n'indique pas la sanction « coup franc direct » (p.123) et inverse auteur/victime de la faute.
 
 ## q27
 
@@ -380,7 +380,7 @@ Passages :
 
 Réponse de l'agent : Il n'y a pas d'infraction de hors-jeu lorsqu'un joueur reçoit le ballon directement sur une rentrée de touche. Par conséquent, il ne commet pas d'infraction. Lorsqu'une infraction de hors-jeu est commise (dans un autre cas), l'arbitre accorde un coup franc indirect à l'endroit où l'infraction a été commise.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q28
@@ -395,7 +395,7 @@ Passages :
 
 Réponse de l'agent : Lors d’un coup franc, tous les adversaires doivent se trouver à au moins 9,15 m du ballon (sauf s’ils se trouvent sur leur propre ligne de but entre les poteaux). Lors d'un penalty, tous les joueurs autres que le tireur et le gardien de but doivent se trouver au moins à 9,15 m du point de penalty, derrière celui-ci, dans les limites du terrain et hors de la surface de réparation.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q29
@@ -410,7 +410,7 @@ Passages :
 
 Réponse de l'agent : En règle générale, tous les coups francs s'exécutent à l'endroit où l'infraction a été commise (avec quelques exceptions prévues par les Lois du Jeu, comme pour certaines fautes commises dans les surfaces de but ou de réparation). Concernant l'adversaire, un joueur qui empêche délibérément l'exécution d'un coup franc doit être averti pour avoir retardé la reprise du jeu.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q30
@@ -425,7 +425,7 @@ Passages :
 
 Réponse de l'agent : Un texte a été ajouté à la Loi 16 pour éviter que l’exécution des coups de pied de but soit retardée (ou pour éviter qu'une équipe ne retarde délibérément l'exécution d'un coup de pied de but en sa faveur). Concernant le corner, le ballon doit être positionné dans la surface de coin la plus proche de l'endroit où le ballon a franchi la ligne de but, ou du côté le plus proche de l'endroit où se situait le gardien au moment où l'infraction a été signalée.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q31
@@ -440,7 +440,7 @@ Passages :
 
 Réponse de l'agent : Oui, un corner manifestement accordé à tort peut être analysé, y compris lorsque le ballon est sorti des limites du terrain en franchissant la ligne de touche, à condition que l'analyse puisse être effectuée de façon immédiate et que cela ne retarde pas la reprise du jeu (selon la discrétion des compétitions). En revanche, le drapeau de coin ne peut pas être enlevé.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q32
@@ -455,7 +455,7 @@ Passages :
 
 Réponse de l'agent : Si un coup de pied de but n'a pas été effectué à la fin du décompte de cinq secondes, un corner est accordé à l'équipe adverse. Concernant l'analyse d'un corner accordé à tort, elle peut être effectuée à la discrétion des compétitions (sous réserve qu'elle puisse être rectifiée de façon immédiate et sans retarder la reprise du jeu, et à condition que le corner ne soit pas tiré rapidement).
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q33
@@ -470,7 +470,7 @@ Passages :
 
 Réponse de l'agent : Un corner est accordé à cause d'un gardien de but lorsque celui-ci a conservé le ballon à la main pendant plus de huit secondes. Parmi les deux cas rares ajoutés à l'analyse vidéo, celui lié à un carton rouge est le carton rouge découlant d'un deuxième carton jaune manifestement infligé à tort.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q34
@@ -485,8 +485,8 @@ Passages :
 
 Réponse de l'agent : Le contexte indique qu'un joueur doit être averti (ce qui correspond à un carton jaune) s'il commet certaines infractions, notamment en manifestant sa désapprobation en paroles ou en actes.
 
-Note : 
-Commentaire : 
+Note : partiel
+Commentaire : Explique le carton jaune (avertissement), mais omet la sanction « coup franc indirect » pour les infractions verbales (p.136).
 
 ## q35
 
@@ -500,7 +500,7 @@ Passages :
 
 Réponse de l'agent : Du temps supplémentaire est accordé pour tout penalty devant être exécuté à la fin de chacune des périodes du temps réglementaire et de la prolongation. Si le gardien de but empêche le ballon d'entrer dans le but alors qu'il a commis une infraction, le penalty doit être retiré.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q36
@@ -515,7 +515,7 @@ Passages :
 
 Réponse de l'agent : Lors d’une rentrée de touche, tous les adversaires doivent se trouver à au moins 2 m du point de la ligne de touche où doit être effectuée la rentrée. Lors d’un corner, les adversaires doivent se tenir au moins à 9,15 m de la surface de coin jusqu’à ce que le ballon soit en jeu.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q37
@@ -530,7 +530,7 @@ Passages :
 
 Réponse de l'agent : Il n'est pas possible de marquer un but directement depuis une rentrée de touche. En revanche, un but peut être marqué directement sur corner, mais uniquement contre l'équipe adverse.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q38
@@ -545,7 +545,7 @@ Passages :
 
 Réponse de l'agent : Le décompte visuel pour un coup de pied de but dure cinq secondes. L'arbitre signale un coup franc indirect en levant le bras à la verticale et maintient son bras dans cette position pendant l’exécution du coup franc et jusqu’à ce que le ballon touche un autre joueur, ne soit plus en jeu ou qu’un but ne puisse clairement pas être marqué directement.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q39
@@ -560,7 +560,7 @@ Passages :
 
 Réponse de l'agent : Non, tout contact entre le ballon et le bras ou la main d’un joueur ne constitue pas nécessairement une infraction. Concernant une faute avec contact, si elle correspond aux fautes énumérées (telles que charger, sauter sur, donner un coup de pied, bouscule, frapper, tacle/disputer le ballon, ou faire trébucher) et est commise avec contact, elle est sanctionnée d'un coup franc direct (ou selon le degré, d'un avertissement si elle est inconsidérée ou d'une exclusion si elle est violente). De plus, un coup franc direct est également accordé lorsqu'un joueur fait obstacle à la progression d'un adversaire avec contact.
 
-Note : 
+Note : juste
 Commentaire : 
 
 ## q40
@@ -575,5 +575,5 @@ Passages :
 
 Réponse de l'agent : Si le ballon entre directement dans le but de l’exécutant d’un coup de pied de but, un corner sera accordé à l’équipe adverse. Par ailleurs, si un joueur entre dans la surface de réparation avant que le ballon ne soit en jeu et qu’il commet ou subit une faute, le coup de pied de but devra être retiré et le joueur fautif pourra être averti ou exclu en fonction de la nature de sa faute.
 
-Note : 
+Note : juste
 Commentaire : 
