@@ -1,33 +1,31 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-05 (session Architecture : clôture M3).
+Mis à jour : 2026-12-05 (session Exécution : M4a livré localement).
 
 
 
 ## 1. Ce qui s'est passé
 
-• **Notes humaines M3 :** Mathis a rempli `data/eval/calibration-m3.md` (10 cas douteux : 6 `juste`, 4 `partiel`).
+• **Moteur d'ablation (`lab/ablation.py`) :** livré avec `freeze_contexts`, `rebuild_segments`, `build_variants`, `run_ablation` et la CLI `freeze` / `run`, avec 0 appel réseau.
 
-• **Accord mesuré en local (sans API) :** `data/eval/accord-m3.json` : 10 réponses communes, accord brut `0,900`, kappa `0,808`, kappa linéaire `0,828` ; seul désaccord `m27` (humain `partiel`, juge `faux`). Commit `838451e`.
+• **Préparation client et graphe (`agent/llm.py`, `agent/graph.py`) :** ajout de `repetition` (> 0) dans `build_llm_params` sans modifier le payload HTTP ; extraction de `chunk_segment(c)` utilisée par `_context_segments` et `rebuild_segments`.
 
-• **Décision de Mathis :** M3 clos avec le prompt `v0-min`, sans barème `v1` ; PR `m3-evals` → `main` ouverte.
+• **Contextes figés (`data/eval/m3-repondre-contexts.json`) :** générés depuis `.agent-work/m3-traces` (30 questions, 60 455 octets avec indentation JSON, SHA-256 vérifié 30/30).
 
-• **Docs :** section « Clôture M3 » dans `docs/specs/spec-m3-evals.md`, ligne « barème `v1` » dans `docs/PISTES_ABANDONNEES.md`, `docs/STATE.md` réécrit.
+• **Vérifications :** 11 tests ajoutés dans `tests/test_ablation.py` ; `bash .claude/check.sh` vert (`319 passed, 4 skipped`, `code_map.py --check` OK, 11 notes Obsidian synchronisées).
 
 
 
 ## 2. Découvertes
 
-• **Juge non trompé par le contexte incomplet :** les 6 réponses notées `juste` alors que les passages attendus manquaient sont aussi `juste` pour Mathis ; l'indicateur `contexte_couvre_ancres` ne peut pas remplacer le juge.
+• **Cache partagé entre répétitions :** `CachedLLMClient` charge le cache en mémoire à l'initialisation ; partager le dict `cache`, `_last_real_call` et le budget restant entre les clients (`repetition` 0, 1, 2) évite d'écraser les entrées disque des autres répétitions et respecte le plafond global `--max-calls`.
 
-• **Sévérité constante :** 3 désaccords sur 49 notes communes M2 + M3 (`q15`, `q35`, `m27`), tous « juge plus sévère » : sans effet sur les comparaisons entre politiques, mais scores absolus légèrement sous-estimés (à dire sur le site M6).
+• **Taille du snapshot figé :** `60 455` octets (`59 Ko`) avec indentation JSON (`indent=2`), contre ~42 Ko en JSON compact.
 
 
 
 ## 3. Points en suspens
 
-• **Fusion de la PR M3 :** en attente de l'accord visuel de Mathis (la PR touche deux workflows).
-
-• **M4 :** démarrer par une session de recherche (sondes) sur les traces M2/M3 avant tout ticket.
+• **Revue M4a & commit (Opus) :** valider `git diff` sur `m4-ablations` puis préparer M4b (`ablation-run.yml`, accord visuel de Mathis requis).
 
 • **Tâches manuelles :** voir `docs/STATE.md` §4.

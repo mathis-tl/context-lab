@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-05 (session Architecture : M3 fusionné, M4 démarré, ticket M4a prêt). Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-05 (session Exécution : M4a terminé localement). Ce fichier est écrasé sur place à chaque fin de tâche.
 
 
 
@@ -8,7 +8,7 @@ Mis à jour : 2026-12-05 (session Architecture : M3 fusionné, M4 démarré, tic
 
 • **`origin/main` (`5ff0693`) :** M0 (`b7eb3f4`), M1 (PR #4, `cc805f7`), M2 (PR #9, `6520b63`) et M3 (PR #11, `ee31f16`) fusionnés ; PR #12 : règles de style de la session Architecture.
 
-• **M4 (Ablations) : en cours sur `m4-ablations`.** Choix validés par Mathis (05/12) : ablation de l'étape `repondre` seule, rejouée depuis son prompt figé ; niveaux bruit (2 répétitions, 60 appels) → groupes (sans chunks, sans historique, 60) → chunk par chunk (225) ; environ 345 appels agent + jusqu'à 345 appels juge. Ticket M4a (moteur local, 0 appel API) prêt. `bash .claude/check.sh` vert (`308 passed, 4 skipped`). `.venv` : 73 Mo.
+• **M4 (Ablations) : en cours sur `m4-ablations`.** Choix validés par Mathis (05/12) : ablation de l'étape `repondre` seule, rejouée depuis son prompt figé ; niveaux bruit (2 répétitions, 60 appels) → groupes (sans chunks, sans historique, 60) → chunk par chunk (225) ; 345 variantes agent + jusqu'à 345 appels juge. M4a livré localement : `lab/ablation.py`, `data/eval/m3-repondre-contexts.json` (60 455 octets), `tests/test_ablation.py` (11 tests). `bash .claude/check.sh` vert (`319 passed, 4 skipped`). `.venv` : 73 Mo.
 
 • **Sondes M4 (traces du run M3) :** chunks = 96 % des tokens du prompt `repondre` (3 117 tokens moyens) ; 8 chunks médians par question dont 2 portent une ancre (21 % des tokens de chunks) ; 15 distracteurs sur 15 présents dans ce contexte ; 30 prompts sur 30 reconstruits à l'identique depuis les `chunk_id`.
 
@@ -39,11 +39,13 @@ Mis à jour : 2026-12-05 (session Architecture : M3 fusionné, M4 démarré, tic
 
 
 
+**5.** **[docs/specs/spec-m4-ablations.md](docs/specs/spec-m4-ablations.md)** : moteur d'ablation M4a, contextes figés M3, variantes et CLI.
+
+
+
 ## 3. Prochaine étape
 
-**1.** **M4a** (`mains`) : moteur `lab/ablation.py`, contextes figés `data/eval/m3-repondre-contexts.json`, tests sans réseau.
-
-**2.** **M4b** : workflow manuel `ablation-run.yml` (accord visuel de Mathis), puis lancement Actions sur accord explicite. **M4c** : notes du juge, importance par chunk comparée au bruit, taux de validation des distracteurs.
+**1.** **Revue M4a (Opus)** puis **M4b** : workflow manuel `ablation-run.yml` (accord visuel de Mathis), puis lancement Actions sur accord explicite. **M4c** : notes du juge, importance par chunk comparée au bruit, taux de validation des distracteurs.
 
 **3.** **Ticket optionnel M2 (dette mineure) :** tracer réessais et durées dans `agent/trace.py`, restaurer `answers.jsonl` entre runs, écrire les traces de `tests/test_real_agent.py` dans l'artefact.
 
