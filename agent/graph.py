@@ -34,6 +34,9 @@ class AgentState(TypedDict):
     call_index: int
     trace_ids: list[str]
     usage_total: dict[str, int]
+    distractor: dict[str, Any] | None
+    distracteur_traite: bool
+    distracteur_deja_recupere: bool
 
 
 def parse_json_tolerant(text: str) -> dict[str, Any] | None:
@@ -218,6 +221,16 @@ def build_agent_graph(
         }
 
     def recuperer(state: AgentState) -> dict[str, Any]:
+        """Récupère k chunks proches de la requête et injecte le distracteur au 1er passage.
+
+        Entrée : state (AgentState), état courant contenant requete, chunks et distractor.
+        Comment : vectorise requete, interroge sqlite-vec pour k chunks, fusionne sans
+        doublon par id ; au premier passage uniquement, si distractor est fourni et absent
+        des résultats, l'ajoute en fin de liste, sinon marque distracteur_deja_recupere.
+        Sortie : dict partiel de mise à jour (chunks, et drapeaux si distractor présent).
+        Piège : si distractor est None, renvoie uniquement {"chunks": merged} pour ne rien
+        changer aux cas sans distracteur.
+        """
         vecs, _ = embed_in_batches(
             [state["requete"]],
             embedder,
@@ -232,6 +245,20 @@ def build_agent_graph(
             if c["id"] not in seen_ids:
                 seen_ids.add(c["id"])
                 merged.append(c)
+
+        distractor = state["distractor"]
+        if distractor is not None and not state["distracteur_traite"]:
+            if distractor["id"] in seen_ids:
+                return {
+                    "chunks": merged,
+                    "distracteur_traite": True,
+                    "distracteur_deja_recupere": True,
+                }
+            merged.append(distractor)
+            return {
+                "chunks": merged,
+                "distracteur_traite": True,
+            }
         return {"chunks": merged}
 
     def evaluer(state: AgentState) -> dict[str, Any]:
@@ -373,12 +400,20 @@ def build_agent_graph(
     return builder.compile()
 
 
-def run_question(graph: Any, qid: str, question: str) -> AgentState:
+def run_question(
+    graph: Any,
+    qid: str,
+    question: str,
+    distractor: dict[str, Any] | None = None,
+) -> AgentState:
     """Exécute le graphe compilé sur une question et renvoie l'état final.
 
-    Entrée : graph (compilé par build_agent_graph) ; qid (str) ; question (str).
-    Comment : initialise AgentState avec des listes vides et tours=0 puis appelle graph.invoke.
-    Sortie : AgentState final contenant reponse, sources, chunks, trace_ids et usage_total.
+    Entrée : graph (compilé par build_agent_graph) ; qid (str) ; question (str) ;
+    distractor (dict optionnel représentant le chunk distracteur fixed-1600, ou None).
+    Comment : initialise AgentState avec des listes vides, tours=0 et les drapeaux
+    distracteur_traite/distracteur_deja_recupere à False, puis appelle graph.invoke.
+    Sortie : AgentState final contenant reponse, sources, chunks, trace_ids, usage_total
+    et l'état du distracteur.
     """
     initial: AgentState = {
         "qid": qid,
@@ -396,5 +431,8 @@ def run_question(graph: Any, qid: str, question: str) -> AgentState:
         "call_index": 0,
         "trace_ids": [],
         "usage_total": {"prompt_tokens": 0, "output_tokens": 0, "total": 0},
+        "distractor": distractor,
+        "distracteur_traite": False,
+        "distracteur_deja_recupere": False,
     }
     return graph.invoke(initial)

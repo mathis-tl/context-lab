@@ -124,13 +124,18 @@ def run_agent(
     deadline_seconds (float) ; limit (int | None) ; use_fake_embedder (bool) ;
     llm (FakeLLM optionnel) ; cache_path, vector_cache_path, index_dir, pages_path ;
     clock, sleep, send, env (injectables pour les tests).
-    Comment : 1) charge les questions déjà répondues pour reprendre sans doublon ;
-    2) affiche et vérifie le budget ; 3) construit l'index sqlite-vec via cache vecteurs ;
-    4) exécute le graphe question par question en écrivant answers.jsonl, errors.jsonl
-    et traces/ ; 5) écrit summary.json et renvoie 0 si tout est terminé, 2 si budget
-    refusé, 3 sur échéance/plafond ou fin avec échec(s), 4 sur erreur fatale ou 3 échecs
-    consécutifs.
+    Comment : 1) charge les questions déjà répondues pour reprendre sans doublon et
+    refuse toute variante autre que fixed-1600 si un distracteur est présent ;
+    2) affiche et vérifie le budget ; 3) découpe les chunks, indexe par id, contrôle
+    l'existence des chunk_id distracteurs et construit l'index sqlite-vec via cache
+    vecteurs ; 4) exécute le graphe question par question (avec distracteur éventuel)
+    en écrivant answers.jsonl (avec distractor_id et distracteur_deja_recupere si
+    applicable), errors.jsonl et traces/ ; 5) écrit summary.json et renvoie 0 si tout
+    est terminé, 2 si budget refusé, 3 sur échéance/plafond ou fin avec échec(s),
+    4 sur erreur fatale ou 3 échecs consécutifs.
     Sortie : code de sortie entier (0, 2, 3 ou 4).
+    Piège : lève ValueError avant tout appel LLM si une question restante porte un
+    distractor avec variant != "fixed-1600" ou si son chunk_id est absent de l'index.
     """
     clk = clock or time.monotonic
     deadline = clk() + deadline_seconds if deadline_seconds is not None else None
@@ -144,6 +149,11 @@ def run_agent(
     answers_path = out_dir / "answers.jsonl"
     done_qids = _load_done_qids(answers_path)
     remaining = [q for q in questions if q["id"] not in done_qids]
+
+    if any(q.get("distractor") is not None for q in remaining) and variant != "fixed-1600":
+        raise ValueError(
+            f"Variante {variant!r} incompatible avec les distracteurs (fixed-1600 exigée)."
+        )
 
     planned_calls = len(remaining) * MAX_CALLS_PER_QUESTION
     print_budget_plan(planned_calls, max_calls)
@@ -172,6 +182,14 @@ def run_agent(
         int(p["page"]): "\n".join(line["text"] for line in p["lines"]) for p in pages
     }
     chunks = make_chunks(pages, variant)
+    chunks_by_id = {c["id"]: c for c in chunks}
+    for q in remaining:
+        dist_meta = q.get("distractor")
+        if dist_meta is not None and dist_meta["chunk_id"] not in chunks_by_id:
+            raise ValueError(
+                f"Distracteur {dist_meta['chunk_id']!r} absent de l'index pour la question {q['id']}."
+            )
+
     embedder: FakeEmbedder | FastembedEmbedder
     if use_fake_embedder:
         embedder = FakeEmbedder()
@@ -227,8 +245,10 @@ def run_agent(
             if deadline is not None and clk() >= deadline:
                 exit_code = 3
                 break
+            dist_meta = q.get("distractor")
+            distractor = chunks_by_id[dist_meta["chunk_id"]] if dist_meta is not None else None
             try:
-                state = run_question(graph, q["id"], q["question"])
+                state = run_question(graph, q["id"], q["question"], distractor=distractor)
             except (DeadlineReached, MaxCallsReached):
                 exit_code = 3
                 break
@@ -260,6 +280,9 @@ def run_agent(
                     state["chunks"], q.get("needs", [])
                 ),
             }
+            if dist_meta is not None:
+                row["distractor_id"] = dist_meta["chunk_id"]
+                row["distracteur_deja_recupere"] = bool(state["distracteur_deja_recupere"])
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
             handle.flush()
             done_qids.add(q["id"])
