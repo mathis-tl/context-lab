@@ -47,7 +47,7 @@ des cinq secondes, main levée. Si le coup de pied de but n’a pas été effect
 fin des cinq secondes, un corner est accordé à l’équipe adverse. Le
 ```
 
-Inutile : 
+Inutile : oui
 
 ## m04
 
@@ -91,7 +91,7 @@ le terrain sans l’autorisation de l’arbitre et interfère avec le jeu ou un 
 et empêche l’équipe adverse de
 ```
 
-Inutile : 
+Inutile : oui
 
 ## m06
 
@@ -134,7 +134,7 @@ ou violente – le ballon contre un adversaire afin de pouvoir ensuite le rejoue
 l’arbitre doit permettre au jeu de se
 ```
 
-Inutile : 
+Inutile : oui
 
 ## m08
 
@@ -182,7 +182,7 @@ nécessaire.
 • On parle d’attitude « inconsidérée » lorsqu’un joueur agit
 ```
 
-Inutile : 
+Inutile : oui
 
 ## m10
 
@@ -229,7 +229,7 @@ des cinq secondes, main levée. Si le coup de pied de but n’a pas été effect
 fin des cinq secondes, un corner est accordé à l’équipe adverse. Le
 ```
 
-Inutile : 
+Inutile : oui
 
 ## m12
 
@@ -269,7 +269,7 @@ retiré.
 *Voir le protocole relatif au décompte lors des rentrées de touche et coups de
 ```
 
-Inutile : 
+Inutile : oui
 
 ## m14
 
@@ -316,7 +316,7 @@ clairement ;
 • la
 ```
 
-Inutile : 
+Inutile : oui
 
 ## m16
 
@@ -362,7 +362,7 @@ Si une infraction est commise par une personne présente dans la surface
 technique
 ```
 
-Inutile : 
+Inutile : oui
 
 ## m18
 
@@ -412,7 +412,7 @@ l’infraction n’est averti que s’il retarde excessivement la reprise du jeu
 la rentrée de touche a été accordée à
 ```
 
-Inutile : 
+Inutile : oui
 
 ## m20
 
@@ -457,7 +457,7 @@ cas il convient de prendre en considération le dernier point de contact.
 • il tente clairement de jouer un ballon qui se trouve à proximité alors que
 ```
 
-Inutile : 
+Inutile : oui
 
 ## m22
 
@@ -508,7 +508,7 @@ Après le penalty
 • Si le tireur retouche délibérément le ballon avant
 ```
 
-Inutile : 
+Inutile : oui
 
 ## m24
 
@@ -557,7 +557,7 @@ cas il convient de prendre en considération le dernier point de contact.
 • il tente clairement de jouer un ballon qui se trouve à proximité alors que
 ```
 
-Inutile : 
+Inutile : oui
 
 ## m26
 
@@ -600,7 +600,7 @@ trouve en dehors de la surface de réparation, le joueur sera considéré comme
 étant sur la ligne de but pour toute
 ```
 
-Inutile : 
+Inutile : oui
 
 ## m28
 
@@ -642,7 +642,7 @@ rapport à l’exécutant) doit être averti pour comportement antisportif et,
 si la rentrée de touche a déjà été exécutée, un coup franc indirect
 ```
 
-Inutile : 
+Inutile : oui
 
 ## m30
 
@@ -689,4 +689,4 @@ clairement ;
 • la
 ```
 
-Inutile : 
+Inutile : oui
