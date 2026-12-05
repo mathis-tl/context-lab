@@ -1,0 +1,515 @@
+"""Tests unitaires du moteur d'ablation de l'étape repondre (M4a, sans réseau)."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+
+from agent.config import AGENT_LLM
+from agent.graph import chunk_segment
+from agent.llm import (
+    CachedLLMClient,
+    FakeLLM,
+    build_llm_params,
+    compute_llm_cache_key,
+)
+from agent.trace import assemble_prompt, make_segment
+from lab.ablation import (
+    build_variants,
+    freeze_contexts,
+    rebuild_segments,
+    run_ablation,
+)
+from lab.ablation import (
+    main as ablation_main,
+)
+from lab.quota_probe import Reponse
+from rag.chunking import make_chunks
+from rag.config import DEFAULT_PAGES_PATH
+from rag.corpus import load_pages
+
+
+class FakeClock:
+    """Horloge déterministe pour tester les pauses et échéances sans attendre."""
+
+    def __init__(self, start: float = 100.0) -> None:
+        self.now = start
+        self.sleeps: list[float] = []
+
+    def __call__(self) -> float:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.sleeps.append(seconds)
+        self.now += seconds
+
+
+def _gemini_ok_body(text: str) -> str:
+    return json.dumps(
+        {
+            "candidates": [{"content": {"parts": [{"text": text}]}}],
+            "usageMetadata": {
+                "promptTokenCount": 50,
+                "candidatesTokenCount": 15,
+                "totalTokenCount": 65,
+            },
+        }
+    )
+
+
+def _sample_chunks(n: int = 2) -> list[dict]:
+    pages = load_pages(Path(DEFAULT_PAGES_PATH))
+    return make_chunks(pages, "fixed-1600")[:n]
+
+
+def _write_synthetic_fixture(tmp_path: Path, n_questions: int = 2) -> tuple[Path, Path]:
+    chunks = _sample_chunks(2)
+    questions = []
+    frozen_questions = {}
+
+    for idx in range(1, n_questions + 1):
+        qid = f"q{idx:02d}"
+        q_text = f"Question synthétique {idx} ?"
+        questions.append(
+            {
+                "id": qid,
+                "question": q_text,
+                "type": "single",
+                "needs": [],
+                "answer": f"Réponse {idx}.",
+            }
+        )
+        segs = [
+            make_segment("sys-rep", "system", "prompt_repondre", "System prompt\n\n"),
+            make_segment("q-1", "question", qid, f"Question : {q_text}\n\n"),
+            chunk_segment(chunks[0]),
+            chunk_segment(chunks[1]),
+            make_segment(
+                "history-1",
+                "history",
+                "agent_history",
+                f"Historique des recherches :\nplanifier: req {idx}\n\n",
+            ),
+        ]
+        full_prompt, _ = assemble_prompt(segs)
+        frozen_segs = []
+        for s in segs:
+            item = {"id": s["id"], "type": s["type"], "source": s["source"]}
+            if s["type"] != "chunk":
+                item["text"] = s["text"]
+            frozen_segs.append(item)
+        frozen_questions[qid] = {
+            "segments": frozen_segs,
+            "prompt_sha256": hashlib.sha256(full_prompt.encode("utf-8")).hexdigest(),
+        }
+
+    questions_path = tmp_path / "questions.json"
+    contexts_path = tmp_path / "contexts.json"
+    questions_path.write_text(json.dumps(questions, ensure_ascii=False), encoding="utf-8")
+    contexts_path.write_text(
+        json.dumps(
+            {"variant": "fixed-1600", "run": "test", "questions": frozen_questions},
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    return contexts_path, questions_path
+
+
+def test_build_llm_params_repetition_absente_ou_zero_inchangee() -> None:
+    """H4 : repetition absent ou <= 0 laisse build_llm_params strictement inchangé."""
+    base = build_llm_params(AGENT_LLM)
+    assert "repetition" not in base
+    assert build_llm_params({**AGENT_LLM, "repetition": 0}) == base
+    assert build_llm_params({**AGENT_LLM, "repetition": -1}) == base
+
+    rep1 = build_llm_params({**AGENT_LLM, "repetition": 1})
+    rep2 = build_llm_params({**AGENT_LLM, "repetition": 2})
+    assert rep1 == {**base, "repetition": 1}
+    assert rep2 == {**base, "repetition": 2}
+
+
+def test_repetition_change_cle_pas_le_payload(tmp_path: Path) -> None:
+    """H4 : repetition change l'empreinte de cache mais n'est jamais envoyée dans le payload HTTP."""
+    captured_payloads: list[dict] = []
+
+    def fake_send(method: str, url: str, body: bytes | None) -> Reponse:
+        assert body is not None
+        captured_payloads.append(json.loads(body.decode("utf-8")))
+        return Reponse(200, {}, _gemini_ok_body('{"reponse": "ok", "sources": []}'))
+
+    prompt = "Prompt identique pour vérifier la clé."
+    k0 = compute_llm_cache_key(
+        AGENT_LLM["provider"], AGENT_LLM["model"], build_llm_params(AGENT_LLM), prompt
+    )
+    k1 = compute_llm_cache_key(
+        AGENT_LLM["provider"],
+        AGENT_LLM["model"],
+        build_llm_params({**AGENT_LLM, "repetition": 1}),
+        prompt,
+    )
+    k2 = compute_llm_cache_key(
+        AGENT_LLM["provider"],
+        AGENT_LLM["model"],
+        build_llm_params({**AGENT_LLM, "repetition": 2}),
+        prompt,
+    )
+    assert len({k0, k1, k2}) == 3
+
+    cache_path = tmp_path / "cache.json"
+    clk = FakeClock()
+    for cfg in (
+        AGENT_LLM,
+        {**AGENT_LLM, "repetition": 1},
+        {**AGENT_LLM, "repetition": 2},
+    ):
+        client = CachedLLMClient(
+            config=cfg,
+            cache_path=cache_path,
+            max_calls=10,
+            clock=clk,
+            sleep=clk.sleep,
+            send=fake_send,
+            env={"GEMINI_API_KEY": "fake-key"},
+        )
+        res = client.generate(prompt)
+        assert not res.from_cache
+
+    assert len(captured_payloads) == 3
+    for payload in captured_payloads:
+        assert "repetition" not in json.dumps(payload)
+    assert captured_payloads[0] == captured_payloads[1] == captured_payloads[2]
+
+
+def test_contexts_m3_reconstruits_sha256() -> None:
+    """H1 & H5 : les 30 contextes figés se reconstruisent caractère pour caractère."""
+    contexts_path = Path("data/eval/m3-repondre-contexts.json")
+    assert contexts_path.exists()
+    data = json.loads(contexts_path.read_text(encoding="utf-8"))
+    questions = json.loads(Path("data/questions-m3.json").read_text(encoding="utf-8"))
+    assert len(questions) == 30
+    assert list(data["questions"].keys()) == [q["id"] for q in questions]
+
+    pages = load_pages(Path(DEFAULT_PAGES_PATH))
+    chunks_by_id = {c["id"]: c for c in make_chunks(pages, data["variant"])}
+
+    for q in questions:
+        qid = q["id"]
+        entry = data["questions"][qid]
+        for seg in entry["segments"]:
+            if seg["type"] == "chunk":
+                assert "text" not in seg
+            else:
+                assert "text" in seg
+        rebuilt = rebuild_segments(entry, chunks_by_id)
+        prompt, _ = assemble_prompt(rebuilt)
+        sha = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
+        assert sha == entry["prompt_sha256"]
+
+
+def test_freeze_refuse_trace_repondre_manquante_ou_double(tmp_path: Path) -> None:
+    """H2 : freeze_contexts lève ValueError citant le qid si 0 ou >= 2 traces repondre."""
+    q_path = tmp_path / "questions.json"
+    q_path.write_text(
+        json.dumps(
+            [{"id": "q01", "question": "Q1"}, {"id": "q02", "question": "Q2"}],
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+
+    def write_tr(d: Path, name: str, qid: str, node: str, prompt: str) -> None:
+        d.mkdir(parents=True, exist_ok=True)
+        seg = make_segment("s1", "system", "sys", prompt)
+        (d / name).write_text(
+            json.dumps({"qid": qid, "node": node, "prompt": prompt, "segments": [seg]}),
+            encoding="utf-8",
+        )
+
+    # Cas 1 : trace repondre manquante pour q02
+    tr1 = tmp_path / "tr_missing"
+    write_tr(tr1, "q01-1.json", "q01", "repondre", "Prompt 1")
+    write_tr(tr1, "q02-1.json", "q02", "planifier", "Plan 2")
+    with pytest.raises(ValueError, match="q02"):
+        freeze_contexts(tr1, q_path)
+
+    # Cas 2 : double trace repondre pour q01
+    tr2 = tmp_path / "tr_double"
+    write_tr(tr2, "q01-1.json", "q01", "repondre", "Prompt 1a")
+    write_tr(tr2, "q01-2.json", "q01", "repondre", "Prompt 1b")
+    write_tr(tr2, "q02-1.json", "q02", "repondre", "Prompt 2")
+    with pytest.raises(ValueError, match="q01"):
+        freeze_contexts(tr2, q_path)
+
+    # Cas 3 : CLI freeze refuse d'écraser un fichier existant (code 1)
+    tr3 = tmp_path / "tr_ok"
+    write_tr(tr3, "q01-1.json", "q01", "repondre", "Prompt 1")
+    write_tr(tr3, "q02-1.json", "q02", "repondre", "Prompt 2")
+    out_file = tmp_path / "out.json"
+    out_file.write_text("existant", encoding="utf-8")
+    rc = ablation_main(
+        ["freeze", "--traces", str(tr3), "--questions", str(q_path), "--out", str(out_file)]
+    )
+    assert rc == 1
+    assert out_file.read_text(encoding="utf-8") == "existant"
+
+
+def test_build_variants_total_m3_345() -> None:
+    """H3 : les 30 contextes M3 produisent exactement 345 variantes (60 bruit, 60 groupe, 225 chunk)."""
+    data = json.loads(Path("data/eval/m3-repondre-contexts.json").read_text(encoding="utf-8"))
+    pages = load_pages(Path(DEFAULT_PAGES_PATH))
+    chunks_by_id = {c["id"]: c for c in make_chunks(pages, data["variant"])}
+
+    all_variants: list[dict] = []
+    for qid, entry in data["questions"].items():
+        segs = rebuild_segments(entry, chunks_by_id)
+        variants = build_variants(qid, segs)
+        assert variants[0]["variante"] == "rep-1"
+        assert variants[1]["variante"] == "rep-2"
+        assert variants[2]["variante"] == "sans-chunks"
+        assert variants[3]["variante"] == "sans-historique"
+        all_variants.extend(variants)
+
+    assert len(all_variants) == 345
+    assert sum(1 for v in all_variants if v["niveau"] == "bruit") == 60
+    assert sum(1 for v in all_variants if v["niveau"] == "groupe") == 60
+    assert sum(1 for v in all_variants if v["niveau"] == "chunk") == 225
+
+
+def test_variante_sans_chunk_retire_un_seul_segment() -> None:
+    """Sur toutes les variantes chunk des 30 questions, seul le texte du chunk ciblé disparaît."""
+    data = json.loads(Path("data/eval/m3-repondre-contexts.json").read_text(encoding="utf-8"))
+    pages = load_pages(Path(DEFAULT_PAGES_PATH))
+    chunks_by_id = {c["id"]: c for c in make_chunks(pages, data["variant"])}
+
+    checked = 0
+    for qid, entry in data["questions"].items():
+        segs = rebuild_segments(entry, chunks_by_id)
+        full_prompt, _ = assemble_prompt(segs)
+        segs_by_id = {s["id"]: s for s in segs}
+        for v in build_variants(qid, segs):
+            if v["niveau"] != "chunk":
+                continue
+            checked += 1
+            assert len(v["retires"]) == 1
+            seg_id = v["retires"][0]
+            seg = segs_by_id[seg_id]
+            assert v["variante"] == f"sans-chunk-{seg['source']}"
+            assert v["prompt"] == full_prompt.replace(seg["text"], "", 1)
+            assert len(v["prompt"]) == len(full_prompt) - len(seg["text"])
+    assert checked == 225
+
+
+def test_run_ablation_ordre_des_niveaux(tmp_path: Path) -> None:
+    """run_ablation exécute bruit puis groupe puis chunk, puis par qid, et gère le parse JSON."""
+    contexts_path, questions_path = _write_synthetic_fixture(tmp_path, n_questions=2)
+    out_dir = tmp_path / "out"
+    cache_path = tmp_path / "cache.json"
+    clk = FakeClock()
+
+    call_idx = 0
+
+    def responder(prompt: str) -> str:
+        nonlocal call_idx
+        call_idx += 1
+        if call_idx == 2:
+            return "Texte non JSON pour tester parse_error."
+        return '{"reponse": "Réponse valide.", "sources": ["fixed-1600-0001"]}'
+
+    fake = FakeLLM(responder)
+    rc = run_ablation(
+        contexts_path=contexts_path,
+        questions_path=questions_path,
+        out_dir=out_dir,
+        cache_path=cache_path,
+        max_calls=20,
+        deadline_seconds=780.0,
+        niveaux=("bruit", "groupe", "chunk"),
+        llm=fake,
+        clock=clk,
+        sleep=clk.sleep,
+    )
+    assert rc == 0
+    # 2 questions * (2 bruit + 2 groupe + 2 chunk) = 12 variantes, 1 seul appel chacune
+    assert fake.call_count == 12
+
+    rows = [
+        json.loads(line)
+        for line in (out_dir / "ablation-answers.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert len(rows) == 12
+    assert [(r["niveau"], r["qid"], r["variante"]) for r in rows] == [
+        ("bruit", "q01", "rep-1"),
+        ("bruit", "q01", "rep-2"),
+        ("bruit", "q02", "rep-1"),
+        ("bruit", "q02", "rep-2"),
+        ("groupe", "q01", "sans-chunks"),
+        ("groupe", "q01", "sans-historique"),
+        ("groupe", "q02", "sans-chunks"),
+        ("groupe", "q02", "sans-historique"),
+        ("chunk", "q01", f"sans-chunk-{rows[8]['retires'][0].removeprefix('chunk-')}"),
+        ("chunk", "q01", f"sans-chunk-{rows[9]['retires'][0].removeprefix('chunk-')}"),
+        ("chunk", "q02", f"sans-chunk-{rows[10]['retires'][0].removeprefix('chunk-')}"),
+        ("chunk", "q02", f"sans-chunk-{rows[11]['retires'][0].removeprefix('chunk-')}"),
+    ]
+    assert rows[1]["parse_error"] is True
+    assert rows[1]["reponse"] == "Texte non JSON pour tester parse_error."
+    assert rows[1]["sources"] == []
+    assert rows[0]["parse_error"] is False
+    assert rows[0]["reponse"] == "Réponse valide."
+    assert rows[0]["sources"] == ["fixed-1600-0001"]
+
+    summary = json.loads((out_dir / "summary.json").read_text(encoding="utf-8"))
+    assert summary["calls_made"] == 12
+    assert summary["cache_hits"] == 0
+    assert summary["variantes_total"] == 12
+    assert summary["variantes_faites"] == 12
+    assert summary["variantes_restantes"] == 0
+    assert summary["par_niveau"]["bruit"]["faites"] == 4
+    assert summary["par_niveau"]["groupe"]["faites"] == 4
+    assert summary["par_niveau"]["chunk"]["faites"] == 4
+    assert summary["tokens"]["total"] > 0
+
+
+def test_run_ablation_budget_refuse_code_2_zero_appel(tmp_path: Path) -> None:
+    """Budget refusé si variantes absentes du cache > max_calls : code 2 et 0 appel."""
+    contexts_path, questions_path = _write_synthetic_fixture(tmp_path, n_questions=2)
+    out_dir = tmp_path / "out"
+    fake = FakeLLM(['{"reponse": "ok", "sources": []}'])
+
+    rc = run_ablation(
+        contexts_path=contexts_path,
+        questions_path=questions_path,
+        out_dir=out_dir,
+        cache_path=tmp_path / "cache.json",
+        max_calls=5,
+        deadline_seconds=780.0,
+        llm=fake,
+        sleep=lambda _: None,
+    )
+    assert rc == 2
+    assert fake.call_count == 0
+    assert not (out_dir / "ablation-answers.jsonl").exists()
+
+
+def test_run_ablation_relance_zero_appel(tmp_path: Path) -> None:
+    """Une relance avec le même cache sert toutes les variantes avec 0 appel réel."""
+    contexts_path, questions_path = _write_synthetic_fixture(tmp_path, n_questions=2)
+    cache_path = tmp_path / "cache.json"
+    out1 = tmp_path / "out1"
+    out2 = tmp_path / "out2"
+    clk = FakeClock()
+
+    fake1 = FakeLLM(['{"reponse": "ok", "sources": []}'])
+    rc1 = run_ablation(
+        contexts_path=contexts_path,
+        questions_path=questions_path,
+        out_dir=out1,
+        cache_path=cache_path,
+        max_calls=20,
+        deadline_seconds=780.0,
+        llm=fake1,
+        clock=clk,
+        sleep=clk.sleep,
+    )
+    assert rc1 == 0
+    assert fake1.call_count == 12
+
+    fake2 = FakeLLM(['{"reponse": "ne doit pas être appelé", "sources": []}'])
+    rc2 = run_ablation(
+        contexts_path=contexts_path,
+        questions_path=questions_path,
+        out_dir=out2,
+        cache_path=cache_path,
+        max_calls=20,
+        deadline_seconds=780.0,
+        llm=fake2,
+        clock=clk,
+        sleep=clk.sleep,
+    )
+    assert rc2 == 0
+    assert fake2.call_count == 0
+    summary2 = json.loads((out2 / "summary.json").read_text(encoding="utf-8"))
+    assert summary2["calls_made"] == 0
+    assert summary2["cache_hits"] == 12
+    assert summary2["variantes_faites"] == 12
+    assert summary2["variantes_restantes"] == 0
+    rows2 = [
+        json.loads(line)
+        for line in (out2 / "ablation-answers.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert len(rows2) == 12
+    assert all(r["from_cache"] is True for r in rows2)
+
+
+def test_run_ablation_max_calls_partiel_code_3(tmp_path: Path) -> None:
+    """Atteinte du plafond max_calls en cours de run : code 3, résultats partiels et summary."""
+    contexts_path, questions_path = _write_synthetic_fixture(tmp_path, n_questions=1)
+    out_dir = tmp_path / "out"
+    clk = FakeClock()
+    attempts = 0
+
+    def mock_send(method: str, url: str, body: bytes | None) -> Reponse:
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            return Reponse(503, {}, '{"error": {"status": "UNAVAILABLE"}}')
+        return Reponse(200, {}, _gemini_ok_body('{"reponse": "ok", "sources": []}'))
+
+    rc = run_ablation(
+        contexts_path=contexts_path,
+        questions_path=questions_path,
+        out_dir=out_dir,
+        cache_path=tmp_path / "cache.json",
+        max_calls=4,
+        deadline_seconds=780.0,
+        niveaux=("bruit", "groupe"),
+        send=mock_send,
+        env={"GEMINI_API_KEY": "fake-key"},
+        clock=clk,
+        sleep=clk.sleep,
+    )
+    assert rc == 3
+    assert attempts == 4
+    rows = [
+        json.loads(line)
+        for line in (out_dir / "ablation-answers.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert len(rows) == 3
+    assert [r["variante"] for r in rows] == ["rep-1", "rep-2", "sans-chunks"]
+
+    summary = json.loads((out_dir / "summary.json").read_text(encoding="utf-8"))
+    assert summary["calls_made"] == 4
+    assert summary["variantes_total"] == 4
+    assert summary["variantes_faites"] == 3
+    assert summary["variantes_restantes"] == 1
+    assert summary["par_niveau"]["bruit"]["faites"] == 2
+    assert summary["par_niveau"]["groupe"]["faites"] == 1
+    assert summary["par_niveau"]["groupe"]["restantes"] == 1
+
+
+def test_run_ablation_sha_faux_refuse_avant_appel(tmp_path: Path) -> None:
+    """Un prompt_sha256 faux lève ValueError avant tout appel LLM."""
+    contexts_path, questions_path = _write_synthetic_fixture(tmp_path, n_questions=1)
+    data = json.loads(contexts_path.read_text(encoding="utf-8"))
+    data["questions"]["q01"]["prompt_sha256"] = "0" * 64
+    contexts_path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+    out_dir = tmp_path / "out"
+    fake = FakeLLM(['{"reponse": "ok", "sources": []}'])
+    with pytest.raises(ValueError, match="q01"):
+        run_ablation(
+            contexts_path=contexts_path,
+            questions_path=questions_path,
+            out_dir=out_dir,
+            cache_path=tmp_path / "cache.json",
+            max_calls=20,
+            deadline_seconds=780.0,
+            llm=fake,
+            sleep=lambda _: None,
+        )
+    assert fake.call_count == 0
+    assert not (out_dir / "ablation-answers.jsonl").exists()
