@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-07 (session Architecture : notation M4c1 terminée, 345 couples sur 345, contrôle à 0 appel vert). Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-07 (M4c2 implémenté : rapport d'importance par chunk et distracteurs généré en local, 0 appel API). Ce fichier est écrasé sur place à chaque fin de tâche.
 
 
 
@@ -8,7 +8,7 @@ Mis à jour : 2026-12-07 (session Architecture : notation M4c1 terminée, 345 co
 
 • **`origin/main` (`8ebcc7d`) :** M0 (`b7eb3f4`), M1 (PR #4, `cc805f7`), M2 (PR #9, `6520b63`), M3 (PR #11, `ee31f16`) et M4a+M4b (PR #13, `8ebcc7d`) fusionnés ; PR #12 : règles de style de la session Architecture.
 
-• **M4 (Ablations) : en cours sur `m4-ablations`.** Ablation de l'étape `repondre` seule, rejouée depuis son prompt figé (choix validés 05/12). M4a + M4b fusionnés (`8ebcc7d`) et exécutés : 345 variantes sur 345 en 347 appels agent réels, artefact `data/eval/m4-ablation-answers.jsonl` (345 lignes, 200 Ko, 1 `parse_error` : `m21` / `sans-chunk-fixed-1600-0034`). **M4c1 terminé** (PR #14, `03f1d4f`) : 345 couples (question, variante) notés sur 345 par le juge, 0 en échec, en 4 passages (`47662723641`, `47707485824`, `47710578637`, `47713262991`) ; contrôle de reprise `47716062743` vert (0 appel, 345 notes du cache). Notes : 148 `juste`, 96 `partiel`, 101 `faux` ; niveau bruit (2 répétitions × 30 questions) 34/15/11, niveau groupe (sans chunks ou sans historique) 18/13/29, niveau chunk (un chunk retiré, 225 variantes) 96/68/61. Référence stable (note M3 = `rep-1` = `rep-2`) pour 25 questions sur 30. Notes dans l'artefact du run `47716062743` (`notes.jsonl`, non versionnées ; le cache Actions expire après 7 jours sans usage).
+• **M4 (Ablations) : M4a, M4b, M4c1 et M4c2 exécutés sur `m4-ablations`.** Ablation de l'étape `repondre` seule : 345 variantes sur 345 (`data/eval/m4-ablation-answers.jsonl`), notées 345/345 par le juge (`data/eval/m4-ablation-notes.jsonl`, contrôle `47716062743` à 0 appel). **M4c2 (`lab/ablation_report.py`, `data/eval/m4-chunk-importance.json`) :** 25 questions stables sur 30 (instables : `m01, m13, m18, m22, m23` ; 60 répétitions vs M3 : 5 baisses, 53 égales, 2 hausses) ; 187 retraits sur stables → **38 utiles** (`15 141` tokens), **144 neutres** (`57 461` tokens), **5 gênants** (`2 049` tokens) ; 225 retraits toutes questions → 62 baisses, 157 égales, 6 hausses (`47` `chunk_id` distincts) ; groupes stables : `sans-chunks` 16 baisses / 9 égales, `sans-historique` 1 baisse / 24 égales ; distracteurs (15) : 1 baisse stable, 12 égaux stables, 2 égaux instables ; bruit aléatoire estimé `6 / 187 = 0,0321`.
 
 • **Bruit de répétition mesuré (M4b, niveau bruit) :** même prompt, même modèle, température 0 (payload identique, seule la clé de cache diffère) → texte identique pour 5 questions sur 30 seulement ; similarité de texte rep-1/rep-2 médiane 0,77 (min 0,07) ; sources identiques 21 sur 30. Sans chunks : 0 source citée pour 28 questions sur 30.
 
@@ -41,13 +41,13 @@ Mis à jour : 2026-12-07 (session Architecture : notation M4c1 terminée, 345 co
 
 
 
-**5.** **[docs/specs/spec-m4-ablations.md](docs/specs/spec-m4-ablations.md)** : moteur d'ablation M4a, contextes figés M3, workflow manuel M4b (`ablation-run.yml`), juge d'ablation M4c (`ablation-judge.yml`).
+**5.** **[docs/specs/spec-m4-ablations.md](docs/specs/spec-m4-ablations.md)** : moteur d'ablation M4a, contextes figés M3, workflow M4b (`ablation-run.yml`), juge M4c1 (`ablation-judge.yml`), rapport d'importance M4c2 (`lab/ablation_report.py`).
 
 
 
 ## 3. Prochaine étape
 
-**1.** **M4c2 (à cadrer avec Mathis) :** versionner les notes M4c1 dans `data/eval/`, puis importance par chunk comparée au bruit de répétition et taux de validation des distracteurs (règle validée : référence = notes M3, `rep-1`, `rep-2`).
+**1.** **Revue M4c2 et fusion `m4-ablations` → `main`**, puis cadrage **M5** (politiques de contexte comparées sur la courbe qualité / tokens, à partir des 38 chunks utiles vs 144 neutres / 5 gênants).
 
 **3.** **Ticket optionnel M2 (dette mineure) :** tracer réessais et durées dans `agent/trace.py`, restaurer `answers.jsonl` entre runs, écrire les traces de `tests/test_real_agent.py` dans l'artefact.
 
