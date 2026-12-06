@@ -1,6 +1,6 @@
 # Spécification M4 — Ablations de contexte
 
-Statut : M4a et M4b implémentés localement le 2026-12-05 (moteur `lab/ablation.py`, contextes figés `data/eval/m3-repondre-contexts.json`, workflow `.github/workflows/ablation-run.yml`, 18 tests unitaires sans réseau). Aucun appel API lancé.
+Statut : M4a et M4b fusionnés (PR #13, `8ebcc7d`) et exécutés dans Actions les 05-06/12 : 345 variantes sur 345, 347 appels agent réels (voir « M4b — Résultats »). M4c à faire.
 
 ## M4a — Moteur d'ablation de l'étape `repondre`
 
@@ -48,3 +48,11 @@ Rejouer hors graphe le prompt figé de l'étape `repondre` des 30 questions M3 e
   2. `niveaux=chunk`, `max_calls=225` → ~195 appels max (cadence 15 rpm sur 780 s), code `3` attendu.
   3. `niveaux=chunk`, `max_calls=225` → reste (~30 appels), code `0`.
   4. `niveaux=bruit,groupe,chunk`, `max_calls=345`, `require_zero_calls=true` → 0 appel, artefact complet de 345 lignes.
+
+### 4. Résultats (05-06/12)
+
+- Lancement 1 `47578428845` (`bruit,groupe`) : 120 appels, 120 variantes, 313 012 tokens d'entrée / 13 753 de sortie, code `0`.
+- Lancement 2 `47579715283` (`chunk`) : 164 appels (2 réessais), 162 variantes sur 225, code `3` (échéance). Cadence réelle ~12 variantes/min, inférieure aux 15 rpm théoriques (latence des réponses).
+- Lancement 3 `47653629674` (`chunk`) : 63 appels, 162 hits cache, 225 sur 225, code `0`.
+- Contrôle `47655019045` (3 niveaux, `require_zero_calls=true`) : 0 appel, 345 hits cache, artefact `ablation-results` complet (345 lignes, 30 questions, 200 Ko) ; 1 `parse_error` (`m21`, `sans-chunk-fixed-1600-0034`).
+- Bruit de répétition (`rep-1` vs `rep-2`, même payload, température 0) : texte identique 5/30, similarité `difflib` médiane 0,77 (min 0,07), sources identiques 21/30. Variante `sans-chunks` : 0 source citée pour 28/30.

@@ -1,14 +1,16 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-05 (session Exécution : M4b terminé localement). Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-06 (session Architecture : M4b exécuté dans Actions, 345 variantes sur 345). Ce fichier est écrasé sur place à chaque fin de tâche.
 
 
 
 ## 1. Jalon & État actuel
 
-• **`origin/main` (`5ff0693`) :** M0 (`b7eb3f4`), M1 (PR #4, `cc805f7`), M2 (PR #9, `6520b63`) et M3 (PR #11, `ee31f16`) fusionnés ; PR #12 : règles de style de la session Architecture.
+• **`origin/main` (`8ebcc7d`) :** M0 (`b7eb3f4`), M1 (PR #4, `cc805f7`), M2 (PR #9, `6520b63`), M3 (PR #11, `ee31f16`) et M4a+M4b (PR #13, `8ebcc7d`) fusionnés ; PR #12 : règles de style de la session Architecture.
 
-• **M4 (Ablations) : en cours sur `m4-ablations`.** Choix validés par Mathis (05/12) : ablation de l'étape `repondre` seule, rejouée depuis son prompt figé ; niveaux bruit (2 répétitions, 60 appels) → groupes (sans chunks, sans historique, 60) → chunk par chunk (225) ; 345 variantes agent + jusqu'à 345 appels juge. M4a et M4b livrés localement : `lab/ablation.py`, `data/eval/m3-repondre-contexts.json` (60 455 octets), `.github/workflows/ablation-run.yml`, `tests/test_ablation.py` (11 tests), `tests/test_workflow_ablation.py` (7 tests). `bash .claude/check.sh` vert (`326 passed, 4 skipped`). `.venv` : 73 Mo.
+• **M4 (Ablations) : en cours sur `m4-ablations`.** Ablation de l'étape `repondre` seule, rejouée depuis son prompt figé (choix validés 05/12). M4a (moteur `lab/ablation.py`, contextes figés `data/eval/m3-repondre-contexts.json`) et M4b (workflow manuel `ablation-run.yml`) fusionnés. **M4b exécuté (05-06/12)** : 345 variantes sur 345 (60 bruit, 60 groupe, 225 chunk) en 347 appels agent réels (4 runs : `47578428845` 120 appels, `47579715283` 164 dont 2 réessais, `47653629674` 63, contrôle `47655019045` 0 appel) ; ~1 041 000 tokens d'entrée réels. Artefact complet `ablation-results` du run `47655019045` (345 lignes, 200 Ko, 1 `parse_error` : `m21` / `sans-chunk-fixed-1600-0034`). `bash .claude/check.sh` vert (`326 passed, 4 skipped`). `.venv` : 73 Mo.
+
+• **Bruit de répétition mesuré (M4b, niveau bruit) :** même prompt, même modèle, température 0 (payload identique, seule la clé de cache diffère) → texte identique pour 5 questions sur 30 seulement ; similarité de texte rep-1/rep-2 médiane 0,77 (min 0,07) ; sources identiques 21 sur 30. Sans chunks : 0 source citée pour 28 questions sur 30.
 
 • **Sondes M4 (traces du run M3) :** chunks = 96 % des tokens du prompt `repondre` (3 117 tokens moyens) ; 8 chunks médians par question dont 2 portent une ancre (21 % des tokens de chunks) ; 15 distracteurs sur 15 présents dans ce contexte ; 30 prompts sur 30 reconstruits à l'identique depuis les `chunk_id`.
 
@@ -45,7 +47,7 @@ Mis à jour : 2026-12-05 (session Exécution : M4b terminé localement). Ce fich
 
 ## 3. Prochaine étape
 
-**1.** **Revue M4b (Opus)** et accord visuel de Mathis sur `.github/workflows/ablation-run.yml`, puis séquence des 4 lancements Actions sur accord explicite. **M4c** : notes du juge, importance par chunk comparée au bruit, taux de validation des distracteurs.
+**1.** **M4c (nouvelle session Architecture)** : sonde d'abord (format de l'artefact, réutilisation de `lab/judge_probe.py` sur 345 réponses, coût juge ≤ 345 appels `gemma-4-26b-a4b-it`), puis ticket : notes du juge, importance par chunk comparée au bruit de répétition, taux de validation des distracteurs. Décision ouverte : versionner l'artefact dans `data/eval/` (200 Ko) avant expiration (90 jours).
 
 **3.** **Ticket optionnel M2 (dette mineure) :** tracer réessais et durées dans `agent/trace.py`, restaurer `answers.jsonl` entre runs, écrire les traces de `tests/test_real_agent.py` dans l'artefact.
 
