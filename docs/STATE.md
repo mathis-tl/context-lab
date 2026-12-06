@@ -47,7 +47,7 @@ Mis à jour : 2026-12-06 (session Exécution M4c1 : module, workflow et tests du
 
 ## 3. Prochaine étape
 
-**1.** **M4c1 revue & lancements Actions (session Architecture + accord Mathis)** : relire et fusionner `m4-ablations` → `main` (`workflow_dispatch` exige le workflow sur `main`), défaut `max_calls` corrigé à `314` (sinon `check_llm_budget` refusait le 1er lancement), puis lancer `ablation-judge.yml` sur accord de Mathis et analyser les notes en M4c2 (importance par chunk vs bruit, distracteurs).
+**1.** **M4c1 : PR #14 fusionnée (`03f1d4f`), notation en cours.** Passage 1 `47662723641` (06/12 après-midi) : 67 tentatives dont 47 en 503 et 6 sans réponse en 60 s, 16 couples notés sur 345 (bruit : 10 juste, 4 partiel, 2 faux), 2 en échec (`m08`, `m09` `rep-1`, réessais épuisés en 503), 327 restants, code `3` à l'échéance ; 14 notes en cache sur `m4-ablations`. Suite : relancer dans la nuit (heure moins chargée) `gh workflow run ablation-judge.yml --ref m4-ablations -f max_calls=314` jusqu'à 345 notes, puis contrôle `require_zero_calls=true`, puis ticket M4c2 (importance par chunk vs bruit, distracteurs ; règle validée : référence = notes M3, rep-1, rep-2).
 
 **3.** **Ticket optionnel M2 (dette mineure) :** tracer réessais et durées dans `agent/trace.py`, restaurer `answers.jsonl` entre runs, écrire les traces de `tests/test_real_agent.py` dans l'artefact.
 

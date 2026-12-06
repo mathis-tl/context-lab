@@ -81,3 +81,7 @@ Noter par le juge calibré (`gemma-4-26b-a4b-it`, prompt `v0-min`) les 345 répo
 - Cache dédié `.cache/judge-m4.json` (le cache M3 est isolé sur `refs/heads/m3-evals`) avec clé `judge-m4-${{ runner.os }}-${{ hashFiles('lab/ablation_judge.py', 'lab/judge_probe.py', 'data/eval/m4-ablation-answers.jsonl', 'data/questions-m3.json') }}-${{ github.run_id }}` et `restore-keys` associées ; secret `GEMINI_API_KEY` restreint au seul pas « Lancer le juge » ; entrées passées par `env` ; codes `0` et `3` acceptés ; artefact `ablation-judge-results`.
 - Séquence de lancements prévue : `max_calls=314` (arrêt propre à l'échéance de 660 s, code `3`, ≤ ~275 appels à 25 req/min), puis `max_calls=314` pour le reste (code `0`), puis contrôle `require_zero_calls=true` (0 appel, 345 notes).
 - Tests locaux sans réseau : `tests/test_ablation_judge.py` (9 tests) et `tests/test_workflow_ablation_judge.py` (7 tests).
+
+### 4. Résultats
+
+- Passage 1 `47662723641` (06/12 après-midi) : 67 tentatives dont 47 en 503 et 6 sans réponse en 60 s, 16 couples notés sur 345 (bruit : 10 juste, 4 partiel, 2 faux), 2 en échec (`m08`, `m09` `rep-1`, réessais épuisés en 503), 327 restants, code `3` à l'échéance ; 14 notes en cache sur `m4-ablations`.

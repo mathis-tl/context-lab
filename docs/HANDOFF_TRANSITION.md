@@ -22,6 +22,10 @@ Mis à jour : 2026-12-06 (session Exécution M4c1 : juge d'ablation et workflow 
 
 
 
+• **Saturation du juge :** Passage 1 `47662723641` (06/12 après-midi) : 67 tentatives dont 47 en 503 et 6 sans réponse en 60 s, 16 couples notés sur 345 (bruit : 10 juste, 4 partiel, 2 faux), 2 en échec (`m08`, `m09` `rep-1`, réessais épuisés en 503), 327 restants, code `3` à l'échéance ; 14 notes en cache sur `m4-ablations`. Ne pas changer de juge (calibration liée à `gemma-4-26b-a4b-it`).
+
+
+
 ## 3. Points en suspens
 
 • **Revue & fusion PR M4c1 :** vérifier `git diff` sur `m4-ablations`, commiter (incluant `data/eval/m4-ablation-answers.jsonl` si validé), fusionner vers `main` puis déclencher `ablation-judge.yml` dans Actions sur accord de Mathis.
