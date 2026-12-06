@@ -1,27 +1,31 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-05 (session Exécution : M4b livré localement).
+Mis à jour : 2026-12-06 (session Exécution M4c1 : juge d'ablation et workflow prêts en local).
 
 
 
 ## 1. Ce qui s'est passé
 
-• **Workflow manuel M4b (`.github/workflows/ablation-run.yml`) :** créé avec déclenchement `workflow_dispatch` (`niveaux`, `max_calls`, `deadline_seconds`, `require_zero_calls`), installation `--group dev` seule, cache LLM cumulatif `.cache/ablation-llm.json`, tolérance du code de sortie `3` (arrêt partiel borné) et résumé `summary.json`.
+• **Implémentation M4c1 (0 appel réseau, non commité) :** `lab/ablation_judge.py`, `.github/workflows/ablation-judge.yml`, `tests/test_ablation_judge.py` (9 tests), `tests/test_workflow_ablation_judge.py` (7 tests), mise à jour de `docs/specs/spec-m4-ablations.md`, `docs/STATE.md` et `docs/HANDOFF_TRANSITION.md`.
 
-• **Tests workflow (`tests/test_workflow_ablation.py`) :** 7 tests ajoutés (entrées, secret limité au seul pas de lancement, passage par `env`, cache cumulatif, acceptation du code `3`, absence de `fastembed`/`--group embed`, et vérification des volumes `120` et `225` via `build_variants`).
+• **Réutilisation de `lab/judge_probe.py` :** `JUDGE_PROMPT_VERSION`, `build_judge_config`, `build_judge_prompt`, `parse_note`, `make_recording_send`, `_sanitize_text` importés sans modification de `lab/judge_probe.py`, `lab/ablation.py`, `agent/` ni `data/eval/m4-ablation-answers.jsonl`.
 
-• **Documentation :** `docs/specs/spec-m4-ablations.md` (section M4b et séquence des 4 lancements), `docs/STATE.md` et ce handoff mis à jour.
+• **Vérifications :** `bash .claude/check.sh` vert (`342 passed, 4 skipped`), plan vérifié sur `data/eval/m4-ablation-answers.jsonl` avec `--max-calls 0` (`calls=314`).
 
 
 
 ## 2. Découvertes
 
-• **Volumes vérifiés sur les 30 contextes figés :** `build_variants` produit exactement `120` variantes `bruit`+`groupe` (défaut `max_calls`) et `225` variantes `chunk`.
+• **Déduplication M4c1 :** les 345 couples `(qid, variante)` de `data/eval/m4-ablation-answers.jsonl` produisent 314 prompts juge distincts (`31` doublons servis depuis le cache au fil de l'exécution).
+
+• **Plafond corrigé en revue :** `check_llm_budget` refuse si appels prévus > `max_calls` ; défaut du workflow passé de `200` à `314` (prompts distincts), test `test_workflow_ablation_judge_defaut_max_calls_couvre_les_prompts`. Séquence : 2 × `max_calls=314` (le 1er s'arrête à l'échéance de 660 s), puis contrôle à 0 appel.
 
 
 
 ## 3. Points en suspens
 
-• **Revue M4b (Opus) :** valider `git diff` sur `.github/workflows/ablation-run.yml` (accord visuel de Mathis requis avant push/merge), puis lancer la séquence des 4 runs sur accord explicite.
+• **Revue & fusion PR M4c1 :** vérifier `git diff` sur `m4-ablations`, commiter (incluant `data/eval/m4-ablation-answers.jsonl` si validé), fusionner vers `main` puis déclencher `ablation-judge.yml` dans Actions sur accord de Mathis.
+
+• **M4c2 (après notations) :** calcul de l'importance par chunk vs bruit de répétition et taux de validation des distracteurs.
 
 • **Tâches manuelles :** voir `docs/STATE.md` §4.

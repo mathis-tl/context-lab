@@ -1,14 +1,16 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-05 (session Exécution : M4b terminé localement). Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-06 (session Exécution M4c1 : module, workflow et tests du juge d'ablation prêts en local, 0 appel API). Ce fichier est écrasé sur place à chaque fin de tâche.
 
 
 
 ## 1. Jalon & État actuel
 
-• **`origin/main` (`5ff0693`) :** M0 (`b7eb3f4`), M1 (PR #4, `cc805f7`), M2 (PR #9, `6520b63`) et M3 (PR #11, `ee31f16`) fusionnés ; PR #12 : règles de style de la session Architecture.
+• **`origin/main` (`8ebcc7d`) :** M0 (`b7eb3f4`), M1 (PR #4, `cc805f7`), M2 (PR #9, `6520b63`), M3 (PR #11, `ee31f16`) et M4a+M4b (PR #13, `8ebcc7d`) fusionnés ; PR #12 : règles de style de la session Architecture.
 
-• **M4 (Ablations) : en cours sur `m4-ablations`.** Choix validés par Mathis (05/12) : ablation de l'étape `repondre` seule, rejouée depuis son prompt figé ; niveaux bruit (2 répétitions, 60 appels) → groupes (sans chunks, sans historique, 60) → chunk par chunk (225) ; 345 variantes agent + jusqu'à 345 appels juge. M4a et M4b livrés localement : `lab/ablation.py`, `data/eval/m3-repondre-contexts.json` (60 455 octets), `.github/workflows/ablation-run.yml`, `tests/test_ablation.py` (11 tests), `tests/test_workflow_ablation.py` (7 tests). `bash .claude/check.sh` vert (`326 passed, 4 skipped`). `.venv` : 73 Mo.
+• **M4 (Ablations) : en cours sur `m4-ablations`.** Ablation de l'étape `repondre` seule, rejouée depuis son prompt figé (choix validés 05/12). M4a + M4b fusionnés (`8ebcc7d`) et exécutés : 345 variantes sur 345 en 347 appels agent réels, artefact `data/eval/m4-ablation-answers.jsonl` (345 lignes, 200 Ko, 1 `parse_error` : `m21` / `sans-chunk-fixed-1600-0034`). **M4c1 implémenté en local (0 appel API)** : `lab/ablation_judge.py` (déduplication 345 → 314 prompts distincts), `.github/workflows/ablation-judge.yml` et 16 tests locaux verts (`342 passed, 4 skipped` dans `.claude/check.sh`).
+
+• **Bruit de répétition mesuré (M4b, niveau bruit) :** même prompt, même modèle, température 0 (payload identique, seule la clé de cache diffère) → texte identique pour 5 questions sur 30 seulement ; similarité de texte rep-1/rep-2 médiane 0,77 (min 0,07) ; sources identiques 21 sur 30. Sans chunks : 0 source citée pour 28 questions sur 30.
 
 • **Sondes M4 (traces du run M3) :** chunks = 96 % des tokens du prompt `repondre` (3 117 tokens moyens) ; 8 chunks médians par question dont 2 portent une ancre (21 % des tokens de chunks) ; 15 distracteurs sur 15 présents dans ce contexte ; 30 prompts sur 30 reconstruits à l'identique depuis les `chunk_id`.
 
@@ -39,13 +41,13 @@ Mis à jour : 2026-12-05 (session Exécution : M4b terminé localement). Ce fich
 
 
 
-**5.** **[docs/specs/spec-m4-ablations.md](docs/specs/spec-m4-ablations.md)** : moteur d'ablation M4a, contextes figés M3, workflow manuel M4b (`ablation-run.yml`).
+**5.** **[docs/specs/spec-m4-ablations.md](docs/specs/spec-m4-ablations.md)** : moteur d'ablation M4a, contextes figés M3, workflow manuel M4b (`ablation-run.yml`), juge d'ablation M4c (`ablation-judge.yml`).
 
 
 
 ## 3. Prochaine étape
 
-**1.** **Revue M4b (Opus)** et accord visuel de Mathis sur `.github/workflows/ablation-run.yml`, puis séquence des 4 lancements Actions sur accord explicite. **M4c** : notes du juge, importance par chunk comparée au bruit, taux de validation des distracteurs.
+**1.** **M4c1 revue & lancements Actions (session Architecture + accord Mathis)** : relire et fusionner `m4-ablations` → `main` (`workflow_dispatch` exige le workflow sur `main`), défaut `max_calls` corrigé à `314` (sinon `check_llm_budget` refusait le 1er lancement), puis lancer `ablation-judge.yml` sur accord de Mathis et analyser les notes en M4c2 (importance par chunk vs bruit, distracteurs).
 
 **3.** **Ticket optionnel M2 (dette mineure) :** tracer réessais et durées dans `agent/trace.py`, restaurer `answers.jsonl` entre runs, écrire les traces de `tests/test_real_agent.py` dans l'artefact.
 

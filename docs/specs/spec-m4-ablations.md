@@ -1,6 +1,6 @@
 # Spécification M4 — Ablations de contexte
 
-Statut : M4a et M4b implémentés localement le 2026-12-05 (moteur `lab/ablation.py`, contextes figés `data/eval/m3-repondre-contexts.json`, workflow `.github/workflows/ablation-run.yml`, 18 tests unitaires sans réseau). Aucun appel API lancé.
+Statut : M4a et M4b fusionnés (PR #13, `8ebcc7d`) et exécutés dans Actions les 05-06/12 : 345 variantes sur 345, 347 appels agent réels (voir « M4b — Résultats »). M4c1 implémenté en local (0 appel API) : module, workflow et tests prêts pour revue et exécution dans Actions sur accord de Mathis.
 
 ## M4a — Moteur d'ablation de l'étape `repondre`
 
@@ -48,3 +48,36 @@ Rejouer hors graphe le prompt figé de l'étape `repondre` des 30 questions M3 e
   2. `niveaux=chunk`, `max_calls=225` → ~195 appels max (cadence 15 rpm sur 780 s), code `3` attendu.
   3. `niveaux=chunk`, `max_calls=225` → reste (~30 appels), code `0`.
   4. `niveaux=bruit,groupe,chunk`, `max_calls=345`, `require_zero_calls=true` → 0 appel, artefact complet de 345 lignes.
+
+### 4. Résultats (05-06/12)
+
+- Lancement 1 `47578428845` (`bruit,groupe`) : 120 appels, 120 variantes, 313 012 tokens d'entrée / 13 753 de sortie, code `0`.
+- Lancement 2 `47579715283` (`chunk`) : 164 appels (2 réessais), 162 variantes sur 225, code `3` (échéance). Cadence réelle ~12 variantes/min, inférieure aux 15 rpm théoriques (latence des réponses).
+- Lancement 3 `47653629674` (`chunk`) : 63 appels, 162 hits cache, 225 sur 225, code `0`.
+- Contrôle `47655019045` (3 niveaux, `require_zero_calls=true`) : 0 appel, 345 hits cache, artefact `ablation-results` complet (345 lignes, 30 questions, 200 Ko) ; 1 `parse_error` (`m21`, `sans-chunk-fixed-1600-0034`).
+- Bruit de répétition (`rep-1` vs `rep-2`, même payload, température 0) : texte identique 5/30, similarité `difflib` médiane 0,77 (min 0,07), sources identiques 21/30. Variante `sans-chunks` : 0 source citée pour 28/30.
+
+## M4c — Notation par le juge
+
+### 1. But et données figées
+
+Noter par le juge calibré (`gemma-4-26b-a4b-it`, prompt `v0-min`) les 345 réponses d'ablation M4b (`data/eval/m4-ablation-answers.jsonl`, SHA-256 `2a8faee66e9badfa593d8c6747f4646ac29a078fb56c751157acc76670d0038f`, 345 couples `(qid, variante)` distincts, 1 `parse_error`) afin de mesurer en M4c2 l'effet de chaque retrait par rapport au bruit de répétition.
+
+### 2. Contrat du module (`lab/ablation_judge.py`)
+
+- Réutilisation de `lab.judge_probe` sans duplication (`JUDGE_PROMPT_VERSION`, `build_judge_config`, `build_judge_prompt`, `parse_note`, `make_recording_send`, `_sanitize_text`).
+- Chargement et validation : lit toutes les lignes de `data/eval/m4-ablation-answers.jsonl`, lève `ValueError` si un `qid` est absent de `data/questions-m3.json` ou si un couple `(qid, variante)` est dupliqué ; traite les lignes dans l'ordre `bruit` → `groupe` → `chunk`, puis `qid`, puis ordre du fichier.
+- Déduplication et budget : construit `build_judge_prompt(question, str(row["reponse"]))` (y compris pour `parse_error: true`, qui conserve le texte brut), déduplique par clé de cache (`314` prompts distincts sur 345 lignes), calcule `estimated_tokens = somme(caractères des prompts distincts non cachés) // 4`, affiche le plan et refuse avec le code `2` (0 appel, aucun fichier écrit) si `check_llm_budget(calls, max_calls)` échoue.
+- Sorties dans `results/ablation-judge/` :
+  - `notes.jsonl` : une ligne par couple traité (`qid`, `variante`, `niveau`, `note`, `justification`, `texte_brut` borné à 500 caractères et masqué, `from_cache`) ou sur `LLMCallError` (`qid`, `variante`, `niveau`, `note: null`, `echec: "<classe> <status>"`) avec arrêt sur 404 ;
+  - `calls.jsonl` : journal par tentative HTTP sans secret ni corps complet ;
+  - `summary.json` (écrit même sur arrêt) : `couples_total`, `couples_notes`, `couples_en_echec`, `couples_restants`, `prompts_distincts`, `notes`, `notes_par_niveau`, `tokens`, `calls_made`, `cache_hits`, `prompt_version`.
+- Codes de sortie : `0` (terminé ou 404), `2` (budget refusé), `3` (échéance ou plafond atteint).
+- CLI : `python -m lab.ablation_judge --max-calls N --deadline-seconds S --out DIR [--cache PATH] [--model ID] [--answers PATH] [--questions PATH]` (défauts : `model=gemma-4-26b-a4b-it`, `max_calls=200`, `deadline_seconds=660.0`, `out=results/ablation-judge`, `cache=.cache/judge-m4.json`).
+
+### 3. Workflow manuel (`.github/workflows/ablation-judge.yml`)
+
+- Job `ablation-judge` (`ubuntu-latest`, `timeout-minutes: 15`, `permissions: contents: read`, `--group dev` uniquement, sans `fastembed`), entrée `workflow_dispatch` : `max_calls` (défaut `"314"`, égal aux prompts juge distincts car `check_llm_budget` refuse si appels prévus > plafond), `deadline_seconds` (défaut `"660"`), `require_zero_calls` (défaut `false`).
+- Cache dédié `.cache/judge-m4.json` (le cache M3 est isolé sur `refs/heads/m3-evals`) avec clé `judge-m4-${{ runner.os }}-${{ hashFiles('lab/ablation_judge.py', 'lab/judge_probe.py', 'data/eval/m4-ablation-answers.jsonl', 'data/questions-m3.json') }}-${{ github.run_id }}` et `restore-keys` associées ; secret `GEMINI_API_KEY` restreint au seul pas « Lancer le juge » ; entrées passées par `env` ; codes `0` et `3` acceptés ; artefact `ablation-judge-results`.
+- Séquence de lancements prévue : `max_calls=314` (arrêt propre à l'échéance de 660 s, code `3`, ≤ ~275 appels à 25 req/min), puis `max_calls=314` pour le reste (code `0`), puis contrôle `require_zero_calls=true` (0 appel, 345 notes).
+- Tests locaux sans réseau : `tests/test_ablation_judge.py` (9 tests) et `tests/test_workflow_ablation_judge.py` (7 tests).

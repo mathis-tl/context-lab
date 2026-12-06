@@ -1,0 +1,119 @@
+name: ablation-judge
+
+# Notation par le juge calibré des 345 réponses d'ablation M4b dans GitHub Actions (déclenchement manuel).
+# Secret requis : GEMINI_API_KEY (passé uniquement au pas d'exécution du juge).
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_calls:
+        description: "Plafond d'appels juge réels (défaut 314 = prompts juge distincts ; arrêt à l'échéance puis reprise)"
+        required: false
+        default: "314"
+        type: string
+      deadline_seconds:
+        description: "Échéance avant arrêt propre en secondes (défaut 660)"
+        required: false
+        default: "660"
+        type: string
+      require_zero_calls:
+        description: "Exiger calls_made == 0 dans summary.json (contrôle final cache)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  ablation-judge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v7
+
+      - name: Installer uv
+        uses: astral-sh/setup-uv@v10.4.0
+
+      - name: Installer Python 3.12
+        run: uv python install 3.12
+
+      - name: Installer les dépendances (groupe dev)
+        run: uv sync --group dev
+
+      - name: Restaurer le cache juge M4
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/judge-m4.json
+          key: judge-m4-${{ runner.os }}-${{ hashFiles('lab/ablation_judge.py', 'lab/judge_probe.py', 'data/eval/m4-ablation-answers.jsonl', 'data/questions-m3.json') }}-${{ github.run_id }}
+          restore-keys: |
+            judge-m4-${{ runner.os }}-${{ hashFiles('lab/ablation_judge.py', 'lab/judge_probe.py', 'data/eval/m4-ablation-answers.jsonl', 'data/questions-m3.json') }}-
+            judge-m4-${{ runner.os }}-
+
+      - name: Lancer le juge
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MAX_CALLS: ${{ inputs.max_calls }}
+          DEADLINE_SECONDS: ${{ inputs.deadline_seconds }}
+        run: |
+          set +e
+          uv run python -m lab.ablation_judge \
+            --max-calls "$MAX_CALLS" \
+            --deadline-seconds "$DEADLINE_SECONDS" \
+            --out results/ablation-judge \
+            --cache .cache/judge-m4.json
+          rc=$?
+          echo "JUDGE_EXIT_CODE=$rc" >> "$GITHUB_ENV"
+          if [ "$rc" -eq 0 ] || [ "$rc" -eq 3 ]; then
+            exit 0
+          fi
+          exit "$rc"
+
+      - name: Enregistrer le cache juge M4
+        if: ${{ always() }}
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/judge-m4.json
+          key: judge-m4-${{ runner.os }}-${{ hashFiles('lab/ablation_judge.py', 'lab/judge_probe.py', 'data/eval/m4-ablation-answers.jsonl', 'data/questions-m3.json') }}-${{ github.run_id }}
+
+      - name: Vérifier summary.json et écrire le résumé
+        if: ${{ always() }}
+        env:
+          REQUIRE_ZERO_CALLS: ${{ inputs.require_zero_calls }}
+        run: |
+          uv run python - << 'EOF'
+          import json
+          import os
+          from pathlib import Path
+
+          rc = os.environ.get("JUDGE_EXIT_CODE", "?")
+          summary_path = Path("results/ablation-judge/summary.json")
+          lines = ["## Résumé Juge Ablation M4c", "", f"- Code de sortie : `{rc}`"]
+          if summary_path.exists():
+              s = json.loads(summary_path.read_text(encoding="utf-8"))
+              lines.extend([
+                  f"- Appels réels : `{s['calls_made']}`",
+                  f"- Hits cache : `{s['cache_hits']}`",
+                  f"- Couples notés / restants : `{s['couples_notes']}` / `{s['couples_restants']}`",
+                  f"- Notes par niveau : `{json.dumps(s['notes_par_niveau'], ensure_ascii=False)}`",
+                  f"- Tokens : `{json.dumps(s['tokens'], ensure_ascii=False)}`",
+              ])
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+                  f.write("\n".join(lines) + "\n")
+              if os.environ.get("REQUIRE_ZERO_CALLS") == "true" and s["calls_made"] != 0:
+                  raise SystemExit(f"Échec vérification cache : calls_made={s['calls_made']} != 0.")
+          else:
+              lines.append("- `summary.json` absent.")
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+                  f.write("\n".join(lines) + "\n")
+              if os.environ.get("REQUIRE_ZERO_CALLS") == "true":
+                  raise SystemExit("Échec vérification cache : summary.json absent.")
+          EOF
+
+      - name: Publier les résultats
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ablation-judge-results
+          path: results/ablation-judge/
