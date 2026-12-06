@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-06 (session Exécution M4c1 : module, workflow et tests du juge d'ablation prêts en local, 0 appel API). Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-07 (session Architecture : notation M4c1 terminée, 345 couples sur 345, contrôle à 0 appel vert). Ce fichier est écrasé sur place à chaque fin de tâche.
 
 
 
@@ -8,7 +8,7 @@ Mis à jour : 2026-12-06 (session Exécution M4c1 : module, workflow et tests du
 
 • **`origin/main` (`8ebcc7d`) :** M0 (`b7eb3f4`), M1 (PR #4, `cc805f7`), M2 (PR #9, `6520b63`), M3 (PR #11, `ee31f16`) et M4a+M4b (PR #13, `8ebcc7d`) fusionnés ; PR #12 : règles de style de la session Architecture.
 
-• **M4 (Ablations) : en cours sur `m4-ablations`.** Ablation de l'étape `repondre` seule, rejouée depuis son prompt figé (choix validés 05/12). M4a + M4b fusionnés (`8ebcc7d`) et exécutés : 345 variantes sur 345 en 347 appels agent réels, artefact `data/eval/m4-ablation-answers.jsonl` (345 lignes, 200 Ko, 1 `parse_error` : `m21` / `sans-chunk-fixed-1600-0034`). **M4c1 implémenté en local (0 appel API)** : `lab/ablation_judge.py` (déduplication 345 → 314 prompts distincts), `.github/workflows/ablation-judge.yml` et 16 tests locaux verts (`342 passed, 4 skipped` dans `.claude/check.sh`).
+• **M4 (Ablations) : en cours sur `m4-ablations`.** Ablation de l'étape `repondre` seule, rejouée depuis son prompt figé (choix validés 05/12). M4a + M4b fusionnés (`8ebcc7d`) et exécutés : 345 variantes sur 345 en 347 appels agent réels, artefact `data/eval/m4-ablation-answers.jsonl` (345 lignes, 200 Ko, 1 `parse_error` : `m21` / `sans-chunk-fixed-1600-0034`). **M4c1 terminé** (PR #14, `03f1d4f`) : 345 couples (question, variante) notés sur 345 par le juge, 0 en échec, en 4 passages (`47662723641`, `47707485824`, `47710578637`, `47713262991`) ; contrôle de reprise `47716062743` vert (0 appel, 345 notes du cache). Notes : 148 `juste`, 96 `partiel`, 101 `faux` ; niveau bruit (2 répétitions × 30 questions) 34/15/11, niveau groupe (sans chunks ou sans historique) 18/13/29, niveau chunk (un chunk retiré, 225 variantes) 96/68/61. Référence stable (note M3 = `rep-1` = `rep-2`) pour 25 questions sur 30. Notes dans l'artefact du run `47716062743` (`notes.jsonl`, non versionnées ; le cache Actions expire après 7 jours sans usage).
 
 • **Bruit de répétition mesuré (M4b, niveau bruit) :** même prompt, même modèle, température 0 (payload identique, seule la clé de cache diffère) → texte identique pour 5 questions sur 30 seulement ; similarité de texte rep-1/rep-2 médiane 0,77 (min 0,07) ; sources identiques 21 sur 30. Sans chunks : 0 source citée pour 28 questions sur 30.
 
@@ -47,7 +47,7 @@ Mis à jour : 2026-12-06 (session Exécution M4c1 : module, workflow et tests du
 
 ## 3. Prochaine étape
 
-**1.** **M4c1 : PR #14 fusionnée (`03f1d4f`), notation en cours.** Passage 1 `47662723641` (06/12 après-midi) : 67 tentatives dont 47 en 503 et 6 sans réponse en 60 s, 16 couples notés sur 345 (bruit : 10 juste, 4 partiel, 2 faux), 2 en échec (`m08`, `m09` `rep-1`, réessais épuisés en 503), 327 restants, code `3` à l'échéance ; 14 notes en cache sur `m4-ablations`. Suite : relancer dans la nuit (heure moins chargée) `gh workflow run ablation-judge.yml --ref m4-ablations -f max_calls=314` jusqu'à 345 notes, puis contrôle `require_zero_calls=true`, puis ticket M4c2 (importance par chunk vs bruit, distracteurs ; règle validée : référence = notes M3, rep-1, rep-2).
+**1.** **M4c2 (à cadrer avec Mathis) :** versionner les notes M4c1 dans `data/eval/`, puis importance par chunk comparée au bruit de répétition et taux de validation des distracteurs (règle validée : référence = notes M3, `rep-1`, `rep-2`).
 
 **3.** **Ticket optionnel M2 (dette mineure) :** tracer réessais et durées dans `agent/trace.py`, restaurer `answers.jsonl` entre runs, écrire les traces de `tests/test_real_agent.py` dans l'artefact.
 

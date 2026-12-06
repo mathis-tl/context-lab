@@ -1,35 +1,29 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-06 (session Exécution M4c1 : juge d'ablation et workflow prêts en local).
+Mis à jour : 2026-12-07 (session Architecture : notation M4c1 terminée).
 
 
 
 ## 1. Ce qui s'est passé
 
-• **Implémentation M4c1 (0 appel réseau, non commité) :** `lab/ablation_judge.py`, `.github/workflows/ablation-judge.yml`, `tests/test_ablation_judge.py` (9 tests), `tests/test_workflow_ablation_judge.py` (7 tests), mise à jour de `docs/specs/spec-m4-ablations.md`, `docs/STATE.md` et `docs/HANDOFF_TRANSITION.md`.
+• **Notation M4c1 dans Actions (lancée par Mathis) :** 4 passages `ablation-judge.yml` `max_calls=314` sur `m4-ablations` : `47662723641` (16 couples notés), `47707485824` (157), `47710578637` (329), `47713262991` (345, code `0`). Contrôle `require_zero_calls=true` : run `47716062743` vert, `calls_made=0`, 345 notes du cache.
 
-• **Réutilisation de `lab/judge_probe.py` :** `JUDGE_PROMPT_VERSION`, `build_judge_config`, `build_judge_prompt`, `parse_note`, `make_recording_send`, `_sanitize_text` importés sans modification de `lab/judge_probe.py`, `lab/ablation.py`, `agent/` ni `data/eval/m4-ablation-answers.jsonl`.
-
-• **Vérifications :** `bash .claude/check.sh` vert (`342 passed, 4 skipped`), plan vérifié sur `data/eval/m4-ablation-answers.jsonl` avec `--max-calls 0` (`calls=314`).
+• **Aucun fichier de code modifié.** Seuls `docs/STATE.md` et `docs/HANDOFF_TRANSITION.md` mis à jour.
 
 
 
 ## 2. Découvertes
 
-• **Déduplication M4c1 :** les 345 couples `(qid, variante)` de `data/eval/m4-ablation-answers.jsonl` produisent 314 prompts juge distincts (`31` doublons servis depuis le cache au fil de l'exécution).
+• **Saturation du juge selon l'heure :** taux de refus 503 (serveur surchargé) de 70 % au passage 1 (après-midi, 47 sur 67), puis 27 % (49 sur 180), 12 % (21 sur 175) et 6 % (1 sur 16) en soirée ; 0 erreur 429 (quota) ; 100 % des réponses 200 lisibles. Débit utile : ~130 à 150 notes par passage de 11 min.
 
-• **Plafond corrigé en revue :** `check_llm_budget` refuse si appels prévus > `max_calls` ; défaut du workflow passé de `200` à `314` (prompts distincts), test `test_workflow_ablation_judge_defaut_max_calls_couvre_les_prompts`. Séquence : 2 × `max_calls=314` (le 1er s'arrête à l'échéance de 660 s), puis contrôle à 0 appel.
+• **Notes (345 couples) :** 148 `juste`, 96 `partiel`, 101 `faux`. Bruit 34/15/11, groupe 18/13/29, chunk 96/68/61. Référence stable (M3 = `rep-1` = `rep-2`) pour 25 questions sur 30 ; 6 à 11 variantes « un chunk retiré » par question.
 
-
-
-• **Saturation du juge :** Passage 1 `47662723641` (06/12 après-midi) : 67 tentatives dont 47 en 503 et 6 sans réponse en 60 s, 16 couples notés sur 345 (bruit : 10 juste, 4 partiel, 2 faux), 2 en échec (`m08`, `m09` `rep-1`, réessais épuisés en 503), 327 restants, code `3` à l'échéance ; 14 notes en cache sur `m4-ablations`. Ne pas changer de juge (calibration liée à `gemma-4-26b-a4b-it`).
+• **Conservation des notes :** uniquement dans l'artefact du run `47716062743` et le cache Actions (expiration après 7 jours sans usage) ; à versionner dans `data/eval/` avant M4c2.
 
 
 
 ## 3. Points en suspens
 
-• **Revue & fusion PR M4c1 :** vérifier `git diff` sur `m4-ablations`, commiter (incluant `data/eval/m4-ablation-answers.jsonl` si validé), fusionner vers `main` puis déclencher `ablation-judge.yml` dans Actions sur accord de Mathis.
-
-• **M4c2 (après notations) :** calcul de l'importance par chunk vs bruit de répétition et taux de validation des distracteurs.
+• **Ticket M4c2 :** à cadrer avec Mathis (versionnement des notes, importance par chunk vs bruit, distracteurs).
 
 • **Tâches manuelles :** voir `docs/STATE.md` §4.
