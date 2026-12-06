@@ -1,0 +1,2313 @@
+{
+  "questions": {
+    "m01": {
+      "reference": "partiel",
+      "stable": false,
+      "rep_1": "partiel",
+      "rep_2": "faux",
+      "sans_chunks": "faux",
+      "sans_historique": "partiel",
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0001",
+          "delta": -1,
+          "statut": "non_concluant",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0002",
+          "delta": -1,
+          "statut": "non_concluant",
+          "tokens": 411,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0005",
+          "delta": 0,
+          "statut": "non_concluant",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0054",
+          "delta": 0,
+          "statut": "non_concluant",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0040",
+          "delta": -1,
+          "statut": "non_concluant",
+          "tokens": 410,
+          "distracteur": false
+        }
+      ]
+    },
+    "m02": {
+      "reference": "juste",
+      "stable": true,
+      "rep_1": "juste",
+      "rep_2": "juste",
+      "sans_chunks": "faux",
+      "sans_historique": "juste",
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0004",
+          "delta": -2,
+          "statut": "utile",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0005",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0050",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 403,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0021",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 411,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0030",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0034",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": true
+        },
+        {
+          "chunk_id": "fixed-1600-0023",
+          "delta": -1,
+          "statut": "utile",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0022",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0037",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 194,
+          "distracteur": false
+        }
+      ]
+    },
+    "m03": {
+      "reference": "juste",
+      "stable": true,
+      "rep_1": "juste",
+      "rep_2": "juste",
+      "sans_chunks": "faux",
+      "sans_historique": "juste",
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0005",
+          "delta": -1,
+          "statut": "utile",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0004",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 408,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0003",
+          "delta": -2,
+          "statut": "utile",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0046",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0012",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        }
+      ]
+    },
+    "m04": {
+      "reference": "partiel",
+      "stable": true,
+      "rep_1": "partiel",
+      "rep_2": "partiel",
+      "sans_chunks": "partiel",
+      "sans_historique": "partiel",
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0004",
+          "delta": -1,
+          "statut": "utile",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0001",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0003",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0002",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 411,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0005",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0016",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": true
+        }
+      ]
+    },
+    "m05": {
+      "reference": "juste",
+      "stable": true,
+      "rep_1": "juste",
+      "rep_2": "juste",
+      "sans_chunks": "faux",
+      "sans_historique": "juste",
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0002",
+          "delta": -1,
+          "statut": "utile",
+          "tokens": 411,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0004",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0009",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 411,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0001",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0036",
+          "delta": -1,
+          "statut": "utile",
+          "tokens": 410,
+          "distracteur": false
+        }
+      ]
+    },
+    "m06": {
+      "reference": "juste",
+      "stable": true,
+      "rep_1": "juste",
+      "rep_2": "juste",
+      "sans_chunks": "faux",
+      "sans_historique": "juste",
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0054",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0041",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0040",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0038",
+          "delta": -1,
+          "statut": "utile",
+          "tokens": 411,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0055",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0032",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": true
+        },
+        {
+          "chunk_id": "fixed-1600-0007",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 407,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0033",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0001",
+          "delta": -1,
+          "statut": "utile",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0030",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        }
+      ]
+    },
+    "m07": {
+      "reference": "juste",
+      "stable": true,
+      "rep_1": "juste",
+      "rep_2": "juste",
+      "sans_chunks": "faux",
+      "sans_historique": "juste",
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0022",
+          "delta": -2,
+          "statut": "utile",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0054",
+          "delta": -2,
+          "statut": "utile",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0030",
+          "delta": -2,
+          "statut": "utile",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0025",
+          "delta": -2,
+          "statut": "utile",
+          "tokens": 411,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0033",
+          "delta": -1,
+          "statut": "utile",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0001",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0005",
+          "delta": -2,
+          "statut": "utile",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0023",
+          "delta": -1,
+          "statut": "utile",
+          "tokens": 410,
+          "distracteur": false
+        }
+      ]
+    },
+    "m08": {
+      "reference": "partiel",
+      "stable": true,
+      "rep_1": "partiel",
+      "rep_2": "partiel",
+      "sans_chunks": "partiel",
+      "sans_historique": "partiel",
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0023",
+          "delta": -1,
+          "statut": "utile",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0022",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0037",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 194,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0025",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 411,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0021",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0005",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": true
+        }
+      ]
+    },
+    "m09": {
+      "reference": "faux",
+      "stable": true,
+      "rep_1": "faux",
+      "rep_2": "faux",
+      "sans_chunks": "faux",
+      "sans_historique": "faux",
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0046",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0054",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0033",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0026",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 411,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0035",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0030",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0005",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0004",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0028",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0027",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        }
+      ]
+    },
+    "m10": {
+      "reference": "faux",
+      "stable": true,
+      "rep_1": "faux",
+      "rep_2": "faux",
+      "sans_chunks": "faux",
+      "sans_historique": "faux",
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0007",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 407,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0037",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 194,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0030",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 408,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0033",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0054",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 408,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0034",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": true
+        },
+        {
+          "chunk_id": "fixed-1600-0010",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0032",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0003",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0009",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        }
+      ]
+    },
+    "m11": {
+      "reference": "juste",
+      "stable": true,
+      "rep_1": "juste",
+      "rep_2": "juste",
+      "sans_chunks": "faux",
+      "sans_historique": "juste",
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0010",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 411,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0055",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 411,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0035",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0033",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0046",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 411,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0007",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 407,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0009",
+          "delta": -1,
+          "statut": "utile",
+          "tokens": 411,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0054",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        }
+      ]
+    },
+    "m12": {
+      "reference": "partiel",
+      "stable": true,
+      "rep_1": "partiel",
+      "rep_2": "partiel",
+      "sans_chunks": "faux",
+      "sans_historique": "partiel",
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0056",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0036",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0009",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0041",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0035",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": true
+        },
+        {
+          "chunk_id": "fixed-1600-0010",
+          "delta": -1,
+          "statut": "utile",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0055",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0027",
+          "delta": 1,
+          "statut": "genant",
+          "tokens": 410,
+          "distracteur": false
+        }
+      ]
+    },
+    "m13": {
+      "reference": "partiel",
+      "stable": false,
+      "rep_1": "faux",
+      "rep_2": "faux",
+      "sans_chunks": "faux",
+      "sans_historique": "partiel",
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0039",
+          "delta": -1,
+          "statut": "non_concluant",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0046",
+          "delta": 0,
+          "statut": "non_concluant",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0011",
+          "delta": -1,
+          "statut": "non_concluant",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0005",
+          "delta": -1,
+          "statut": "non_concluant",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0047",
+          "delta": -1,
+          "statut": "non_concluant",
+          "tokens": 408,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0051",
+          "delta": -1,
+          "statut": "non_concluant",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0053",
+          "delta": -1,
+          "statut": "non_concluant",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0052",
+          "delta": -1,
+          "statut": "non_concluant",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0054",
+          "delta": -1,
+          "statut": "non_concluant",
+          "tokens": 409,
+          "distracteur": false
+        }
+      ]
+    },
+    "m14": {
+      "reference": "juste",
+      "stable": true,
+      "rep_1": "juste",
+      "rep_2": "juste",
+      "sans_chunks": "faux",
+      "sans_historique": "juste",
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0047",
+          "delta": -1,
+          "statut": "utile",
+          "tokens": 408,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0006",
+          "delta": -1,
+          "statut": "utile",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0046",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0053",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0018",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 408,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0002",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": true
+        }
+      ]
+    },
+    "m15": {
+      "reference": "juste",
+      "stable": true,
+      "rep_1": "juste",
+      "rep_2": "juste",
+      "sans_chunks": "faux",
+      "sans_historique": "juste",
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0054",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0027",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0055",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 411,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0033",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0031",
+          "delta": -1,
+          "statut": "utile",
+          "tokens": 411,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0026",
+          "delta": -1,
+          "statut": "utile",
+          "tokens": 411,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0053",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0034",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        }
+      ]
+    },
+    "m16": {
+      "reference": "juste",
+      "stable": true,
+      "rep_1": "juste",
+      "rep_2": "juste",
+      "sans_chunks": "faux",
+      "sans_historique": "juste",
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0032",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0054",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0025",
+          "delta": -1,
+          "statut": "utile",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0033",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0034",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0017",
+          "delta": -1,
+          "statut": "utile",
+          "tokens": 408,
+          "distracteur": true
+        }
+      ]
+    },
+    "m17": {
+      "reference": "juste",
+      "stable": true,
+      "rep_1": "juste",
+      "rep_2": "juste",
+      "sans_chunks": "faux",
+      "sans_historique": "juste",
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0034",
+          "delta": -1,
+          "statut": "utile",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0035",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0025",
+          "delta": -1,
+          "statut": "utile",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0037",
+          "delta": -1,
+          "statut": "utile",
+          "tokens": 194,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0030",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 408,
+          "distracteur": false
+        }
+      ]
+    },
+    "m18": {
+      "reference": "faux",
+      "stable": false,
+      "rep_1": "partiel",
+      "rep_2": "partiel",
+      "sans_chunks": "partiel",
+      "sans_historique": "faux",
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0032",
+          "delta": 0,
+          "statut": "non_concluant",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0054",
+          "delta": 0,
+          "statut": "non_concluant",
+          "tokens": 408,
+          "distracteur": true
+        },
+        {
+          "chunk_id": "fixed-1600-0034",
+          "delta": 1,
+          "statut": "non_concluant",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0030",
+          "delta": 0,
+          "statut": "non_concluant",
+          "tokens": 408,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0033",
+          "delta": 0,
+          "statut": "non_concluant",
+          "tokens": 409,
+          "distracteur": false
+        }
+      ]
+    },
+    "m19": {
+      "reference": "juste",
+      "stable": true,
+      "rep_1": "juste",
+      "rep_2": "juste",
+      "sans_chunks": "faux",
+      "sans_historique": "juste",
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0023",
+          "delta": -1,
+          "statut": "utile",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0037",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 194,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0030",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0025",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 411,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0005",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0046",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0039",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0051",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0045",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0054",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        }
+      ]
+    },
+    "m20": {
+      "reference": "juste",
+      "stable": true,
+      "rep_1": "juste",
+      "rep_2": "juste",
+      "sans_chunks": "faux",
+      "sans_historique": "juste",
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0054",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 408,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0027",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0032",
+          "delta": -1,
+          "statut": "utile",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0055",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0034",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0001",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": true
+        },
+        {
+          "chunk_id": "fixed-1600-0026",
+          "delta": -1,
+          "statut": "utile",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0028",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0024",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0030",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 408,
+          "distracteur": false
+        }
+      ]
+    },
+    "m21": {
+      "reference": "juste",
+      "stable": true,
+      "rep_1": "juste",
+      "rep_2": "juste",
+      "sans_chunks": "faux",
+      "sans_historique": "juste",
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0026",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0027",
+          "delta": -1,
+          "statut": "utile",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0029",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0028",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0036",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0034",
+          "delta": -2,
+          "statut": "utile",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0023",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0032",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0024",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        }
+      ]
+    },
+    "m22": {
+      "reference": "juste",
+      "stable": false,
+      "rep_1": "juste",
+      "rep_2": "partiel",
+      "sans_chunks": "faux",
+      "sans_historique": "juste",
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0007",
+          "delta": 0,
+          "statut": "non_concluant",
+          "tokens": 407,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0029",
+          "delta": 0,
+          "statut": "non_concluant",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0031",
+          "delta": 0,
+          "statut": "non_concluant",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0055",
+          "delta": -1,
+          "statut": "non_concluant",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0010",
+          "delta": 0,
+          "statut": "non_concluant",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0053",
+          "delta": 0,
+          "statut": "non_concluant",
+          "tokens": 410,
+          "distracteur": true
+        },
+        {
+          "chunk_id": "fixed-1600-0036",
+          "delta": 0,
+          "statut": "non_concluant",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0037",
+          "delta": -1,
+          "statut": "non_concluant",
+          "tokens": 194,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0056",
+          "delta": -1,
+          "statut": "non_concluant",
+          "tokens": 411,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0059",
+          "delta": -1,
+          "statut": "non_concluant",
+          "tokens": 62,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0032",
+          "delta": -1,
+          "statut": "non_concluant",
+          "tokens": 410,
+          "distracteur": false
+        }
+      ]
+    },
+    "m23": {
+      "reference": "juste",
+      "stable": false,
+      "rep_1": "juste",
+      "rep_2": "partiel",
+      "sans_chunks": "faux",
+      "sans_historique": "juste",
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0054",
+          "delta": -1,
+          "statut": "non_concluant",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0034",
+          "delta": -2,
+          "statut": "non_concluant",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0040",
+          "delta": -2,
+          "statut": "non_concluant",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0051",
+          "delta": -1,
+          "statut": "non_concluant",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0055",
+          "delta": -1,
+          "statut": "non_concluant",
+          "tokens": 411,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0050",
+          "delta": -1,
+          "statut": "non_concluant",
+          "tokens": 403,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0026",
+          "delta": -1,
+          "statut": "non_concluant",
+          "tokens": 411,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0053",
+          "delta": -2,
+          "statut": "non_concluant",
+          "tokens": 410,
+          "distracteur": false
+        }
+      ]
+    },
+    "m24": {
+      "reference": "faux",
+      "stable": true,
+      "rep_1": "faux",
+      "rep_2": "faux",
+      "sans_chunks": "faux",
+      "sans_historique": "faux",
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0046",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0012",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0030",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0039",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0005",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0001",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": true
+        },
+        {
+          "chunk_id": "fixed-1600-0022",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        }
+      ]
+    },
+    "m25": {
+      "reference": "partiel",
+      "stable": true,
+      "rep_1": "partiel",
+      "rep_2": "partiel",
+      "sans_chunks": "partiel",
+      "sans_historique": "partiel",
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0035",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0030",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0054",
+          "delta": 1,
+          "statut": "genant",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0033",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0007",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 407,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0005",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0004",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 408,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0034",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0021",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        }
+      ]
+    },
+    "m26": {
+      "reference": "juste",
+      "stable": true,
+      "rep_1": "juste",
+      "rep_2": "juste",
+      "sans_chunks": "faux",
+      "sans_historique": "juste",
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0055",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0054",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 408,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0036",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0034",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0033",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0004",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 408,
+          "distracteur": true
+        },
+        {
+          "chunk_id": "fixed-1600-0056",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0058",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0037",
+          "delta": -1,
+          "statut": "utile",
+          "tokens": 194,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0053",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        }
+      ]
+    },
+    "m27": {
+      "reference": "faux",
+      "stable": true,
+      "rep_1": "faux",
+      "rep_2": "faux",
+      "sans_chunks": "faux",
+      "sans_historique": "faux",
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0032",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 411,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0054",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0034",
+          "delta": 1,
+          "statut": "genant",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0033",
+          "delta": 1,
+          "statut": "genant",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0030",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        }
+      ]
+    },
+    "m28": {
+      "reference": "juste",
+      "stable": true,
+      "rep_1": "juste",
+      "rep_2": "juste",
+      "sans_chunks": "juste",
+      "sans_historique": "juste",
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0036",
+          "delta": -2,
+          "statut": "utile",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0037",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 194,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0056",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0034",
+          "delta": -1,
+          "statut": "utile",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0023",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0033",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": true
+        }
+      ]
+    },
+    "m29": {
+      "reference": "partiel",
+      "stable": true,
+      "rep_1": "partiel",
+      "rep_2": "partiel",
+      "sans_chunks": "partiel",
+      "sans_historique": "partiel",
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0036",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0056",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 411,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0034",
+          "delta": -1,
+          "statut": "utile",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0037",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 194,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0035",
+          "delta": 1,
+          "statut": "genant",
+          "tokens": 410,
+          "distracteur": false
+        }
+      ]
+    },
+    "m30": {
+      "reference": "juste",
+      "stable": true,
+      "rep_1": "juste",
+      "rep_2": "juste",
+      "sans_chunks": "faux",
+      "sans_historique": "partiel",
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0041",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0056",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0036",
+          "delta": -1,
+          "statut": "utile",
+          "tokens": 410,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0058",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 409,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0037",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 194,
+          "distracteur": false
+        },
+        {
+          "chunk_id": "fixed-1600-0002",
+          "delta": 0,
+          "statut": "neutre",
+          "tokens": 410,
+          "distracteur": true
+        }
+      ]
+    }
+  },
+  "chunks": {
+    "fixed-1600-0001": {
+      "occurrences": 7,
+      "utile": 1,
+      "neutre": 5,
+      "genant": 0,
+      "non_concluant": 1,
+      "tokens": 410
+    },
+    "fixed-1600-0002": {
+      "occurrences": 5,
+      "utile": 1,
+      "neutre": 3,
+      "genant": 0,
+      "non_concluant": 1,
+      "tokens": 411
+    },
+    "fixed-1600-0003": {
+      "occurrences": 3,
+      "utile": 1,
+      "neutre": 2,
+      "genant": 0,
+      "non_concluant": 0,
+      "tokens": 409
+    },
+    "fixed-1600-0004": {
+      "occurrences": 7,
+      "utile": 2,
+      "neutre": 5,
+      "genant": 0,
+      "non_concluant": 0,
+      "tokens": 409
+    },
+    "fixed-1600-0005": {
+      "occurrences": 11,
+      "utile": 2,
+      "neutre": 7,
+      "genant": 0,
+      "non_concluant": 2,
+      "tokens": 410
+    },
+    "fixed-1600-0006": {
+      "occurrences": 1,
+      "utile": 1,
+      "neutre": 0,
+      "genant": 0,
+      "non_concluant": 0,
+      "tokens": 410
+    },
+    "fixed-1600-0007": {
+      "occurrences": 5,
+      "utile": 0,
+      "neutre": 4,
+      "genant": 0,
+      "non_concluant": 1,
+      "tokens": 407
+    },
+    "fixed-1600-0009": {
+      "occurrences": 4,
+      "utile": 1,
+      "neutre": 3,
+      "genant": 0,
+      "non_concluant": 0,
+      "tokens": 411
+    },
+    "fixed-1600-0010": {
+      "occurrences": 4,
+      "utile": 1,
+      "neutre": 2,
+      "genant": 0,
+      "non_concluant": 1,
+      "tokens": 411
+    },
+    "fixed-1600-0011": {
+      "occurrences": 1,
+      "utile": 0,
+      "neutre": 0,
+      "genant": 0,
+      "non_concluant": 1,
+      "tokens": 409
+    },
+    "fixed-1600-0012": {
+      "occurrences": 2,
+      "utile": 0,
+      "neutre": 2,
+      "genant": 0,
+      "non_concluant": 0,
+      "tokens": 410
+    },
+    "fixed-1600-0016": {
+      "occurrences": 1,
+      "utile": 0,
+      "neutre": 1,
+      "genant": 0,
+      "non_concluant": 0,
+      "tokens": 410
+    },
+    "fixed-1600-0017": {
+      "occurrences": 1,
+      "utile": 1,
+      "neutre": 0,
+      "genant": 0,
+      "non_concluant": 0,
+      "tokens": 408
+    },
+    "fixed-1600-0018": {
+      "occurrences": 1,
+      "utile": 0,
+      "neutre": 1,
+      "genant": 0,
+      "non_concluant": 0,
+      "tokens": 408
+    },
+    "fixed-1600-0021": {
+      "occurrences": 3,
+      "utile": 0,
+      "neutre": 3,
+      "genant": 0,
+      "non_concluant": 0,
+      "tokens": 411
+    },
+    "fixed-1600-0022": {
+      "occurrences": 4,
+      "utile": 1,
+      "neutre": 3,
+      "genant": 0,
+      "non_concluant": 0,
+      "tokens": 410
+    },
+    "fixed-1600-0023": {
+      "occurrences": 6,
+      "utile": 4,
+      "neutre": 2,
+      "genant": 0,
+      "non_concluant": 0,
+      "tokens": 410
+    },
+    "fixed-1600-0024": {
+      "occurrences": 2,
+      "utile": 0,
+      "neutre": 2,
+      "genant": 0,
+      "non_concluant": 0,
+      "tokens": 410
+    },
+    "fixed-1600-0025": {
+      "occurrences": 5,
+      "utile": 3,
+      "neutre": 2,
+      "genant": 0,
+      "non_concluant": 0,
+      "tokens": 411
+    },
+    "fixed-1600-0026": {
+      "occurrences": 5,
+      "utile": 2,
+      "neutre": 2,
+      "genant": 0,
+      "non_concluant": 1,
+      "tokens": 411
+    },
+    "fixed-1600-0027": {
+      "occurrences": 5,
+      "utile": 1,
+      "neutre": 3,
+      "genant": 1,
+      "non_concluant": 0,
+      "tokens": 410
+    },
+    "fixed-1600-0028": {
+      "occurrences": 3,
+      "utile": 0,
+      "neutre": 3,
+      "genant": 0,
+      "non_concluant": 0,
+      "tokens": 410
+    },
+    "fixed-1600-0029": {
+      "occurrences": 2,
+      "utile": 0,
+      "neutre": 1,
+      "genant": 0,
+      "non_concluant": 1,
+      "tokens": 410
+    },
+    "fixed-1600-0030": {
+      "occurrences": 12,
+      "utile": 1,
+      "neutre": 10,
+      "genant": 0,
+      "non_concluant": 1,
+      "tokens": 409
+    },
+    "fixed-1600-0031": {
+      "occurrences": 2,
+      "utile": 1,
+      "neutre": 0,
+      "genant": 0,
+      "non_concluant": 1,
+      "tokens": 411
+    },
+    "fixed-1600-0032": {
+      "occurrences": 8,
+      "utile": 1,
+      "neutre": 5,
+      "genant": 0,
+      "non_concluant": 2,
+      "tokens": 411
+    },
+    "fixed-1600-0033": {
+      "occurrences": 12,
+      "utile": 1,
+      "neutre": 9,
+      "genant": 1,
+      "non_concluant": 1,
+      "tokens": 410
+    },
+    "fixed-1600-0034": {
+      "occurrences": 14,
+      "utile": 4,
+      "neutre": 7,
+      "genant": 1,
+      "non_concluant": 2,
+      "tokens": 410
+    },
+    "fixed-1600-0035": {
+      "occurrences": 6,
+      "utile": 0,
+      "neutre": 5,
+      "genant": 1,
+      "non_concluant": 0,
+      "tokens": 410
+    },
+    "fixed-1600-0036": {
+      "occurrences": 8,
+      "utile": 3,
+      "neutre": 4,
+      "genant": 0,
+      "non_concluant": 1,
+      "tokens": 410
+    },
+    "fixed-1600-0037": {
+      "occurrences": 10,
+      "utile": 2,
+      "neutre": 7,
+      "genant": 0,
+      "non_concluant": 1,
+      "tokens": 194
+    },
+    "fixed-1600-0038": {
+      "occurrences": 1,
+      "utile": 1,
+      "neutre": 0,
+      "genant": 0,
+      "non_concluant": 0,
+      "tokens": 411
+    },
+    "fixed-1600-0039": {
+      "occurrences": 3,
+      "utile": 0,
+      "neutre": 2,
+      "genant": 0,
+      "non_concluant": 1,
+      "tokens": 410
+    },
+    "fixed-1600-0040": {
+      "occurrences": 3,
+      "utile": 0,
+      "neutre": 1,
+      "genant": 0,
+      "non_concluant": 2,
+      "tokens": 410
+    },
+    "fixed-1600-0041": {
+      "occurrences": 3,
+      "utile": 0,
+      "neutre": 3,
+      "genant": 0,
+      "non_concluant": 0,
+      "tokens": 410
+    },
+    "fixed-1600-0045": {
+      "occurrences": 1,
+      "utile": 0,
+      "neutre": 1,
+      "genant": 0,
+      "non_concluant": 0,
+      "tokens": 409
+    },
+    "fixed-1600-0046": {
+      "occurrences": 7,
+      "utile": 0,
+      "neutre": 6,
+      "genant": 0,
+      "non_concluant": 1,
+      "tokens": 411
+    },
+    "fixed-1600-0047": {
+      "occurrences": 2,
+      "utile": 1,
+      "neutre": 0,
+      "genant": 0,
+      "non_concluant": 1,
+      "tokens": 408
+    },
+    "fixed-1600-0050": {
+      "occurrences": 2,
+      "utile": 0,
+      "neutre": 1,
+      "genant": 0,
+      "non_concluant": 1,
+      "tokens": 403
+    },
+    "fixed-1600-0051": {
+      "occurrences": 3,
+      "utile": 0,
+      "neutre": 1,
+      "genant": 0,
+      "non_concluant": 2,
+      "tokens": 410
+    },
+    "fixed-1600-0052": {
+      "occurrences": 1,
+      "utile": 0,
+      "neutre": 0,
+      "genant": 0,
+      "non_concluant": 1,
+      "tokens": 410
+    },
+    "fixed-1600-0053": {
+      "occurrences": 6,
+      "utile": 0,
+      "neutre": 3,
+      "genant": 0,
+      "non_concluant": 3,
+      "tokens": 410
+    },
+    "fixed-1600-0054": {
+      "occurrences": 16,
+      "utile": 1,
+      "neutre": 10,
+      "genant": 1,
+      "non_concluant": 4,
+      "tokens": 409
+    },
+    "fixed-1600-0055": {
+      "occurrences": 8,
+      "utile": 0,
+      "neutre": 6,
+      "genant": 0,
+      "non_concluant": 2,
+      "tokens": 411
+    },
+    "fixed-1600-0056": {
+      "occurrences": 6,
+      "utile": 0,
+      "neutre": 5,
+      "genant": 0,
+      "non_concluant": 1,
+      "tokens": 411
+    },
+    "fixed-1600-0058": {
+      "occurrences": 2,
+      "utile": 0,
+      "neutre": 2,
+      "genant": 0,
+      "non_concluant": 0,
+      "tokens": 409
+    },
+    "fixed-1600-0059": {
+      "occurrences": 1,
+      "utile": 0,
+      "neutre": 0,
+      "genant": 0,
+      "non_concluant": 1,
+      "tokens": 62
+    }
+  },
+  "bruit": {
+    "questions_instables": [
+      "m01",
+      "m13",
+      "m18",
+      "m22",
+      "m23"
+    ],
+    "rep_vs_m3": {
+      "baisse": 5,
+      "egal": 53,
+      "hausse": 2
+    },
+    "hausses_chunk_stables": 5,
+    "baisses_distracteurs_stables": 1,
+    "retraits_chunk_stables": 187,
+    "taux_changement_aleatoire_estime": 0.0321
+  },
+  "resume": {
+    "chunk_stables": {
+      "utile": 38,
+      "neutre": 144,
+      "genant": 5
+    },
+    "chunk_toutes": {
+      "baisse": 62,
+      "egal": 157,
+      "hausse": 6
+    },
+    "groupe_stables": {
+      "sans-chunks": {
+        "baisse": 16,
+        "egal": 9,
+        "hausse": 0
+      },
+      "sans-historique": {
+        "baisse": 1,
+        "egal": 24,
+        "hausse": 0
+      }
+    },
+    "distracteurs": {
+      "stable_baisse": 1,
+      "stable_egal": 12,
+      "stable_hausse": 0,
+      "instable_baisse": 0,
+      "instable_egal": 2,
+      "instable_hausse": 0
+    },
+    "tokens_chunks_stables": {
+      "total": 74651,
+      "utile": 15141,
+      "neutre": 57461,
+      "genant": 2049
+    }
+  }
+}

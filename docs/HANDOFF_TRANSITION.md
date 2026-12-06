@@ -1,31 +1,29 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-06 (session Exécution M4c1 : juge d'ablation et workflow prêts en local).
+Mis à jour : 2026-12-07 (M4c2 : calcul local d'importance par chunk et distracteurs).
 
 
 
 ## 1. Ce qui s'est passé
 
-• **Implémentation M4c1 (0 appel réseau, non commité) :** `lab/ablation_judge.py`, `.github/workflows/ablation-judge.yml`, `tests/test_ablation_judge.py` (9 tests), `tests/test_workflow_ablation_judge.py` (7 tests), mise à jour de `docs/specs/spec-m4-ablations.md`, `docs/STATE.md` et `docs/HANDOFF_TRANSITION.md`.
+• **Nouveaux fichiers M4c2 (0 appel API, non committés) :** `lab/ablation_report.py`, `tests/test_ablation_report.py` (7 tests), `data/eval/m4-chunk-importance.json` (`53 316` octets).
 
-• **Réutilisation de `lab/judge_probe.py` :** `JUDGE_PROMPT_VERSION`, `build_judge_config`, `build_judge_prompt`, `parse_note`, `make_recording_send`, `_sanitize_text` importés sans modification de `lab/judge_probe.py`, `lab/ablation.py`, `agent/` ni `data/eval/m4-ablation-answers.jsonl`.
-
-• **Vérifications :** `bash .claude/check.sh` vert (`342 passed, 4 skipped`), plan vérifié sur `data/eval/m4-ablation-answers.jsonl` avec `--max-calls 0` (`calls=314`).
+• **Documentation mise à jour sur place :** `docs/specs/spec-m4-ablations.md` (résultats M4c1 et section M4c2), `docs/STATE.md`, `docs/HANDOFF_TRANSITION.md`.
 
 
 
 ## 2. Découvertes
 
-• **Déduplication M4c1 :** les 345 couples `(qid, variante)` de `data/eval/m4-ablation-answers.jsonl` produisent 314 prompts juge distincts (`31` doublons servis depuis le cache au fil de l'exécution).
+• **Importance par chunk (25 questions stables sur 30, 187 retraits) :** `38` utiles (`15 141` tokens), `144` neutres (`57 461` tokens), `5` gênants (`2 049` tokens) ; 77 % des retraits stables sont neutres et 20 % utiles.
 
-• **Plafond corrigé en revue :** `check_llm_budget` refuse si appels prévus > `max_calls` ; défaut du workflow passé de `200` à `314` (prompts distincts), test `test_workflow_ablation_judge_defaut_max_calls_couvre_les_prompts`. Séquence : 2 × `max_calls=314` (le 1er s'arrête à l'échéance de 660 s), puis contrôle à 0 appel.
+• **Bruit et distracteurs :** taux de changement aléatoire estimé `(5 hausses stables + 1 baisse distracteur stable) / 187 = 0,0321` (`3,21 %`). Sur 15 distracteurs plantés : `12` neutres stables, `1` baisse stable, `2` instables égaux.
+
+• **Groupes sur stables :** retirer tous les chunks (`sans-chunks`) fait baisser `16/25` questions ; retirer l'historique (`sans-historique`) `1/25`.
 
 
 
 ## 3. Points en suspens
 
-• **Revue & fusion PR M4c1 :** vérifier `git diff` sur `m4-ablations`, commiter (incluant `data/eval/m4-ablation-answers.jsonl` si validé), fusionner vers `main` puis déclencher `ablation-judge.yml` dans Actions sur accord de Mathis.
-
-• **M4c2 (après notations) :** calcul de l'importance par chunk vs bruit de répétition et taux de validation des distracteurs.
+• **Revue et PR `m4-ablations` → `main` :** vérifier `git diff` et fusionner M4c2 avant de démarrer M5 (politiques de contexte).
 
 • **Tâches manuelles :** voir `docs/STATE.md` §4.

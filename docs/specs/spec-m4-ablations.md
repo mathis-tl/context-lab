@@ -1,6 +1,6 @@
 # Spécification M4 — Ablations de contexte
 
-Statut : M4a et M4b fusionnés (PR #13, `8ebcc7d`) et exécutés dans Actions les 05-06/12 : 345 variantes sur 345, 347 appels agent réels (voir « M4b — Résultats »). M4c1 implémenté en local (0 appel API) : module, workflow et tests prêts pour revue et exécution dans Actions sur accord de Mathis.
+Statut : M4a et M4b fusionnés (PR #13, `8ebcc7d`) et exécutés dans Actions les 05-06/12 : 345 variantes sur 345, 347 appels agent réels. M4c1 fusionné (PR #14, `03f1d4f`) et exécuté dans Actions : 345 notes sur 345 versionnées dans `data/eval/m4-ablation-notes.jsonl`. M4c2 implémenté en local (0 appel API) : calcul d'importance par chunk, comparaison au bruit et validation des distracteurs.
 
 ## M4a — Moteur d'ablation de l'étape `repondre`
 
@@ -81,3 +81,29 @@ Noter par le juge calibré (`gemma-4-26b-a4b-it`, prompt `v0-min`) les 345 répo
 - Cache dédié `.cache/judge-m4.json` (le cache M3 est isolé sur `refs/heads/m3-evals`) avec clé `judge-m4-${{ runner.os }}-${{ hashFiles('lab/ablation_judge.py', 'lab/judge_probe.py', 'data/eval/m4-ablation-answers.jsonl', 'data/questions-m3.json') }}-${{ github.run_id }}` et `restore-keys` associées ; secret `GEMINI_API_KEY` restreint au seul pas « Lancer le juge » ; entrées passées par `env` ; codes `0` et `3` acceptés ; artefact `ablation-judge-results`.
 - Séquence de lancements prévue : `max_calls=314` (arrêt propre à l'échéance de 660 s, code `3`, ≤ ~275 appels à 25 req/min), puis `max_calls=314` pour le reste (code `0`), puis contrôle `require_zero_calls=true` (0 appel, 345 notes).
 - Tests locaux sans réseau : `tests/test_ablation_judge.py` (9 tests) et `tests/test_workflow_ablation_judge.py` (7 tests).
+
+### 4. Résultats
+
+- 4 passages dans Actions (`47662723641`, `47707485824`, `47710578637`, `47713262991`) : 345 couples notés sur 345 (0 en échec).
+- Contrôle de reprise `47716062743` (`require_zero_calls=true`) vert : `calls_made=0`, 345 notes issues du cache.
+- Répartition globale (345) : `148` juste, `96` partiel, `101` faux (`bruit` 34/15/11, `groupe` 18/13/29, `chunk` 96/68/61).
+- Notes versionnées dans `data/eval/m4-ablation-notes.jsonl` (345 lignes, SHA-256 `60cbd9a63ddc314f732704fe81b2d022464c39395a6b11df54d1870d8eabc481`).
+
+## M4c2 — Importance par chunk
+
+### 1. Définitions et contrat (`lab/ablation_report.py`)
+
+- Rang des notes : `faux = 0`, `partiel = 1`, `juste = 2` ; `delta = rang(variante) - rang(référence M3)`.
+- Question **stable** : `note M3 == rep-1 == rep-2` ; statut d'une variante `chunk` : `non_concluant` sur question instable, sinon `utile` (`delta < 0`), `neutre` (`delta == 0`) ou `genant` (`delta > 0`).
+- `compute_chunk_importance(notes_path, answers_path, m3_notes_path, questions_path)` valide tous les couples et lève `ValueError` (en citant le couple ou le `qid`) sur doublon, note nulle/absente/hors barème, réponse sans note, `qid` sans note M3 ou champ `retires` incohérent.
+- Sortie structurée à 4 clés : `questions` (ordre `questions-m3.json`), `chunks` (tri alphabétique par `chunk_id`, `tokens` = max observé), `bruit` (`questions_instables`, `rep_vs_m3`, `taux_changement_aleatoire_estime` = `(hausses_chunk_stables + baisses_distracteurs_stables) / retraits_chunk_stables` arrondi à 4 décimales) et `resume` (`chunk_stables`, `chunk_toutes`, `groupe_stables`, `distracteurs`, `tokens_chunks_stables`).
+- CLI : `python -m lab.ablation_report --out PATH` (défaut `data/eval/m4-chunk-importance.json`, options `--notes`, `--answers`, `--m3-notes`, `--questions`, `--force`), refuse d'écraser un fichier existant (code `1`) sans `--force`.
+- Tests locaux sans réseau (`tests/test_ablation_report.py`, 7 tests dans `.claude/check.sh`).
+
+### 2. Chiffres mesurés (`data/eval/m4-chunk-importance.json`)
+
+- Stabilité de la référence : **25** questions stables sur 30 ; 5 instables (`m01`, `m13`, `m18`, `m22`, `m23`) ; sur les 60 répétitions (`rep-1`, `rep-2`) face à M3 : `5` baisses, `53` égales, `2` hausses.
+- Effet par chunk (187 retraits sur questions stables) : **`38` utiles**, **`144` neutres**, **`5` gênants** (`tokens_chunks_stables` : `74 651` au total, `15 141` utiles, `57 461` neutres, `2 049` gênants). Sans filtre de stabilité (225 retraits) : `62` baisses, `157` égales, `6` hausses ; `47` `chunk_id` distincts, tokens par retrait dans `[62, 411]`.
+- Groupes sur questions stables : `sans-chunks` = `16` baisses / `9` égales / `0` hausse ; `sans-historique` = `1` baisse / `24` égales / `0` hausse.
+- Distracteurs (15 questions) : `1` `stable_baisse`, `12` `stable_egal`, `2` `instable_egal` (autres cas `0`).
+- Bruit aléatoire estimé sur les retraits stables : `(5 + 1) / 187 = 0,0321` (`3,21 %`).
