@@ -21,13 +21,13 @@ WORKFLOW_PATH = Path(".github/workflows/ablation-run.yml")
 CACHE_KEY = (
     "ablation-llm-${{ runner.os }}-"
     "${{ hashFiles('lab/ablation.py', 'agent/config.py', 'agent/llm.py', "
-    "'data/eval/m3-repondre-contexts.json', 'data/corpus/pages.jsonl') }}"
+    "'data/eval/m3-repondre-contexts.json', 'data/eval/m4-chunk-importance.json', 'data/corpus/pages.jsonl') }}"
     "-${{ github.run_id }}"
 )
 CACHE_RESTORE_KEYS = (
     "ablation-llm-${{ runner.os }}-"
     "${{ hashFiles('lab/ablation.py', 'agent/config.py', 'agent/llm.py', "
-    "'data/eval/m3-repondre-contexts.json', 'data/corpus/pages.jsonl') }}-\n"
+    "'data/eval/m3-repondre-contexts.json', 'data/eval/m4-chunk-importance.json', 'data/corpus/pages.jsonl') }}-\n"
     "ablation-llm-${{ runner.os }}-\n"
 )
 
@@ -61,7 +61,7 @@ def test_workflow_ablation_entrees() -> None:
 
     assert inputs["niveaux"]["type"] == "choice"
     assert inputs["niveaux"]["default"] == "bruit,groupe"
-    assert inputs["niveaux"]["options"] == ["bruit,groupe", "chunk", "bruit,groupe,chunk"]
+    assert inputs["niveaux"]["options"] == ["bruit,groupe", "chunk", "bruit,groupe,chunk", "politique"]
 
     assert inputs["max_calls"]["type"] == "string"
     assert inputs["max_calls"]["default"] == "120"
