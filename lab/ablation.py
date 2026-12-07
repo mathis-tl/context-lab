@@ -26,6 +26,7 @@ from agent.graph import chunk_segment, parse_json_tolerant
 from agent.llm import (
     CachedLLMClient,
     FakeLLM,
+    LLMCallError,
     MaxCallsReached,
     build_llm_params,
     check_llm_budget,
@@ -327,8 +328,11 @@ def run_ablation(
     par niveau puis par qid ; 3) compte les variantes absentes du cache et refuse (code 2) si
     budget dépassé ; 4) exécute avec un CachedLLMClient par valeur de repetition partageant le
     même cache disque et un plafond global ; 5) écrit ablation-answers.jsonl et summary.json.
-    Sortie : code entier (0 fini, 2 budget refusé, 3 DeadlineReached ou MaxCallsReached).
-    Piège : lève ValueError avant tout appel si une empreinte SHA-256 diverge ou niveau invalide.
+    Sortie : code entier (0 fini, 2 budget refusé, 3 DeadlineReached, MaxCallsReached ou
+    LLMCallError de classe 'retry_epuise') ; summary.json contient la clé 'arret' (None,
+    'echeance', 'plafond' ou 'retry_epuise HTTP <status>').
+    Piège : lève ValueError avant tout appel si une empreinte SHA-256 diverge ou niveau invalide ;
+    laisse remonter LLMCallError pour les classes 'fatale' et 'inconnue' (échec bruyant).
     """
     invalid_levels = [niv for niv in niveaux if niv not in NIVEAUX_ORDRE]
     if invalid_levels:
@@ -426,6 +430,7 @@ def run_ablation(
     done_by_level = {niv: 0 for niv in selected_niveaux}
     done_count = 0
     exit_code = 0
+    arret: str | None = None
     last_real_call: float | None = None
 
     try:
@@ -440,8 +445,19 @@ def run_ablation(
                 client._last_real_call = last_real_call
                 try:
                     res = client.generate(v["prompt"])
-                except (DeadlineReached, MaxCallsReached):
+                except DeadlineReached:
                     exit_code = 3
+                    arret = "echeance"
+                    break
+                except MaxCallsReached:
+                    exit_code = 3
+                    arret = "plafond"
+                    break
+                except LLMCallError as exc:
+                    if exc.classe != "retry_epuise":
+                        raise
+                    exit_code = 3
+                    arret = f"retry_epuise HTTP {exc.status}"
                     break
                 last_real_call = client._last_real_call
 
@@ -484,6 +500,7 @@ def run_ablation(
             "variantes_total": len(ordered_variants),
             "variantes_faites": done_count,
             "variantes_restantes": max(0, len(ordered_variants) - done_count),
+            "arret": arret,
             "par_niveau": par_niveau,
             "tokens": tokens,
         }

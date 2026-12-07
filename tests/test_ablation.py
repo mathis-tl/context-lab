@@ -11,8 +11,10 @@ import pytest
 from agent.config import AGENT_LLM
 from agent.graph import chunk_segment
 from agent.llm import (
+    FATAL_HTTP_CODES,
     CachedLLMClient,
     FakeLLM,
+    LLMCallError,
     build_llm_params,
     compute_llm_cache_key,
 )
@@ -691,3 +693,161 @@ def test_policy_identical_prompt_hits_m4_cache(tmp_path: Path) -> None:
     ]
     assert len(rows) == 6
     assert all(r["from_cache"] is True for r in rows)
+
+
+def test_ablation_retry_exhausted_stops_cleanly(tmp_path: Path) -> None:
+    """HTTP 503 après épuisement des réessais : code 3, arret tracé, reprise depuis le cache."""
+    contexts_path, questions_path = _write_synthetic_fixture(tmp_path, n_questions=1)
+    out_dir = tmp_path / "out"
+    cache_path = tmp_path / "cache.json"
+    clk = FakeClock()
+    calls = 0
+
+    def send_then_503(method: str, url: str, body: bytes | None) -> Reponse:
+        nonlocal calls
+        calls += 1
+        if calls <= 2:
+            return Reponse(200, {}, _gemini_ok_body('{"reponse": "ok", "sources": []}'))
+        return Reponse(503, {}, '{"error": {"status": "UNAVAILABLE"}}')
+
+    rc = run_ablation(
+        contexts_path=contexts_path,
+        questions_path=questions_path,
+        out_dir=out_dir,
+        cache_path=cache_path,
+        max_calls=20,
+        deadline_seconds=780.0,
+        niveaux=("bruit", "groupe"),
+        send=send_then_503,
+        env={"GEMINI_API_KEY": "fake-key"},
+        clock=clk,
+        sleep=clk.sleep,
+    )
+    assert rc == 3
+
+    rows = [
+        json.loads(line)
+        for line in (out_dir / "ablation-answers.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert len(rows) == 2
+
+    summary = json.loads((out_dir / "summary.json").read_text(encoding="utf-8"))
+    assert summary["arret"] == "retry_epuise HTTP 503"
+    assert summary["variantes_faites"] == 2
+    assert summary["variantes_restantes"] == 2
+
+    # Relance avec send toujours 200 : les 2 premières variantes viennent du cache.
+    out_dir2 = tmp_path / "out2"
+    calls2 = 0
+
+    def send_ok(method: str, url: str, body: bytes | None) -> Reponse:
+        nonlocal calls2
+        calls2 += 1
+        return Reponse(200, {}, _gemini_ok_body('{"reponse": "ok", "sources": []}'))
+
+    rc2 = run_ablation(
+        contexts_path=contexts_path,
+        questions_path=questions_path,
+        out_dir=out_dir2,
+        cache_path=cache_path,
+        max_calls=20,
+        deadline_seconds=780.0,
+        niveaux=("bruit", "groupe"),
+        send=send_ok,
+        env={"GEMINI_API_KEY": "fake-key"},
+        clock=clk,
+        sleep=clk.sleep,
+    )
+    assert rc2 == 0
+    assert calls2 == 2
+    rows2 = [
+        json.loads(line)
+        for line in (out_dir2 / "ablation-answers.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert len(rows2) == 4
+    assert rows2[0]["from_cache"] is True
+    assert rows2[1]["from_cache"] is True
+    assert rows2[2]["from_cache"] is False
+    assert rows2[3]["from_cache"] is False
+
+
+def test_ablation_fatal_error_still_raises(tmp_path: Path) -> None:
+    """Une erreur HTTP fatale (FATAL_HTTP_CODES) continue de lever LLMCallError(classe='fatale')."""
+    contexts_path, questions_path = _write_synthetic_fixture(tmp_path, n_questions=1)
+    fatal_code = min(FATAL_HTTP_CODES)
+    clk = FakeClock()
+
+    def send_fatal(method: str, url: str, body: bytes | None) -> Reponse:
+        return Reponse(fatal_code, {}, '{"error": {"message": "fatal"}}')
+
+    with pytest.raises(LLMCallError) as exc_info:
+        run_ablation(
+            contexts_path=contexts_path,
+            questions_path=questions_path,
+            out_dir=tmp_path / "out",
+            cache_path=tmp_path / "cache.json",
+            max_calls=10,
+            deadline_seconds=780.0,
+            niveaux=("bruit",),
+            send=send_fatal,
+            env={"GEMINI_API_KEY": "fake-key"},
+            clock=clk,
+            sleep=clk.sleep,
+        )
+    assert exc_info.value.classe == "fatale"
+    assert exc_info.value.status == fatal_code
+
+
+def test_ablation_summary_arret_values(tmp_path: Path) -> None:
+    """summary.json['arret'] vaut None sur run fini et 'plafond' sur max_calls atteint."""
+    contexts_path, questions_path = _write_synthetic_fixture(tmp_path, n_questions=1)
+    clk = FakeClock()
+
+    def send_ok(method: str, url: str, body: bytes | None) -> Reponse:
+        return Reponse(200, {}, _gemini_ok_body('{"reponse": "ok", "sources": []}'))
+
+    out_ok = tmp_path / "out_ok"
+    rc_ok = run_ablation(
+        contexts_path=contexts_path,
+        questions_path=questions_path,
+        out_dir=out_ok,
+        cache_path=tmp_path / "cache_ok.json",
+        max_calls=10,
+        deadline_seconds=780.0,
+        niveaux=("bruit",),
+        send=send_ok,
+        env={"GEMINI_API_KEY": "fake-key"},
+        clock=clk,
+        sleep=clk.sleep,
+    )
+    assert rc_ok == 0
+    summary_ok = json.loads((out_ok / "summary.json").read_text(encoding="utf-8"))
+    assert "arret" in summary_ok
+    assert summary_ok["arret"] is None
+
+    out_cap = tmp_path / "out_cap"
+    cap_calls = 0
+
+    def send_transient_503(method: str, url: str, body: bytes | None) -> Reponse:
+        nonlocal cap_calls
+        cap_calls += 1
+        if cap_calls == 1:
+            return Reponse(503, {}, '{"error": {"status": "UNAVAILABLE"}}')
+        return Reponse(200, {}, _gemini_ok_body('{"reponse": "ok", "sources": []}'))
+
+    rc_cap = run_ablation(
+        contexts_path=contexts_path,
+        questions_path=questions_path,
+        out_dir=out_cap,
+        cache_path=tmp_path / "cache_cap.json",
+        max_calls=2,
+        deadline_seconds=780.0,
+        niveaux=("bruit",),
+        send=send_transient_503,
+        env={"GEMINI_API_KEY": "fake-key"},
+        clock=clk,
+        sleep=clk.sleep,
+    )
+    assert rc_cap == 3
+    summary_cap = json.loads((out_cap / "summary.json").read_text(encoding="utf-8"))
+    assert summary_cap["arret"] == "plafond"
