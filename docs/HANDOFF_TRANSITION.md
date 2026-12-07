@@ -1,29 +1,29 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-07 (M4c2 : calcul local d'importance par chunk et distracteurs).
+Mis à jour : 2026-12-07 (M5a : politiques top-3, top-5 et oracle, rapport comparatif et workflows).
 
 
 
 ## 1. Ce qui s'est passé
 
-• **Nouveaux fichiers M4c2 (0 appel API, non committés) :** `lab/ablation_report.py`, `tests/test_ablation_report.py` (7 tests), `data/eval/m4-chunk-importance.json` (`53 316` octets).
+• **Code modifié/ajouté sur `m5-politiques` (0 appel API, non committé) :** `lab/ablation.py` (`NIVEAUX_M4`, `politique` dans `NIVEAUX_ORDRE`, `build_policy_variants`, `--importance`), `lab/ablation_judge.py` (`notes_par_niveau` initialisé sur `NIVEAUX_M4`), `lab/policy_report.py` (nouveau rapport comparatif).
 
-• **Documentation mise à jour sur place :** `docs/specs/spec-m4-ablations.md` (résultats M4c1 et section M4c2), `docs/STATE.md`, `docs/HANDOFF_TRANSITION.md`.
+• **Workflows modifiés :** `.github/workflows/ablation-run.yml` (option `politique` + `m4-chunk-importance.json` dans `hashFiles`) et `.github/workflows/ablation-judge.yml` (entrée `answers` passée par `env` à `--answers` et hashée par `hashFiles(inputs.answers)` dans les 3 clés de cache).
+
+• **Tests et docs :** 7 nouveaux tests exigés + tests workflow mis à jour ; `docs/specs/spec-m5-politiques.md` créé ; `docs/STATE.md` et `docs/HANDOFF_TRANSITION.md` mis à jour sur place.
 
 
 
 ## 2. Découvertes
 
-• **Importance par chunk (25 questions stables sur 30, 187 retraits) :** `38` utiles (`15 141` tokens), `144` neutres (`57 461` tokens), `5` gênants (`2 049` tokens) ; 77 % des retraits stables sont neutres et 20 % utiles.
+• **Initialisation de `notes_par_niveau` dans `lab/ablation_judge.py` :** après ajout de `"politique"` à `NIVEAUX_ORDRE`, `notes_par_niveau` incluait `"politique"` à zéro même sur des réponses M4, ce qui cassait `test_ablation_judge_notes_par_niveau` ; initialiser sur `NIVEAUX_M4` (avec `setdefault` conservé) garde la compatibilité M4 et supporte `politique`.
 
-• **Bruit et distracteurs :** taux de changement aléatoire estimé `(5 hausses stables + 1 baisse distracteur stable) / 187 = 0,0321` (`3,21 %`). Sur 15 distracteurs plantés : `12` neutres stables, `1` baisse stable, `2` instables égaux.
-
-• **Groupes sur stables :** retirer tous les chunks (`sans-chunks`) fait baisser `16/25` questions ; retirer l'historique (`sans-historique`) `1/25`.
+• **Volumes M5a mesurés localement :** `180` variantes (`60` par politique), `28` prompts identiques au complet (`13` `top-5` + `1` `oracle`, soit `152` appels prévus avec cache M4 ; `180` sans cache, `630 000` tokens estimés par `--max-calls 0`).
 
 
 
 ## 3. Points en suspens
 
-• **Revue et PR `m4-ablations` → `main` :** vérifier `git diff` et fusionner M4c2 avant de démarrer M5 (politiques de contexte).
+• **Revue M5a et fusion PR `m5-politiques` → `main` :** vérifier le diff (dont les deux workflows critiques) avant accord de Mathis pour lancer `ablation-run` (`politique`) puis `ablation-judge`.
 
 • **Tâches manuelles :** voir `docs/STATE.md` §4.
