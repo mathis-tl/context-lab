@@ -1,6 +1,6 @@
 # Spécification M5 — Politiques de contexte (`repondre`)
 
-Statut : **M5a implémenté en local (0 appel API)** sur la branche `m5-politiques` (code, workflows et tests prêts ; exécution GitHub Actions en attente d'accord).
+Statut : **M5a terminé** (180/180 réponses, 180/180 notes, rapport comparatif produit) et **M5b1 implémenté en local** (sonde embeddings, 0 appel LLM) sur la branche `m5-politiques`.
 
 ## 1. But
 
@@ -50,3 +50,23 @@ L'ordre des chunks est celui des segments `type == "chunk"` du contexte figé (`
 - **Exécutions Actions observées (07/12, avant M5a2) :**
   - run `47839330612` : `32 / 180` variantes écrites, `37` appels effectués, arrêt en code `1` sur HTTP 503 (`LLMCallError(classe="retry_epuise")`) ; cache sauvé (`3,6 Ko`) ;
   - run `47841156649` : `32` hits cache relus (`0` nouvelle variante), `5` appels en HTTP 503, arrêt en code `1`. M5a2 convertit cet arrêt en code `3` avec `summary.json["arret"] = "retry_epuise HTTP 503"`.
+
+## 5. Résultats M5a (mesurés dans Actions)
+
+- **Couverture & commits :** `180/180` réponses (4 runs, `204` appels) et `180/180` notes (10 passages juge, contrôle `47882467555` à `0` appel), commits `09c5056` et `e81da56`.
+- **Qualité vs tokens sur les 25 questions stables (baisses de note vs M3 en `rep-1 / rep-2`) :**
+  - `complet` : `0 / 0` baisses (`3 114` tokens de prompt moyens) ;
+  - `top-5` : `9 / 9` baisses (`2 314` tokens, `−26 %`) — `22` réponses à prompt identique au complet (`0` baisse), `28` à prompt réduit (`18` baisses) ;
+  - `top-3` : `11 / 12` baisses (`1 530` tokens, `−51 %`) ;
+  - `oracle` : `6 / 8` baisses (`939` tokens, `−70 %`).
+- **Conclusion M5a :** aucune politique ne garde la qualité ; `oracle` baisse quand il ne garde que `1` à `2` chunks sur `6` à `10` (perte de redondance).
+
+## 6. M5b1 — Sonde des scores de similarité (0 appel LLM)
+
+- **But :** calculer, pour chaque chunk des `30` contextes figés M3 (`data/eval/m3-repondre-contexts.json`, variante `fixed-1600`), sa similarité cosinus avec la question d'origine (`score_question`) et avec chaque requête de recherche de l'agent (`scores_requetes`, `score_max_requetes`) afin d'évaluer si ce score sépare les chunks `utile` des chunks `neutre` de M4.
+- **`lab/relevance_probe.py` :**
+  - `parse_history_queries(text) -> list[str]` : extrait les requêtes dans l'ordre depuis le segment `history` (`planifier: <requête>` puis `outil: chercher(<requête>)`, `53` requêtes sur `30` contextes) et lève `ValueError` sur toute ligne non reconnue (ex. `outil: lire_page(3)`).
+  - `simulate_context_order(query_vecs, chunk_vecs_by_id, distractor_id, k=5) -> list[str]` : fusionne sans doublon les top-`k` chunks de chaque requête sur les `59` chunks `fixed-1600`, en ajoutant `distractor_id` après la 1re requête s'il n'a pas été récupéré.
+  - `compute_relevance_scores(contexts, questions, importance, chunks_by_id, embedder) -> dict` : suit le même chemin d'embedding que l'agent (`embed_in_batches` + `doc_prefix`/`query_prefix`), produit `modele`, `nb_reproduits` et pour chaque `qid` : `requetes`, `reproduction`, `ordre_simule`, et la liste `chunks` (`chunk_id`, `rang`, `distracteur`, `statut`, `delta`, `tokens`, `score_question`, `scores_requetes`, `score_max_requetes`).
+  - CLI : `python -m lab.relevance_probe --out results/relevance/scores.json [--fake]` (`--fake` retourne toujours code `0` ; sans `--fake`, écrit toujours `--out` et retourne `1` si `nb_reproduits < 30`).
+- **`.github/workflows/relevance-probe.yml` :** `workflow_dispatch` seul (sans entrée ni secret), `permissions: contents: read`, `timeout-minutes: 15`, `uv sync --group dev --group embed`, cache `.cache/fastembed` partagé avec `embed-eval.yml`, `REAL_MODEL_TESTS=1 uv run pytest tests/test_real_relevance.py -q` avant la CLI, puis upload de `results/relevance/` (artefact `relevance-scores`, sans `if: always()`).

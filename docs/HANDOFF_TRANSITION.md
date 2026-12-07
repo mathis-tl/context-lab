@@ -1,29 +1,31 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-07 (M5a2 : arrêt propre retry_epuise code 3 et rapport M5 sans repli silencieux).
+Mis à jour : 2026-12-07 (M5a résultats consignés + M5b1 sonde des scores de similarité implémentée en local, 0 appel LLM).
 
 
 
 ## 1. Ce qui s'est passé
 
-• **Code modifié sur `m5-politiques` (M5a2, 0 appel API, non committé) :** `lab/ablation.py` (capture `LLMCallError(classe="retry_epuise")` en code `3`, clé `arret` ajoutée à `summary.json` : `null`, `"echeance"`, `"plafond"`, `"retry_epuise HTTP <status>"`), `lab/policy_report.py` (suppression des heuristiques et replis silencieux dans `_load_complet_m4`, `m4_notes_path` et `m4_answers_path` obligatoires levant `ValueError`).
+• **Résultats M5a consignés :** `180/180` réponses (4 runs, `204` appels) et `180/180` notes (10 passages juge, contrôle `47882467555` à `0` appel), commits `09c5056` et `e81da56`. Sur `25` questions stables, baisses vs M3 (`rep-1`/`rep-2`) : `complet` `0/0` (`3 114` tokens moyens), `top-5` `9/9` (`2 314`, `−26 %`), `top-3` `11/12` (`1 530`, `−51 %`), `oracle` `6/8` (`939`, `−70 %`).
 
-• **Workflows modifiés :** `.github/workflows/ablation-run.yml` (option `politique` + `m4-chunk-importance.json` dans `hashFiles`) et `.github/workflows/ablation-judge.yml` (entrée `answers` passée par `env` à `--answers` et hashée par `hashFiles(inputs.answers)` dans les 3 clés de cache).
+• **Sonde M5b1 ajoutée sur `m5-politiques` (non committée) :** `lab/relevance_probe.py` (`parse_history_queries`, `simulate_context_order`, `compute_relevance_scores`, CLI `--out` / `--fake`), `.github/workflows/relevance-probe.yml` (`workflow_dispatch` seul, sans secret, `tests/test_real_relevance.py` puis CLI puis upload `relevance-scores`).
 
-• **Tests et docs :** 4 nouveaux tests (`test_ablation_retry_exhausted_stops_cleanly`, `test_ablation_fatal_error_still_raises`, `test_ablation_summary_arret_values`, `test_policy_report_requires_m4_files`) + fixture `m4-answers.jsonl` ajoutée dans `tests/test_policy_report.py` ; `docs/specs/spec-m5-politiques.md`, `docs/STATE.md` et `docs/HANDOFF_TRANSITION.md` mis à jour sur place.
+• **Tests ajoutés :** `tests/test_relevance_probe.py` (`test_parse_history_all_contexts`, `test_simulated_order_fake_embedder`, `test_relevance_scores_shape_fake`, `test_relevance_probe_cli_exit_codes`), `tests/test_workflow_relevance_probe.py` (`test_workflow_relevance_probe_guards`), `tests/test_real_relevance.py` (`test_relevance_reproduces_m3_order`, `REAL_MODEL_TESTS=1`).
+
+• **Docs mis à jour sur place :** `docs/specs/spec-m5-politiques.md` (§5 M5a + §6 M5b1), `docs/STATE.md` et `docs/HANDOFF_TRANSITION.md`.
 
 
 
 ## 2. Découvertes
 
-• **Runs Actions `47839330612` et `47841156649` (07/12) :** `gemini-3.5-flash-lite` a renvoyé 5 fois HTTP 503 (`retry_epuise`) après 32/180 variantes écrites (37 appels, cache 3,6 Ko sauvé) ; le second run a relu 32 hits cache puis échoué après 5 appels 503. L'arrêt code `3` permet désormais de garder le workflow vert et de reprendre sans perte.
+• **Bilan M5a :** `top-5` fait `0` baisse sur les `22` réponses à prompt identique au complet, et `18` baisses sur les `28` à prompt réduit ; `oracle` baisse quand il ne garde que `1` à `2` chunks sur `6` à `10` (perte de redondance). Aucune des 3 politiques ne conserve la qualité.
 
-• **Volumes M5a mesurés localement :** `180` variantes (`60` par politique), `28` prompts identiques au complet (`13` `top-5` + `1` `oracle`, soit `152` appels prévus avec cache M4 ; `180` sans cache, `630 000` tokens estimés par `--max-calls 0`).
+• **Validation locale M5b1 :** les `30` segments `history` M3 contiennent `53` requêtes (`30` `planifier` en tête + `23` `outil: chercher`, `0` `lire_page`), `225` chunks au total (`47` distincts sur les `59` `fixed-1600`).
 
 
 
 ## 3. Points en suspens
 
-• **Revue M5a2 et fusion PR `m5-politiques` → `main` :** vérifier le diff avant accord de Mathis pour relancer `ablation-run` (`politique`) puis `ablation-judge`.
+• **Prochaine étape M5b1 :** revue du diff `m5-politiques`, puis sur accord de Mathis lancement du workflow `relevance-probe` (0 appel LLM) et décision M5b2 sur les scores obtenus.
 
 • **Tâches manuelles :** voir `docs/STATE.md` §4.
