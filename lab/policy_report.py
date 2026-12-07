@@ -67,13 +67,13 @@ def _compute_metrics(
     m3_notes: dict[str, str],
     rep_notes: dict[str, tuple[str, str]],
     tokens_chunks: int,
-    tokens_prompt_moyen: float | None,
+    tokens_prompt_moyen: float,
 ) -> dict[str, Any]:
     """Calcule les métriques qualité/tokens d'une politique ou de la référence complet.
 
     Entrée : qids (list[str]) ; stable_by_qid (dict[str, bool]) ; m3_notes (dict[str, str]) ;
     rep_notes (dict[str, tuple[str, str]]) des notes (rep-1, rep-2) ; tokens_chunks (int) ;
-    tokens_prompt_moyen (float | None).
+    tokens_prompt_moyen (float).
     Comment : calcule rang_moyen (sur toutes les questions et sur stables, moyenne des 2 rep),
     vs_m3 (baisse/egal/hausse par répétition, sur toutes et sur stables) et accord_rep.
     Sortie : dict structuré avec tokens_chunks, tokens_prompt_moyen, rang_moyen, vs_m3, accord_rep.
@@ -143,42 +143,46 @@ def _retired_chunk_ids(
 def _load_complet_m4(
     *,
     qids: list[str],
-    imp_questions: dict[str, dict[str, Any]],
-    questions_path: Path,
-    m4_notes_path: Path | str | None,
-    m4_answers_path: Path | str | None,
-) -> tuple[dict[str, tuple[str, str]], float | None]:
-    """Charge les notes rep-1/rep-2 M4 et le nombre moyen de tokens du prompt complet."""
+    m4_notes_path: Path | str,
+    m4_answers_path: Path | str,
+) -> tuple[dict[str, tuple[str, str]], float]:
+    """Charge les notes rep-1/rep-2 M4 et le nombre moyen de tokens du prompt complet.
+
+    Entrée : qids (list[str]) ; m4_notes_path, m4_answers_path (Path | str obligatoires).
+    Comment : vérifie la présence des deux fichiers, exige rep-1 et rep-2 pour chaque qid
+    dans les notes M4 et une ligne rep-1 avec tokens_est pour chaque qid dans les réponses M4.
+    Sortie : tuple (rep_notes par qid, tokens_prompt_moyen arrondi à 2 décimales).
+    Piège : lève ValueError (sans repli silencieux) si un fichier ou une ligne manque.
+    """
+    notes_p = Path(m4_notes_path)
+    answers_p = Path(m4_answers_path)
+    if not notes_p.exists():
+        raise ValueError(f"Fichier de notes M4 absent : {notes_p}.")
+    if not answers_p.exists():
+        raise ValueError(f"Fichier de réponses M4 absent : {answers_p}.")
+
+    m4_notes = _load_ablation_notes(notes_p)
     rep_notes: dict[str, tuple[str, str]] = {}
-    use_m4_notes = m4_notes_path is not None and not (
-        Path(m4_notes_path) == DEFAULT_M4_NOTES_PATH and questions_path != DEFAULT_QUESTIONS_PATH
-    )
-    if use_m4_notes and m4_notes_path is not None:
-        m4_notes = _load_ablation_notes(Path(m4_notes_path))
-        for qid in qids:
-            if (qid, "rep-1") not in m4_notes or (qid, "rep-2") not in m4_notes:
-                raise ValueError(f"Notes M4 rep-1/rep-2 manquantes pour {qid}.")
-            rep_notes[qid] = (m4_notes[(qid, "rep-1")], m4_notes[(qid, "rep-2")])
-    else:
-        for qid in qids:
-            imp_q = imp_questions[qid]
-            rep_notes[qid] = (str(imp_q["rep_1"]), str(imp_q["rep_2"]))
+    for qid in qids:
+        if (qid, "rep-1") not in m4_notes or (qid, "rep-2") not in m4_notes:
+            raise ValueError(f"Notes M4 rep-1/rep-2 manquantes pour {qid}.")
+        rep_notes[qid] = (m4_notes[(qid, "rep-1")], m4_notes[(qid, "rep-2")])
 
-    tokens_prompt_moyen: float | None = None
-    use_m4_answers = m4_answers_path is not None and not (
-        Path(m4_answers_path) == DEFAULT_M4_ANSWERS_PATH and questions_path != DEFAULT_QUESTIONS_PATH
-    )
-    if use_m4_answers and m4_answers_path is not None and Path(m4_answers_path).exists():
-        tok_values: list[int] = []
-        for line in Path(m4_answers_path).read_text(encoding="utf-8").splitlines():
-            if not line.strip():
-                continue
-            row = json.loads(line)
-            if str(row.get("variante")) == "rep-1" and str(row.get("qid")) in set(qids):
-                tok_values.append(int(row["tokens_est"]))
-        if len(tok_values) == len(qids) and tok_values:
-            tokens_prompt_moyen = round(sum(tok_values) / len(tok_values), 2)
+    valid_qids = set(qids)
+    tok_by_qid: dict[str, int] = {}
+    for line in answers_p.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        row = json.loads(line)
+        qid = str(row.get("qid", ""))
+        if str(row.get("variante")) == "rep-1" and qid in valid_qids:
+            tok_by_qid[qid] = int(row["tokens_est"])
 
+    for qid in qids:
+        if qid not in tok_by_qid:
+            raise ValueError(f"Réponse M4 rep-1 manquante pour {qid} dans {answers_p}.")
+
+    tokens_prompt_moyen = round(sum(tok_by_qid[qid] for qid in qids) / len(qids), 2)
     return rep_notes, tokens_prompt_moyen
 
 
@@ -188,13 +192,13 @@ def compute_policy_report(
     m3_notes_path: Path | str = DEFAULT_M3_NOTES_PATH,
     importance_path: Path | str = DEFAULT_IMPORTANCE_PATH,
     questions_path: Path | str = DEFAULT_QUESTIONS_PATH,
-    m4_notes_path: Path | str | None = DEFAULT_M4_NOTES_PATH,
-    m4_answers_path: Path | str | None = DEFAULT_M4_ANSWERS_PATH,
+    m4_notes_path: Path | str = DEFAULT_M4_NOTES_PATH,
+    m4_answers_path: Path | str = DEFAULT_M4_ANSWERS_PATH,
 ) -> dict[str, Any]:
     """Calcule le rapport qualité / tokens comparant complet, top-3, top-5 et oracle.
 
     Entrée : chemins vers notes M5 (JSONL), réponses M5 (JSONL), notes M3 (JSONL),
-    importance M4c2 (JSON), questions M3 (JSON), et optionnellement notes/réponses M4.
+    importance M4c2 (JSON), questions M3 (JSON), notes M4 (JSONL) et réponses M4 (JSONL).
     Comment : valide doublons, barème, qid connus et complétude (2 * N lignes par politique,
     soit 60 pour 30 questions) ; calcule pour complet et chaque politique tokens_chunks,
     tokens_prompt_moyen, rang_moyen (toutes et stables), vs_m3 par répétition et accord_rep.
@@ -257,8 +261,6 @@ def compute_policy_report(
     )
     complet_rep_notes, complet_prompt_moyen = _load_complet_m4(
         qids=qids,
-        imp_questions=imp_questions,
-        questions_path=q_path,
         m4_notes_path=m4_notes_path,
         m4_answers_path=m4_answers_path,
     )

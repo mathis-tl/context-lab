@@ -19,7 +19,7 @@ def _write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
 
 def _write_synthetic_policy_dataset(
     tmp_path: Path,
-) -> tuple[Path, Path, Path, Path, Path, Path]:
+) -> tuple[Path, Path, Path, Path, Path, Path, Path]:
     """Construit un jeu synthétique à 3 questions (q1, q2 stables ; q3 instable)."""
     questions = [
         {"id": "q1", "question": "Q1 ?"},
@@ -128,6 +128,12 @@ def _write_synthetic_policy_dataset(
                     }
                 )
 
+    m4_answers = [
+        {"qid": "q1", "variante": "rep-1", "niveau": "bruit", "tokens_est": 1200},
+        {"qid": "q2", "variante": "rep-1", "niveau": "bruit", "tokens_est": 1300},
+        {"qid": "q3", "variante": "rep-1", "niveau": "bruit", "tokens_est": 1100},
+    ]
+    m4_answers_path = tmp_path / "m4-answers.jsonl"
     questions_path = tmp_path / "questions.json"
     m3_notes_path = tmp_path / "m3-notes.jsonl"
     m4_notes_path = tmp_path / "m4-notes.jsonl"
@@ -139,16 +145,31 @@ def _write_synthetic_policy_dataset(
     importance_path.write_text(json.dumps(importance, ensure_ascii=False), encoding="utf-8")
     _write_jsonl(m3_notes_path, m3_notes)
     _write_jsonl(m4_notes_path, m4_notes)
+    _write_jsonl(m4_answers_path, m4_answers)
     _write_jsonl(answers_path, answers_rows)
     _write_jsonl(notes_path, notes_rows)
-    return notes_path, answers_path, m3_notes_path, importance_path, questions_path, m4_notes_path
+    return (
+        notes_path,
+        answers_path,
+        m3_notes_path,
+        importance_path,
+        questions_path,
+        m4_notes_path,
+        m4_answers_path,
+    )
 
 
 def test_policy_report_counts(tmp_path: Path) -> None:
     """H2 : tokens_chunks, rang_moyen, vs_m3, accord_rep exacts, doublon ValueError et refus sans --force."""
-    notes_path, answers_path, m3_notes_path, importance_path, questions_path, m4_notes_path = (
-        _write_synthetic_policy_dataset(tmp_path)
-    )
+    (
+        notes_path,
+        answers_path,
+        m3_notes_path,
+        importance_path,
+        questions_path,
+        m4_notes_path,
+        m4_answers_path,
+    ) = _write_synthetic_policy_dataset(tmp_path)
 
     report = compute_policy_report(
         notes_path=notes_path,
@@ -157,6 +178,7 @@ def test_policy_report_counts(tmp_path: Path) -> None:
         importance_path=importance_path,
         questions_path=questions_path,
         m4_notes_path=m4_notes_path,
+        m4_answers_path=m4_answers_path,
     )
 
     assert report["nb_questions"] == 3
@@ -165,6 +187,7 @@ def test_policy_report_counts(tmp_path: Path) -> None:
 
     complet = report["complet"]
     assert complet["tokens_chunks"] == 1000
+    assert complet["tokens_prompt_moyen"] == pytest.approx(1200.0, abs=1e-2)
     assert complet["accord_rep"] == 2
     # M4 rep ranks: q1=(2,2), q2=(1,1), q3=(1,0) => toutes: 7/6, stables: 6/4=1.5
     assert complet["rang_moyen"]["toutes"] == pytest.approx(7 / 6, abs=1e-4)
@@ -234,6 +257,7 @@ def test_policy_report_counts(tmp_path: Path) -> None:
             importance_path=importance_path,
             questions_path=questions_path,
             m4_notes_path=m4_notes_path,
+            m4_answers_path=m4_answers_path,
         )
 
     # CLI : refus d'écraser sans --force (code 1), puis écriture avec --force (code 0)
@@ -252,6 +276,8 @@ def test_policy_report_counts(tmp_path: Path) -> None:
         str(questions_path),
         "--m4-notes",
         str(m4_notes_path),
+        "--m4-answers",
+        str(m4_answers_path),
         "--out",
         str(out_path),
     ]
@@ -263,9 +289,15 @@ def test_policy_report_counts(tmp_path: Path) -> None:
 
 def test_policy_report_erreurs_validation(tmp_path: Path) -> None:
     """Lève ValueError sur note nulle, hors barème, qid inconnu ou politique incomplète."""
-    notes_path, answers_path, m3_notes_path, importance_path, questions_path, m4_notes_path = (
-        _write_synthetic_policy_dataset(tmp_path)
-    )
+    (
+        notes_path,
+        answers_path,
+        m3_notes_path,
+        importance_path,
+        questions_path,
+        m4_notes_path,
+        m4_answers_path,
+    ) = _write_synthetic_policy_dataset(tmp_path)
     base_notes = [json.loads(l) for l in notes_path.read_text(encoding="utf-8").splitlines()]
     base_answers = [json.loads(l) for l in answers_path.read_text(encoding="utf-8").splitlines()]
 
@@ -274,24 +306,97 @@ def test_policy_report_erreurs_validation(tmp_path: Path) -> None:
     bad_null[0]["note"] = None
     _write_jsonl(notes_path, bad_null)
     with pytest.raises(ValueError, match="top-3-rep-1"):
-        compute_policy_report(notes_path, answers_path, m3_notes_path, importance_path, questions_path, m4_notes_path)
+        compute_policy_report(
+            notes_path,
+            answers_path,
+            m3_notes_path,
+            importance_path,
+            questions_path,
+            m4_notes_path,
+            m4_answers_path,
+        )
 
     # Note hors barème
     bad_scale = [dict(r) for r in base_notes]
     bad_scale[0]["note"] = "excellent"
     _write_jsonl(notes_path, bad_scale)
     with pytest.raises(ValueError, match="hors barème"):
-        compute_policy_report(notes_path, answers_path, m3_notes_path, importance_path, questions_path, m4_notes_path)
+        compute_policy_report(
+            notes_path,
+            answers_path,
+            m3_notes_path,
+            importance_path,
+            questions_path,
+            m4_notes_path,
+            m4_answers_path,
+        )
 
     # qid inconnu
     bad_qid = [dict(r) for r in base_notes]
     bad_qid.append({"qid": "q99", "variante": "top-3-rep-1", "niveau": "politique", "note": "juste"})
     _write_jsonl(notes_path, bad_qid)
     with pytest.raises(ValueError, match="q99"):
-        compute_policy_report(notes_path, answers_path, m3_notes_path, importance_path, questions_path, m4_notes_path)
+        compute_policy_report(
+            notes_path,
+            answers_path,
+            m3_notes_path,
+            importance_path,
+            questions_path,
+            m4_notes_path,
+            m4_answers_path,
+        )
 
     # Politique incomplète (une ligne manquante)
     _write_jsonl(notes_path, base_notes[:-1])
     _write_jsonl(answers_path, base_answers[:-1])
     with pytest.raises(ValueError, match="incomplète"):
-        compute_policy_report(notes_path, answers_path, m3_notes_path, importance_path, questions_path, m4_notes_path)
+        compute_policy_report(
+            notes_path,
+            answers_path,
+            m3_notes_path,
+            importance_path,
+            questions_path,
+            m4_notes_path,
+            m4_answers_path,
+        )
+
+
+def test_policy_report_requires_m4_files(tmp_path: Path) -> None:
+    """Lève ValueError si le fichier de réponses M4 est absent ou si une note rep-2 manque."""
+    (
+        notes_path,
+        answers_path,
+        m3_notes_path,
+        importance_path,
+        questions_path,
+        m4_notes_path,
+        m4_answers_path,
+    ) = _write_synthetic_policy_dataset(tmp_path)
+
+    missing_answers = tmp_path / "absent-m4-answers.jsonl"
+    with pytest.raises(ValueError, match=str(missing_answers.name)):
+        compute_policy_report(
+            notes_path=notes_path,
+            answers_path=answers_path,
+            m3_notes_path=m3_notes_path,
+            importance_path=importance_path,
+            questions_path=questions_path,
+            m4_notes_path=m4_notes_path,
+            m4_answers_path=missing_answers,
+        )
+
+    raw_m4_notes = [json.loads(l) for l in m4_notes_path.read_text(encoding="utf-8").splitlines()]
+    without_q2_rep2 = [
+        r for r in raw_m4_notes if not (r["qid"] == "q2" and r["variante"] == "rep-2")
+    ]
+    _write_jsonl(m4_notes_path, without_q2_rep2)
+    with pytest.raises(ValueError, match="q2"):
+        compute_policy_report(
+            notes_path=notes_path,
+            answers_path=answers_path,
+            m3_notes_path=m3_notes_path,
+            importance_path=importance_path,
+            questions_path=questions_path,
+            m4_notes_path=m4_notes_path,
+            m4_answers_path=m4_answers_path,
+        )
