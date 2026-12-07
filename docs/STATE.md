@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-07 (M5a implémenté en local : politiques top-3, top-5 et oracle, rapport comparatif et workflows, 0 appel API). Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-07 (M5a2 : arrêt propre code 3 sur retry_epuise dans lab/ablation.py et suppression des replis silencieux de lab/policy_report.py, 0 appel API). Ce fichier est écrasé sur place à chaque fin de tâche.
 
 
 
@@ -8,7 +8,7 @@ Mis à jour : 2026-12-07 (M5a implémenté en local : politiques top-3, top-5 et
 
 • **`origin/main` (`0395504`) :** M0 (`b7eb3f4`), M1 (PR #4, `cc805f7`), M2 (PR #9, `6520b63`), M3 (PR #11, `ee31f16`), M4a+M4b (PR #13, `8ebcc7d`), M4c1 (PR #14, `03f1d4f`) et M4c2 (PR #15, `0395504`) fusionnés ; PR #12 : règles de style de la session Architecture.
 
-• **Jalon courant : M5a (sur `m5-politiques`, code local prêt, 0 appel lancé).** Politiques `top-3`, `top-5` et `oracle` implémentées dans `lab/ablation.py` (180 variantes sur 30 questions M3 : `42 133` / `65 661` / `24 409` tokens de chunks contre `89 649` au complet ; 152 appels prévus avec cache M4, 180 sans cache), rapport `lab/policy_report.py` et mise à jour des workflows `ablation-run.yml` et `ablation-judge.yml`.
+• **Jalon courant : M5a2 (sur `m5-politiques`, code local prêt, 0 appel lancé).** Politiques `top-3`, `top-5` et `oracle` implémentées dans `lab/ablation.py` (180 variantes sur 30 questions M3). Après les runs Actions `47839330612` (32/180 variantes, 37 appels, HTTP 503) et `47841156649` (0 nouvelle variante, 32 hits cache, 5 appels en 503), `run_ablation` sort en code `3` sur `LLMCallError(classe="retry_epuise")` et trace `arret` dans `summary.json`. `lab/policy_report.py` exige désormais les fichiers M4 sans repli silencieux.
 
 • **M4 (Ablations) terminé et versionné :** 345 variantes (`data/eval/m4-ablation-answers.jsonl`), 345 notes (`data/eval/m4-ablation-notes.jsonl`), importance par chunk (`data/eval/m4-chunk-importance.json`) : 25 questions stables sur 30 (`m01, m13, m18, m22, m23` instables), 187 retraits stables → **38 utiles** (`15 141` tokens), **144 neutres** (`57 461` tokens), **5 gênants** (`2 049` tokens) ; distracteurs (15) : 1 baisse stable, 12 égaux stables, 2 égaux instables ; bruit aléatoire estimé `6 / 187 = 0,0321`.
 
@@ -42,7 +42,7 @@ Mis à jour : 2026-12-07 (M5a implémenté en local : politiques top-3, top-5 et
 
 ## 3. Prochaine étape
 
-**1.** **Revue M5a et fusion `m5-politiques` → `main`**, puis sur accord de Mathis : lancement GitHub Actions `ablation-run` (`niveaux=politique`, 152 appels prévus) et `ablation-judge` (≤ 180 appels), suivi de `python -m lab.policy_report`.
+**1.** **Revue M5a2 et fusion `m5-politiques` → `main`**, puis sur accord de Mathis : relance GitHub Actions `ablation-run` (`niveaux=politique`, reprise cache 32/180) et `ablation-judge` (≤ 180 appels), suivi de `python -m lab.policy_report`.
 
 **2.** **Ticket optionnel M2 (dette mineure) :** tracer réessais et durées dans `agent/trace.py`, restaurer `answers.jsonl` entre runs, écrire les traces de `tests/test_real_agent.py` dans l'artefact.
 
