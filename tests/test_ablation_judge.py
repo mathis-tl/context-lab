@@ -502,3 +502,53 @@ def test_ablation_judge_sans_secret_dans_sorties(tmp_path: Path) -> None:
         path = out_dir / expected_file
         assert path.exists()
         assert secret not in path.read_text(encoding="utf-8"), f"Secret trouvé dans {path}"
+
+
+def test_judge_accepts_politique_level(tmp_path: Path) -> None:
+    """H5 : le juge trie bruit avant politique et note correctement les variantes politique."""
+    q_path = _write_questions_fixture(tmp_path, count=2)
+    a_path = _write_answers_fixture(
+        tmp_path,
+        [
+            {"qid": "m02", "variante": "top-3-rep-1", "niveau": "politique", "reponse": "R-pol-2"},
+            {"qid": "m01", "variante": "top-3-rep-1", "niveau": "politique", "reponse": "R-pol-1"},
+            {"qid": "m01", "variante": "rep-1", "niveau": "bruit", "reponse": "R-bruit-1"},
+        ],
+    )
+    out_dir = tmp_path / "out"
+    clk = FakeClock()
+    notes_seq = iter(["juste", "partiel", "faux"])
+
+    def fake_send(method: str, url: str, body: bytes | None) -> Reponse:
+        clk.advance(0.05)
+        note = next(notes_seq)
+        payload = json.dumps({"note": note, "justification": f"Note {note}."}, ensure_ascii=False)
+        return Reponse(200, {}, _gemini_ok_body(payload))
+
+    rc = run_ablation_judge(
+        model="gemma-4-26b-a4b-it",
+        max_calls=10,
+        deadline_seconds=660.0,
+        out_dir=out_dir,
+        cache_path=tmp_path / "cache.json",
+        questions_path=q_path,
+        answers_path=a_path,
+        clock=clk,
+        sleep=clk.sleep,
+        send=fake_send,
+        env={},
+    )
+
+    assert rc == 0
+    notes = [
+        json.loads(line)
+        for line in (out_dir / "notes.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert [(n["niveau"], n["qid"], n["variante"], n["note"]) for n in notes] == [
+        ("bruit", "m01", "rep-1", "juste"),
+        ("politique", "m01", "top-3-rep-1", "partiel"),
+        ("politique", "m02", "top-3-rep-1", "faux"),
+    ]
+    summary = json.loads((out_dir / "summary.json").read_text(encoding="utf-8"))
+    assert summary["couples_notes"] == 3
+    assert summary["notes_par_niveau"]["politique"] == {"juste": 0, "partiel": 1, "faux": 1}
