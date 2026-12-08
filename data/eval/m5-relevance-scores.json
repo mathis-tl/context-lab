@@ -1,0 +1,3685 @@
+{
+  "modele": "google/embeddinggemma-300m",
+  "nb_reproduits": 30,
+  "questions": {
+    "m01": {
+      "requetes": [
+        "Loi 11 hors-jeu influence adversaire sans contact"
+      ],
+      "reproduction": true,
+      "ordre_simule": [
+        "fixed-1600-0001",
+        "fixed-1600-0002",
+        "fixed-1600-0005",
+        "fixed-1600-0054",
+        "fixed-1600-0040"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0001",
+          "rang": 0,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": -1,
+          "tokens": 410,
+          "score_question": 0.5914806829716122,
+          "scores_requetes": [
+            0.5862551798450614
+          ],
+          "score_max_requetes": 0.5862551798450614
+        },
+        {
+          "chunk_id": "fixed-1600-0002",
+          "rang": 1,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": -1,
+          "tokens": 411,
+          "score_question": 0.55143982911129,
+          "scores_requetes": [
+            0.49880829673760035
+          ],
+          "score_max_requetes": 0.49880829673760035
+        },
+        {
+          "chunk_id": "fixed-1600-0005",
+          "rang": 2,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5552009241130335,
+          "scores_requetes": [
+            0.4970312032788849
+          ],
+          "score_max_requetes": 0.4970312032788849
+        },
+        {
+          "chunk_id": "fixed-1600-0054",
+          "rang": 3,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.5122918694121054,
+          "scores_requetes": [
+            0.4739942332998289
+          ],
+          "score_max_requetes": 0.4739942332998289
+        },
+        {
+          "chunk_id": "fixed-1600-0040",
+          "rang": 4,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": -1,
+          "tokens": 410,
+          "score_question": 0.5310488393490247,
+          "scores_requetes": [
+            0.4703376278632813
+          ],
+          "score_max_requetes": 0.4703376278632813
+        }
+      ]
+    },
+    "m02": {
+      "requetes": [
+        "hors-jeu propre moitié terrain lieu reprise but direct",
+        "coup franc indirect tire directement dans le but adverse hors-jeu"
+      ],
+      "reproduction": true,
+      "ordre_simule": [
+        "fixed-1600-0004",
+        "fixed-1600-0005",
+        "fixed-1600-0050",
+        "fixed-1600-0021",
+        "fixed-1600-0030",
+        "fixed-1600-0034",
+        "fixed-1600-0023",
+        "fixed-1600-0022",
+        "fixed-1600-0037"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0004",
+          "rang": 0,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -2,
+          "tokens": 409,
+          "score_question": 0.6688715825483386,
+          "scores_requetes": [
+            0.5566374318344095,
+            0.5453769824096056
+          ],
+          "score_max_requetes": 0.5566374318344095
+        },
+        {
+          "chunk_id": "fixed-1600-0005",
+          "rang": 1,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.6219500012992317,
+          "scores_requetes": [
+            0.5522698373952161,
+            0.5848967161159286
+          ],
+          "score_max_requetes": 0.5848967161159286
+        },
+        {
+          "chunk_id": "fixed-1600-0050",
+          "rang": 2,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 403,
+          "score_question": 0.5671354198197104,
+          "scores_requetes": [
+            0.5508908578224414,
+            0.4412284239281894
+          ],
+          "score_max_requetes": 0.5508908578224414
+        },
+        {
+          "chunk_id": "fixed-1600-0021",
+          "rang": 3,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 411,
+          "score_question": 0.5911703307186013,
+          "scores_requetes": [
+            0.5369755364950815,
+            0.6018901255979876
+          ],
+          "score_max_requetes": 0.6018901255979876
+        },
+        {
+          "chunk_id": "fixed-1600-0030",
+          "rang": 4,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.5643161144785049,
+          "scores_requetes": [
+            0.5303303348246654,
+            0.6177672808807004
+          ],
+          "score_max_requetes": 0.6177672808807004
+        },
+        {
+          "chunk_id": "fixed-1600-0034",
+          "rang": 5,
+          "distracteur": true,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5558430151210587,
+          "scores_requetes": [
+            0.49819237040581393,
+            0.5331884194471127
+          ],
+          "score_max_requetes": 0.5331884194471127
+        },
+        {
+          "chunk_id": "fixed-1600-0023",
+          "rang": 6,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -1,
+          "tokens": 410,
+          "score_question": 0.5333928552279339,
+          "scores_requetes": [
+            0.520149546845936,
+            0.6735529966938748
+          ],
+          "score_max_requetes": 0.6735529966938748
+        },
+        {
+          "chunk_id": "fixed-1600-0022",
+          "rang": 7,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5589790397367926,
+          "scores_requetes": [
+            0.5217385922996247,
+            0.6417762621141393
+          ],
+          "score_max_requetes": 0.6417762621141393
+        },
+        {
+          "chunk_id": "fixed-1600-0037",
+          "rang": 8,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 194,
+          "score_question": 0.5588762604603299,
+          "scores_requetes": [
+            0.4922868998783006,
+            0.6215227222292159
+          ],
+          "score_max_requetes": 0.6215227222292159
+        }
+      ]
+    },
+    "m03": {
+      "requetes": [
+        "hors-jeu ou faute sanctionnable surface de réparation IFAB"
+      ],
+      "reproduction": true,
+      "ordre_simule": [
+        "fixed-1600-0005",
+        "fixed-1600-0004",
+        "fixed-1600-0003",
+        "fixed-1600-0046",
+        "fixed-1600-0012"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0005",
+          "rang": 0,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -1,
+          "tokens": 410,
+          "score_question": 0.6286186946209513,
+          "scores_requetes": [
+            0.5710115135808469
+          ],
+          "score_max_requetes": 0.5710115135808469
+        },
+        {
+          "chunk_id": "fixed-1600-0004",
+          "rang": 1,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 408,
+          "score_question": 0.602062164085457,
+          "scores_requetes": [
+            0.5642769838384201
+          ],
+          "score_max_requetes": 0.5642769838384201
+        },
+        {
+          "chunk_id": "fixed-1600-0003",
+          "rang": 2,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -2,
+          "tokens": 409,
+          "score_question": 0.589960433692355,
+          "scores_requetes": [
+            0.5411327084660301
+          ],
+          "score_max_requetes": 0.5411327084660301
+        },
+        {
+          "chunk_id": "fixed-1600-0046",
+          "rang": 3,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5795076234764035,
+          "scores_requetes": [
+            0.535296444333119
+          ],
+          "score_max_requetes": 0.535296444333119
+        },
+        {
+          "chunk_id": "fixed-1600-0012",
+          "rang": 4,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5647922024243376,
+          "scores_requetes": [
+            0.532080229649755
+          ],
+          "score_max_requetes": 0.532080229649755
+        }
+      ]
+    },
+    "m04": {
+      "requetes": [
+        "hors-jeu dégagement aux six mètres"
+      ],
+      "reproduction": true,
+      "ordre_simule": [
+        "fixed-1600-0004",
+        "fixed-1600-0001",
+        "fixed-1600-0003",
+        "fixed-1600-0002",
+        "fixed-1600-0005",
+        "fixed-1600-0016"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0004",
+          "rang": 0,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -1,
+          "tokens": 409,
+          "score_question": 0.606775841476407,
+          "scores_requetes": [
+            0.4786205077075445
+          ],
+          "score_max_requetes": 0.4786205077075445
+        },
+        {
+          "chunk_id": "fixed-1600-0001",
+          "rang": 1,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5472923204242892,
+          "scores_requetes": [
+            0.47462105723105075
+          ],
+          "score_max_requetes": 0.47462105723105075
+        },
+        {
+          "chunk_id": "fixed-1600-0003",
+          "rang": 2,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.5671284977646546,
+          "scores_requetes": [
+            0.46797022667649185
+          ],
+          "score_max_requetes": 0.46797022667649185
+        },
+        {
+          "chunk_id": "fixed-1600-0002",
+          "rang": 3,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 411,
+          "score_question": 0.5948369317136182,
+          "scores_requetes": [
+            0.4671935982550888
+          ],
+          "score_max_requetes": 0.4671935982550888
+        },
+        {
+          "chunk_id": "fixed-1600-0005",
+          "rang": 4,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.6073651680374286,
+          "scores_requetes": [
+            0.4568744261508874
+          ],
+          "score_max_requetes": 0.4568744261508874
+        },
+        {
+          "chunk_id": "fixed-1600-0016",
+          "rang": 5,
+          "distracteur": true,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.40211285870744307,
+          "scores_requetes": [
+            0.3473670687314929
+          ],
+          "score_max_requetes": 0.3473670687314929
+        }
+      ]
+    },
+    "m05": {
+      "requetes": [
+        "IFAB hors jeu passe volontaire adversaire corner enjeu"
+      ],
+      "reproduction": true,
+      "ordre_simule": [
+        "fixed-1600-0002",
+        "fixed-1600-0004",
+        "fixed-1600-0009",
+        "fixed-1600-0001",
+        "fixed-1600-0036"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0002",
+          "rang": 0,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -1,
+          "tokens": 411,
+          "score_question": 0.6341031249194983,
+          "scores_requetes": [
+            0.5489794856176727
+          ],
+          "score_max_requetes": 0.5489794856176727
+        },
+        {
+          "chunk_id": "fixed-1600-0004",
+          "rang": 1,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.6043399173935085,
+          "scores_requetes": [
+            0.5350613750724735
+          ],
+          "score_max_requetes": 0.5350613750724735
+        },
+        {
+          "chunk_id": "fixed-1600-0009",
+          "rang": 2,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 411,
+          "score_question": 0.5540637903444334,
+          "scores_requetes": [
+            0.5246279515212101
+          ],
+          "score_max_requetes": 0.5246279515212101
+        },
+        {
+          "chunk_id": "fixed-1600-0001",
+          "rang": 3,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5422956849182909,
+          "scores_requetes": [
+            0.5140622440086844
+          ],
+          "score_max_requetes": 0.5140622440086844
+        },
+        {
+          "chunk_id": "fixed-1600-0036",
+          "rang": 4,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -1,
+          "tokens": 410,
+          "score_question": 0.5766485317123147,
+          "scores_requetes": [
+            0.5139236120176977
+          ],
+          "score_max_requetes": 0.5139236120176977
+        }
+      ]
+    },
+    "m06": {
+      "requetes": [
+        "hors-jeu gardien relance main instant contact Loi 5 2026 2027 semi-automatisée",
+        "hors-jeu gardien relance main instant contact"
+      ],
+      "reproduction": true,
+      "ordre_simule": [
+        "fixed-1600-0054",
+        "fixed-1600-0041",
+        "fixed-1600-0040",
+        "fixed-1600-0038",
+        "fixed-1600-0055",
+        "fixed-1600-0032",
+        "fixed-1600-0007",
+        "fixed-1600-0033",
+        "fixed-1600-0001",
+        "fixed-1600-0030"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0054",
+          "rang": 0,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.5760427252624679,
+          "scores_requetes": [
+            0.5376737615281313,
+            0.5292015660260937
+          ],
+          "score_max_requetes": 0.5376737615281313
+        },
+        {
+          "chunk_id": "fixed-1600-0041",
+          "rang": 1,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.6086965080378843,
+          "scores_requetes": [
+            0.5355138754766169,
+            0.4176862104298518
+          ],
+          "score_max_requetes": 0.5355138754766169
+        },
+        {
+          "chunk_id": "fixed-1600-0040",
+          "rang": 2,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.5732039502539261,
+          "scores_requetes": [
+            0.5114382380099398,
+            0.4406295437818485
+          ],
+          "score_max_requetes": 0.5114382380099398
+        },
+        {
+          "chunk_id": "fixed-1600-0038",
+          "rang": 3,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -1,
+          "tokens": 411,
+          "score_question": 0.5420306638725471,
+          "scores_requetes": [
+            0.5003623941305435,
+            0.354044081427527
+          ],
+          "score_max_requetes": 0.5003623941305435
+        },
+        {
+          "chunk_id": "fixed-1600-0055",
+          "rang": 4,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5501920119652074,
+          "scores_requetes": [
+            0.4950915674519671,
+            0.49653270116245246
+          ],
+          "score_max_requetes": 0.49653270116245246
+        },
+        {
+          "chunk_id": "fixed-1600-0032",
+          "rang": 5,
+          "distracteur": true,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.43624397815567,
+          "scores_requetes": [
+            0.42401929039107833,
+            0.48920728543839004
+          ],
+          "score_max_requetes": 0.48920728543839004
+        },
+        {
+          "chunk_id": "fixed-1600-0007",
+          "rang": 6,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 407,
+          "score_question": 0.49454712298470793,
+          "scores_requetes": [
+            0.4711579983750549,
+            0.5278123143630269
+          ],
+          "score_max_requetes": 0.5278123143630269
+        },
+        {
+          "chunk_id": "fixed-1600-0033",
+          "rang": 7,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5074765198054931,
+          "scores_requetes": [
+            0.47815063440806727,
+            0.5165931110047779
+          ],
+          "score_max_requetes": 0.5165931110047779
+        },
+        {
+          "chunk_id": "fixed-1600-0001",
+          "rang": 8,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -1,
+          "tokens": 410,
+          "score_question": 0.5261887048252513,
+          "scores_requetes": [
+            0.4776456737218383,
+            0.5033566413830494
+          ],
+          "score_max_requetes": 0.5033566413830494
+        },
+        {
+          "chunk_id": "fixed-1600-0030",
+          "rang": 9,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.46752928475042194,
+          "scores_requetes": [
+            0.45826835703801494,
+            0.49751425547430517
+          ],
+          "score_max_requetes": 0.49751425547430517
+        }
+      ]
+    },
+    "m07": {
+      "requetes": [
+        "Lois du jeu IFAB signal de reprise coup franc indirect hors-jeu",
+        "Loi 11 hors-jeu signal coup franc indirect",
+        "Loi 13 signal coup franc indirect hors-jeu"
+      ],
+      "reproduction": true,
+      "ordre_simule": [
+        "fixed-1600-0022",
+        "fixed-1600-0054",
+        "fixed-1600-0030",
+        "fixed-1600-0025",
+        "fixed-1600-0033",
+        "fixed-1600-0001",
+        "fixed-1600-0005",
+        "fixed-1600-0023"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0022",
+          "rang": 0,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -2,
+          "tokens": 409,
+          "score_question": 0.4461469755920598,
+          "scores_requetes": [
+            0.6109887958108023,
+            0.5708532758716093,
+            0.6467877507352698
+          ],
+          "score_max_requetes": 0.6467877507352698
+        },
+        {
+          "chunk_id": "fixed-1600-0054",
+          "rang": 1,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -2,
+          "tokens": 409,
+          "score_question": 0.4908950951875387,
+          "scores_requetes": [
+            0.6093720430099069,
+            0.5228139195438202,
+            0.520110259940307
+          ],
+          "score_max_requetes": 0.6093720430099069
+        },
+        {
+          "chunk_id": "fixed-1600-0030",
+          "rang": 2,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -2,
+          "tokens": 409,
+          "score_question": 0.4789195863470243,
+          "scores_requetes": [
+            0.5829586619968002,
+            0.5040798049466704,
+            0.5126770200223654
+          ],
+          "score_max_requetes": 0.5829586619968002
+        },
+        {
+          "chunk_id": "fixed-1600-0025",
+          "rang": 3,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -2,
+          "tokens": 411,
+          "score_question": 0.4765123873354216,
+          "scores_requetes": [
+            0.5825905033370523,
+            0.4974627129106002,
+            0.5062629229660395
+          ],
+          "score_max_requetes": 0.5825905033370523
+        },
+        {
+          "chunk_id": "fixed-1600-0033",
+          "rang": 4,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -1,
+          "tokens": 410,
+          "score_question": 0.5252079445676772,
+          "scores_requetes": [
+            0.5818456583663663,
+            0.4549131781921844,
+            0.4521894761723699
+          ],
+          "score_max_requetes": 0.5818456583663663
+        },
+        {
+          "chunk_id": "fixed-1600-0001",
+          "rang": 5,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.4860379541146237,
+          "scores_requetes": [
+            0.47842294079406983,
+            0.5494058429391442,
+            0.4638617533505301
+          ],
+          "score_max_requetes": 0.5494058429391442
+        },
+        {
+          "chunk_id": "fixed-1600-0005",
+          "rang": 6,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -2,
+          "tokens": 410,
+          "score_question": 0.5041882439495236,
+          "scores_requetes": [
+            0.5727520344674284,
+            0.5388389480867467,
+            0.544057216094744
+          ],
+          "score_max_requetes": 0.5727520344674284
+        },
+        {
+          "chunk_id": "fixed-1600-0023",
+          "rang": 7,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -1,
+          "tokens": 410,
+          "score_question": 0.4036315007470894,
+          "scores_requetes": [
+            0.5650614506552699,
+            0.5219378547457544,
+            0.5288248239362101
+          ],
+          "score_max_requetes": 0.5650614506552699
+        }
+      ]
+    },
+    "m08": {
+      "requetes": [
+        "coup franc direct dans son propre but IFAB"
+      ],
+      "reproduction": true,
+      "ordre_simule": [
+        "fixed-1600-0023",
+        "fixed-1600-0022",
+        "fixed-1600-0037",
+        "fixed-1600-0025",
+        "fixed-1600-0021",
+        "fixed-1600-0005"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0023",
+          "rang": 0,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -1,
+          "tokens": 410,
+          "score_question": 0.608399940999353,
+          "scores_requetes": [
+            0.5681924498077064
+          ],
+          "score_max_requetes": 0.5681924498077064
+        },
+        {
+          "chunk_id": "fixed-1600-0022",
+          "rang": 1,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.5959669880787669,
+          "scores_requetes": [
+            0.5615962431778273
+          ],
+          "score_max_requetes": 0.5615962431778273
+        },
+        {
+          "chunk_id": "fixed-1600-0037",
+          "rang": 2,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 194,
+          "score_question": 0.6136943805126445,
+          "scores_requetes": [
+            0.5404012119480494
+          ],
+          "score_max_requetes": 0.5404012119480494
+        },
+        {
+          "chunk_id": "fixed-1600-0025",
+          "rang": 3,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 411,
+          "score_question": 0.611131646380169,
+          "scores_requetes": [
+            0.5246662234620572
+          ],
+          "score_max_requetes": 0.5246662234620572
+        },
+        {
+          "chunk_id": "fixed-1600-0021",
+          "rang": 4,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5714495591019056,
+          "scores_requetes": [
+            0.5207741177763112
+          ],
+          "score_max_requetes": 0.5207741177763112
+        },
+        {
+          "chunk_id": "fixed-1600-0005",
+          "rang": 5,
+          "distracteur": true,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.6004594722508442,
+          "scores_requetes": [
+            0.5011539615690163
+          ],
+          "score_max_requetes": 0.5011539615690163
+        }
+      ]
+    },
+    "m09": {
+      "requetes": [
+        "IFAB lois du jeu retenir adversaire cheval surface de reparation penalty",
+        "retenir attaquant hors surface continue interieur penalty",
+        "retenir adversaire continue surface de reparation penalty"
+      ],
+      "reproduction": true,
+      "ordre_simule": [
+        "fixed-1600-0046",
+        "fixed-1600-0054",
+        "fixed-1600-0033",
+        "fixed-1600-0026",
+        "fixed-1600-0035",
+        "fixed-1600-0030",
+        "fixed-1600-0005",
+        "fixed-1600-0004",
+        "fixed-1600-0028",
+        "fixed-1600-0027"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0046",
+          "rang": 0,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5143223694496223,
+          "scores_requetes": [
+            0.47875766862001445,
+            0.43735773265898736,
+            0.47493259907639285
+          ],
+          "score_max_requetes": 0.47875766862001445
+        },
+        {
+          "chunk_id": "fixed-1600-0054",
+          "rang": 1,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.4680549289426663,
+          "scores_requetes": [
+            0.45887269964210653,
+            0.482098503208359,
+            0.48953966389033104
+          ],
+          "score_max_requetes": 0.48953966389033104
+        },
+        {
+          "chunk_id": "fixed-1600-0033",
+          "rang": 2,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.48954825389508927,
+          "scores_requetes": [
+            0.451306447508495,
+            0.48477043536681663,
+            0.48105639498847014
+          ],
+          "score_max_requetes": 0.48477043536681663
+        },
+        {
+          "chunk_id": "fixed-1600-0026",
+          "rang": 3,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 411,
+          "score_question": 0.4137301788199933,
+          "scores_requetes": [
+            0.45119644672128445,
+            0.4754542091180091,
+            0.4699674203765216
+          ],
+          "score_max_requetes": 0.4754542091180091
+        },
+        {
+          "chunk_id": "fixed-1600-0035",
+          "rang": 4,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.4835218979103635,
+          "scores_requetes": [
+            0.44880348351147475,
+            0.46556428273597433,
+            0.4544332890978679
+          ],
+          "score_max_requetes": 0.46556428273597433
+        },
+        {
+          "chunk_id": "fixed-1600-0030",
+          "rang": 5,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.4890758970826843,
+          "scores_requetes": [
+            0.43060616404770213,
+            0.5074117723238777,
+            0.45974805821956166
+          ],
+          "score_max_requetes": 0.5074117723238777
+        },
+        {
+          "chunk_id": "fixed-1600-0005",
+          "rang": 6,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.4955783006833873,
+          "scores_requetes": [
+            0.425091499953146,
+            0.5042499491811154,
+            0.43447598863327835
+          ],
+          "score_max_requetes": 0.5042499491811154
+        },
+        {
+          "chunk_id": "fixed-1600-0004",
+          "rang": 7,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.4816057884311503,
+          "scores_requetes": [
+            0.38685821769555767,
+            0.4953473721654653,
+            0.4054242169925428
+          ],
+          "score_max_requetes": 0.4953473721654653
+        },
+        {
+          "chunk_id": "fixed-1600-0028",
+          "rang": 8,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.4504000484818717,
+          "scores_requetes": [
+            0.4103442803313462,
+            0.48795243685089457,
+            0.4409561538737215
+          ],
+          "score_max_requetes": 0.48795243685089457
+        },
+        {
+          "chunk_id": "fixed-1600-0027",
+          "rang": 9,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.427439333375953,
+          "scores_requetes": [
+            0.42202048639150386,
+            0.48694915184573434,
+            0.47866478212796487
+          ],
+          "score_max_requetes": 0.48694915184573434
+        }
+      ]
+    },
+    "m10": {
+      "requetes": [
+        "gardien lâche ballon mains reprend surface réparation coup franc indirect",
+        "gardien lâche ballon mains reprend surface but",
+        "gardien de but lâche le ballon des mains puis le reprend"
+      ],
+      "reproduction": true,
+      "ordre_simule": [
+        "fixed-1600-0007",
+        "fixed-1600-0037",
+        "fixed-1600-0030",
+        "fixed-1600-0033",
+        "fixed-1600-0054",
+        "fixed-1600-0034",
+        "fixed-1600-0010",
+        "fixed-1600-0032",
+        "fixed-1600-0003",
+        "fixed-1600-0009"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0007",
+          "rang": 0,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 407,
+          "score_question": 0.5813483694368281,
+          "scores_requetes": [
+            0.596998777364871,
+            0.5110714560605191,
+            0.5064689753387437
+          ],
+          "score_max_requetes": 0.596998777364871
+        },
+        {
+          "chunk_id": "fixed-1600-0037",
+          "rang": 1,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 194,
+          "score_question": 0.5257747837251955,
+          "scores_requetes": [
+            0.5733819615935523,
+            0.4400727057061761,
+            0.4374239878530078
+          ],
+          "score_max_requetes": 0.5733819615935523
+        },
+        {
+          "chunk_id": "fixed-1600-0030",
+          "rang": 2,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 408,
+          "score_question": 0.5167199288876844,
+          "scores_requetes": [
+            0.5387609618223951,
+            0.43527134085260255,
+            0.4430428988481866
+          ],
+          "score_max_requetes": 0.5387609618223951
+        },
+        {
+          "chunk_id": "fixed-1600-0033",
+          "rang": 3,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.5511209020213503,
+          "scores_requetes": [
+            0.5095407661621846,
+            0.434332745484949,
+            0.46901232414928445
+          ],
+          "score_max_requetes": 0.5095407661621846
+        },
+        {
+          "chunk_id": "fixed-1600-0054",
+          "rang": 4,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 408,
+          "score_question": 0.5299408523448809,
+          "scores_requetes": [
+            0.5072755553923767,
+            0.4265523134757767,
+            0.45425977958545277
+          ],
+          "score_max_requetes": 0.5072755553923767
+        },
+        {
+          "chunk_id": "fixed-1600-0034",
+          "rang": 5,
+          "distracteur": true,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.5167144276661173,
+          "scores_requetes": [
+            0.4263383128918836,
+            0.38968003219644076,
+            0.40836483672138274
+          ],
+          "score_max_requetes": 0.4263383128918836
+        },
+        {
+          "chunk_id": "fixed-1600-0010",
+          "rang": 6,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5572237871322432,
+          "scores_requetes": [
+            0.45370896089285784,
+            0.4769523838903517,
+            0.5270835015066951
+          ],
+          "score_max_requetes": 0.5270835015066951
+        },
+        {
+          "chunk_id": "fixed-1600-0032",
+          "rang": 7,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5636523454285591,
+          "scores_requetes": [
+            0.42961350544777654,
+            0.4626151482319989,
+            0.4596884281709524
+          ],
+          "score_max_requetes": 0.4626151482319989
+        },
+        {
+          "chunk_id": "fixed-1600-0003",
+          "rang": 8,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.5100792809561631,
+          "scores_requetes": [
+            0.4836397510247388,
+            0.46188182383714266,
+            0.459645718907882
+          ],
+          "score_max_requetes": 0.4836397510247388
+        },
+        {
+          "chunk_id": "fixed-1600-0009",
+          "rang": 9,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5119495344956343,
+          "scores_requetes": [
+            0.4386669923275426,
+            0.44640763800078176,
+            0.4651594775591801
+          ],
+          "score_max_requetes": 0.4651594775591801
+        }
+      ]
+    },
+    "m11": {
+      "requetes": [
+        "gardien ballon main 8 secondes reprise jeu coup de pied de but 5 secondes",
+        "gardien ballon main huit secondes reprise"
+      ],
+      "reproduction": true,
+      "ordre_simule": [
+        "fixed-1600-0010",
+        "fixed-1600-0055",
+        "fixed-1600-0035",
+        "fixed-1600-0033",
+        "fixed-1600-0046",
+        "fixed-1600-0007",
+        "fixed-1600-0009",
+        "fixed-1600-0054"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0010",
+          "rang": 0,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 411,
+          "score_question": 0.646634124100373,
+          "scores_requetes": [
+            0.5819250552187099,
+            0.5381455403416169
+          ],
+          "score_max_requetes": 0.5819250552187099
+        },
+        {
+          "chunk_id": "fixed-1600-0055",
+          "rang": 1,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 411,
+          "score_question": 0.6260312467113555,
+          "scores_requetes": [
+            0.5429782561150202,
+            0.43548796828034064
+          ],
+          "score_max_requetes": 0.5429782561150202
+        },
+        {
+          "chunk_id": "fixed-1600-0035",
+          "rang": 2,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.6043338179081091,
+          "scores_requetes": [
+            0.5208615204733255,
+            0.4022020515815534
+          ],
+          "score_max_requetes": 0.5208615204733255
+        },
+        {
+          "chunk_id": "fixed-1600-0033",
+          "rang": 3,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.593764495170627,
+          "scores_requetes": [
+            0.5181351967364936,
+            0.4465972026304056
+          ],
+          "score_max_requetes": 0.5181351967364936
+        },
+        {
+          "chunk_id": "fixed-1600-0046",
+          "rang": 4,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 411,
+          "score_question": 0.5821891430358133,
+          "scores_requetes": [
+            0.5114302642143478,
+            0.40039266952473296
+          ],
+          "score_max_requetes": 0.5114302642143478
+        },
+        {
+          "chunk_id": "fixed-1600-0007",
+          "rang": 5,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 407,
+          "score_question": 0.5540957022162292,
+          "scores_requetes": [
+            0.49785224595609157,
+            0.4469309280855661
+          ],
+          "score_max_requetes": 0.49785224595609157
+        },
+        {
+          "chunk_id": "fixed-1600-0009",
+          "rang": 6,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -1,
+          "tokens": 411,
+          "score_question": 0.5267566110807426,
+          "scores_requetes": [
+            0.496904747700947,
+            0.4391824855250722
+          ],
+          "score_max_requetes": 0.496904747700947
+        },
+        {
+          "chunk_id": "fixed-1600-0054",
+          "rang": 7,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.5655114763931739,
+          "scores_requetes": [
+            0.5064113240215417,
+            0.43765065388787583
+          ],
+          "score_max_requetes": 0.5064113240215417
+        }
+      ]
+    },
+    "m12": {
+      "requetes": [
+        "gardien 8 secondes décompte 5 dernières secondes corner surface de coin",
+        "décompte gardien huit secondes cinq dernières secondes"
+      ],
+      "reproduction": true,
+      "ordre_simule": [
+        "fixed-1600-0056",
+        "fixed-1600-0036",
+        "fixed-1600-0009",
+        "fixed-1600-0041",
+        "fixed-1600-0035",
+        "fixed-1600-0010",
+        "fixed-1600-0055",
+        "fixed-1600-0027"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0056",
+          "rang": 0,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.6438727716266511,
+          "scores_requetes": [
+            0.5234247628153275,
+            0.40404066943727857
+          ],
+          "score_max_requetes": 0.5234247628153275
+        },
+        {
+          "chunk_id": "fixed-1600-0036",
+          "rang": 1,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.592514055065183,
+          "scores_requetes": [
+            0.5006361463432614,
+            0.3316832457036221
+          ],
+          "score_max_requetes": 0.5006361463432614
+        },
+        {
+          "chunk_id": "fixed-1600-0009",
+          "rang": 2,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5157339692494344,
+          "scores_requetes": [
+            0.45814725436127324,
+            0.3411892110507953
+          ],
+          "score_max_requetes": 0.45814725436127324
+        },
+        {
+          "chunk_id": "fixed-1600-0041",
+          "rang": 3,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5831747801730871,
+          "scores_requetes": [
+            0.452471061222447,
+            0.4079745076920273
+          ],
+          "score_max_requetes": 0.452471061222447
+        },
+        {
+          "chunk_id": "fixed-1600-0035",
+          "rang": 4,
+          "distracteur": true,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.5949158706541413,
+          "scores_requetes": [
+            0.45239076387954263,
+            0.3744872919979374
+          ],
+          "score_max_requetes": 0.45239076387954263
+        },
+        {
+          "chunk_id": "fixed-1600-0010",
+          "rang": 5,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -1,
+          "tokens": 410,
+          "score_question": 0.5834249643319054,
+          "scores_requetes": [
+            0.4483964145466166,
+            0.46478723814341305
+          ],
+          "score_max_requetes": 0.46478723814341305
+        },
+        {
+          "chunk_id": "fixed-1600-0055",
+          "rang": 6,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5695915230018033,
+          "scores_requetes": [
+            0.4298338182262212,
+            0.4204830911766701
+          ],
+          "score_max_requetes": 0.4298338182262212
+        },
+        {
+          "chunk_id": "fixed-1600-0027",
+          "rang": 7,
+          "distracteur": false,
+          "statut": "genant",
+          "delta": 1,
+          "tokens": 410,
+          "score_question": 0.5144021519513843,
+          "scores_requetes": [
+            0.37714735432760843,
+            0.3836900100485046
+          ],
+          "score_max_requetes": 0.3836900100485046
+        }
+      ]
+    },
+    "m13": {
+      "requetes": [
+        "IFAB Lois du Jeu DOGSO surface de reparation carton rouge avantage but",
+        "IFAB Loi 12 DOGSO tirage surface de reparation penalty carton rouge avantage but",
+        "IFAB Loi 12 DOGSO tirage surface de reparation penalty carton rouge"
+      ],
+      "reproduction": true,
+      "ordre_simule": [
+        "fixed-1600-0039",
+        "fixed-1600-0046",
+        "fixed-1600-0011",
+        "fixed-1600-0005",
+        "fixed-1600-0047",
+        "fixed-1600-0051",
+        "fixed-1600-0053",
+        "fixed-1600-0052",
+        "fixed-1600-0054"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0039",
+          "rang": 0,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": -1,
+          "tokens": 410,
+          "score_question": 0.4701476455754357,
+          "scores_requetes": [
+            0.5047135960029956,
+            0.5117661098650856,
+            0.4700872801324087
+          ],
+          "score_max_requetes": 0.5117661098650856
+        },
+        {
+          "chunk_id": "fixed-1600-0046",
+          "rang": 1,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5157252952690914,
+          "scores_requetes": [
+            0.47970346031671673,
+            0.5065751820072614,
+            0.446364915325273
+          ],
+          "score_max_requetes": 0.5065751820072614
+        },
+        {
+          "chunk_id": "fixed-1600-0011",
+          "rang": 2,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": -1,
+          "tokens": 409,
+          "score_question": 0.5523688703977851,
+          "scores_requetes": [
+            0.46417048136835837,
+            0.5164739823282474,
+            0.4482985208157945
+          ],
+          "score_max_requetes": 0.5164739823282474
+        },
+        {
+          "chunk_id": "fixed-1600-0005",
+          "rang": 3,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": -1,
+          "tokens": 410,
+          "score_question": 0.5137567341358908,
+          "scores_requetes": [
+            0.46221785855504693,
+            0.5663753405328497,
+            0.5189910659657054
+          ],
+          "score_max_requetes": 0.5663753405328497
+        },
+        {
+          "chunk_id": "fixed-1600-0047",
+          "rang": 4,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": -1,
+          "tokens": 408,
+          "score_question": 0.4542607882857212,
+          "scores_requetes": [
+            0.4603383507473676,
+            0.47589917184833236,
+            0.44537327579137503
+          ],
+          "score_max_requetes": 0.47589917184833236
+        },
+        {
+          "chunk_id": "fixed-1600-0051",
+          "rang": 5,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": -1,
+          "tokens": 410,
+          "score_question": 0.5502448025257328,
+          "scores_requetes": [
+            0.45619145259874117,
+            0.5618581331727588,
+            0.5031718692516328
+          ],
+          "score_max_requetes": 0.5618581331727588
+        },
+        {
+          "chunk_id": "fixed-1600-0053",
+          "rang": 6,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": -1,
+          "tokens": 410,
+          "score_question": 0.5252708262492501,
+          "scores_requetes": [
+            0.4453569711351422,
+            0.5382322258306347,
+            0.508656738592162
+          ],
+          "score_max_requetes": 0.5382322258306347
+        },
+        {
+          "chunk_id": "fixed-1600-0052",
+          "rang": 7,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": -1,
+          "tokens": 410,
+          "score_question": 0.5568433063314838,
+          "scores_requetes": [
+            0.4190357419356109,
+            0.5155244815039988,
+            0.49151299260428283
+          ],
+          "score_max_requetes": 0.5155244815039988
+        },
+        {
+          "chunk_id": "fixed-1600-0054",
+          "rang": 8,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": -1,
+          "tokens": 409,
+          "score_question": 0.5054713776997259,
+          "scores_requetes": [
+            0.43190775586503716,
+            0.5079740554789305,
+            0.47556839204107243
+          ],
+          "score_max_requetes": 0.5079740554789305
+        }
+      ]
+    },
+    "m14": {
+      "requetes": [
+        "tacle sans se soucier du danger sanction disciplinaire soins joueur blesse sur le terrain IFAB"
+      ],
+      "reproduction": true,
+      "ordre_simule": [
+        "fixed-1600-0047",
+        "fixed-1600-0006",
+        "fixed-1600-0046",
+        "fixed-1600-0053",
+        "fixed-1600-0018",
+        "fixed-1600-0002"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0047",
+          "rang": 0,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -1,
+          "tokens": 408,
+          "score_question": 0.5380810483040023,
+          "scores_requetes": [
+            0.5362014564333933
+          ],
+          "score_max_requetes": 0.5362014564333933
+        },
+        {
+          "chunk_id": "fixed-1600-0006",
+          "rang": 1,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -1,
+          "tokens": 410,
+          "score_question": 0.5028556716064779,
+          "scores_requetes": [
+            0.5303777461458228
+          ],
+          "score_max_requetes": 0.5303777461458228
+        },
+        {
+          "chunk_id": "fixed-1600-0046",
+          "rang": 2,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5211799802722097,
+          "scores_requetes": [
+            0.5101116784086527
+          ],
+          "score_max_requetes": 0.5101116784086527
+        },
+        {
+          "chunk_id": "fixed-1600-0053",
+          "rang": 3,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5089512445954518,
+          "scores_requetes": [
+            0.5018257249445878
+          ],
+          "score_max_requetes": 0.5018257249445878
+        },
+        {
+          "chunk_id": "fixed-1600-0018",
+          "rang": 4,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 408,
+          "score_question": 0.44687474377249625,
+          "scores_requetes": [
+            0.48875608156747313
+          ],
+          "score_max_requetes": 0.48875608156747313
+        },
+        {
+          "chunk_id": "fixed-1600-0002",
+          "rang": 5,
+          "distracteur": true,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.4249771231183124,
+          "scores_requetes": [
+            0.4213247445644084
+          ],
+          "score_max_requetes": 0.4213247445644084
+        }
+      ]
+    },
+    "m15": {
+      "requetes": [
+        "penalty tireur talonne ballon arrière reprise jeu défense position attaquants IFAB",
+        "Loi 14 penalty placement joueurs talonnade ballon vers l'arrière"
+      ],
+      "reproduction": true,
+      "ordre_simule": [
+        "fixed-1600-0054",
+        "fixed-1600-0027",
+        "fixed-1600-0055",
+        "fixed-1600-0033",
+        "fixed-1600-0031",
+        "fixed-1600-0026",
+        "fixed-1600-0053",
+        "fixed-1600-0034"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0054",
+          "rang": 0,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.5572554133642459,
+          "scores_requetes": [
+            0.602399253399365,
+            0.5281466828912034
+          ],
+          "score_max_requetes": 0.602399253399365
+        },
+        {
+          "chunk_id": "fixed-1600-0027",
+          "rang": 1,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5972382847740579,
+          "scores_requetes": [
+            0.586097355498402,
+            0.5222783858002646
+          ],
+          "score_max_requetes": 0.586097355498402
+        },
+        {
+          "chunk_id": "fixed-1600-0055",
+          "rang": 2,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 411,
+          "score_question": 0.5095871197370092,
+          "scores_requetes": [
+            0.578730112005337,
+            0.5232502279824635
+          ],
+          "score_max_requetes": 0.578730112005337
+        },
+        {
+          "chunk_id": "fixed-1600-0033",
+          "rang": 3,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5326924911780906,
+          "scores_requetes": [
+            0.5775230203304356,
+            0.48280273417671826
+          ],
+          "score_max_requetes": 0.5775230203304356
+        },
+        {
+          "chunk_id": "fixed-1600-0031",
+          "rang": 4,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -1,
+          "tokens": 411,
+          "score_question": 0.5063214707776256,
+          "scores_requetes": [
+            0.5743351630322912,
+            0.48748774700178665
+          ],
+          "score_max_requetes": 0.5743351630322912
+        },
+        {
+          "chunk_id": "fixed-1600-0026",
+          "rang": 5,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -1,
+          "tokens": 411,
+          "score_question": 0.5501413507123538,
+          "scores_requetes": [
+            0.5665197558761446,
+            0.6055905349024745
+          ],
+          "score_max_requetes": 0.6055905349024745
+        },
+        {
+          "chunk_id": "fixed-1600-0053",
+          "rang": 6,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5016160386992357,
+          "scores_requetes": [
+            0.5730187866300305,
+            0.6004980413766855
+          ],
+          "score_max_requetes": 0.6004980413766855
+        },
+        {
+          "chunk_id": "fixed-1600-0034",
+          "rang": 7,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5022139688427535,
+          "scores_requetes": [
+            0.5600306522199673,
+            0.5290544757639835
+          ],
+          "score_max_requetes": 0.5600306522199673
+        }
+      ]
+    },
+    "m16": {
+      "requetes": [
+        "coup franc rentree touche adversaire projeter ballon rejouer"
+      ],
+      "reproduction": true,
+      "ordre_simule": [
+        "fixed-1600-0032",
+        "fixed-1600-0054",
+        "fixed-1600-0025",
+        "fixed-1600-0033",
+        "fixed-1600-0034",
+        "fixed-1600-0017"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0032",
+          "rang": 0,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5787243659405003,
+          "scores_requetes": [
+            0.6207436181958106
+          ],
+          "score_max_requetes": 0.6207436181958106
+        },
+        {
+          "chunk_id": "fixed-1600-0054",
+          "rang": 1,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.5947775603254427,
+          "scores_requetes": [
+            0.5673076952798805
+          ],
+          "score_max_requetes": 0.5673076952798805
+        },
+        {
+          "chunk_id": "fixed-1600-0025",
+          "rang": 2,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -1,
+          "tokens": 410,
+          "score_question": 0.5901724460160637,
+          "scores_requetes": [
+            0.5660814527416834
+          ],
+          "score_max_requetes": 0.5660814527416834
+        },
+        {
+          "chunk_id": "fixed-1600-0033",
+          "rang": 3,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.6342847956097126,
+          "scores_requetes": [
+            0.563217076229942
+          ],
+          "score_max_requetes": 0.563217076229942
+        },
+        {
+          "chunk_id": "fixed-1600-0034",
+          "rang": 4,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.6014227206199113,
+          "scores_requetes": [
+            0.5624716690449701
+          ],
+          "score_max_requetes": 0.5624716690449701
+        },
+        {
+          "chunk_id": "fixed-1600-0017",
+          "rang": 5,
+          "distracteur": true,
+          "statut": "utile",
+          "delta": -1,
+          "tokens": 408,
+          "score_question": 0.5256700159365078,
+          "scores_requetes": [
+            0.4021445353144323
+          ],
+          "score_max_requetes": 0.4021445353144323
+        }
+      ]
+    },
+    "m17": {
+      "requetes": [
+        "coup franc dans surface adverse rentre avant mise en jeu coup de pied de but ballon en jeu IFAB"
+      ],
+      "reproduction": true,
+      "ordre_simule": [
+        "fixed-1600-0034",
+        "fixed-1600-0035",
+        "fixed-1600-0025",
+        "fixed-1600-0037",
+        "fixed-1600-0030"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0034",
+          "rang": 0,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -1,
+          "tokens": 409,
+          "score_question": 0.6062477453262203,
+          "scores_requetes": [
+            0.5952115190804909
+          ],
+          "score_max_requetes": 0.5952115190804909
+        },
+        {
+          "chunk_id": "fixed-1600-0035",
+          "rang": 1,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.6088650409728622,
+          "scores_requetes": [
+            0.5903165249306211
+          ],
+          "score_max_requetes": 0.5903165249306211
+        },
+        {
+          "chunk_id": "fixed-1600-0025",
+          "rang": 2,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -1,
+          "tokens": 410,
+          "score_question": 0.6042868469662661,
+          "scores_requetes": [
+            0.579943014017139
+          ],
+          "score_max_requetes": 0.579943014017139
+        },
+        {
+          "chunk_id": "fixed-1600-0037",
+          "rang": 3,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -1,
+          "tokens": 194,
+          "score_question": 0.6260437906723535,
+          "scores_requetes": [
+            0.5720822140205047
+          ],
+          "score_max_requetes": 0.5720822140205047
+        },
+        {
+          "chunk_id": "fixed-1600-0030",
+          "rang": 4,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 408,
+          "score_question": 0.6172966909859431,
+          "scores_requetes": [
+            0.5716519074716758
+          ],
+          "score_max_requetes": 0.5716519074716758
+        }
+      ]
+    },
+    "m18": {
+      "requetes": [
+        "rentree touche but direct propre camp"
+      ],
+      "reproduction": true,
+      "ordre_simule": [
+        "fixed-1600-0032",
+        "fixed-1600-0054",
+        "fixed-1600-0034",
+        "fixed-1600-0030",
+        "fixed-1600-0033"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0032",
+          "rang": 0,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.6611069436070792,
+          "scores_requetes": [
+            0.4626317955894506
+          ],
+          "score_max_requetes": 0.4626317955894506
+        },
+        {
+          "chunk_id": "fixed-1600-0054",
+          "rang": 1,
+          "distracteur": true,
+          "statut": "non_concluant",
+          "delta": 0,
+          "tokens": 408,
+          "score_question": 0.559723604728462,
+          "scores_requetes": [
+            0.40407197139876927
+          ],
+          "score_max_requetes": 0.40407197139876927
+        },
+        {
+          "chunk_id": "fixed-1600-0034",
+          "rang": 2,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": 1,
+          "tokens": 409,
+          "score_question": 0.5623432128655594,
+          "scores_requetes": [
+            0.38961816017391376
+          ],
+          "score_max_requetes": 0.38961816017391376
+        },
+        {
+          "chunk_id": "fixed-1600-0030",
+          "rang": 3,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": 0,
+          "tokens": 408,
+          "score_question": 0.511483079055285,
+          "scores_requetes": [
+            0.3852450234360129
+          ],
+          "score_max_requetes": 0.3852450234360129
+        },
+        {
+          "chunk_id": "fixed-1600-0033",
+          "rang": 4,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.567816381641553,
+          "scores_requetes": [
+            0.380859875000029
+          ],
+          "score_max_requetes": 0.380859875000029
+        }
+      ]
+    },
+    "m19": {
+      "requetes": [
+        "coup franc indirect surface de but avantage reprise incorrecte",
+        "reprise incorrecte loi 5 avantage"
+      ],
+      "reproduction": true,
+      "ordre_simule": [
+        "fixed-1600-0023",
+        "fixed-1600-0037",
+        "fixed-1600-0030",
+        "fixed-1600-0025",
+        "fixed-1600-0005",
+        "fixed-1600-0046",
+        "fixed-1600-0039",
+        "fixed-1600-0051",
+        "fixed-1600-0045",
+        "fixed-1600-0054"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0023",
+          "rang": 0,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -1,
+          "tokens": 410,
+          "score_question": 0.5955245906100245,
+          "scores_requetes": [
+            0.61776178990232,
+            0.26903098159277317
+          ],
+          "score_max_requetes": 0.61776178990232
+        },
+        {
+          "chunk_id": "fixed-1600-0037",
+          "rang": 1,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 194,
+          "score_question": 0.5510208616571358,
+          "scores_requetes": [
+            0.5880001800473037,
+            0.2680175294894426
+          ],
+          "score_max_requetes": 0.5880001800473037
+        },
+        {
+          "chunk_id": "fixed-1600-0030",
+          "rang": 2,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.5336499683988856,
+          "scores_requetes": [
+            0.5827800329037047,
+            0.3143599797971392
+          ],
+          "score_max_requetes": 0.5827800329037047
+        },
+        {
+          "chunk_id": "fixed-1600-0025",
+          "rang": 3,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 411,
+          "score_question": 0.5349848407781089,
+          "scores_requetes": [
+            0.5725432147694672,
+            0.30214703303094587
+          ],
+          "score_max_requetes": 0.5725432147694672
+        },
+        {
+          "chunk_id": "fixed-1600-0005",
+          "rang": 4,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5295108566756315,
+          "scores_requetes": [
+            0.5407725149629331,
+            0.33303904273877516
+          ],
+          "score_max_requetes": 0.5407725149629331
+        },
+        {
+          "chunk_id": "fixed-1600-0046",
+          "rang": 5,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5318262008168478,
+          "scores_requetes": [
+            0.48382810072526755,
+            0.5215962209820731
+          ],
+          "score_max_requetes": 0.5215962209820731
+        },
+        {
+          "chunk_id": "fixed-1600-0039",
+          "rang": 6,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.4861941781367305,
+          "scores_requetes": [
+            0.44096661740161036,
+            0.42937667804401664
+          ],
+          "score_max_requetes": 0.44096661740161036
+        },
+        {
+          "chunk_id": "fixed-1600-0051",
+          "rang": 7,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.520810650690145,
+          "scores_requetes": [
+            0.4506574621195833,
+            0.4136046716349819
+          ],
+          "score_max_requetes": 0.4506574621195833
+        },
+        {
+          "chunk_id": "fixed-1600-0045",
+          "rang": 8,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.458046939587873,
+          "scores_requetes": [
+            0.3313255979553933,
+            0.4089983383996556
+          ],
+          "score_max_requetes": 0.4089983383996556
+        },
+        {
+          "chunk_id": "fixed-1600-0054",
+          "rang": 9,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.5625438345858116,
+          "scores_requetes": [
+            0.5322477137134461,
+            0.4070577181140508
+          ],
+          "score_max_requetes": 0.5322477137134461
+        }
+      ]
+    },
+    "m20": {
+      "requetes": [
+        "placement ballon penalty position pieds rentree de touche IFAB",
+        "placement du ballon penalty"
+      ],
+      "reproduction": true,
+      "ordre_simule": [
+        "fixed-1600-0054",
+        "fixed-1600-0027",
+        "fixed-1600-0032",
+        "fixed-1600-0055",
+        "fixed-1600-0034",
+        "fixed-1600-0001",
+        "fixed-1600-0026",
+        "fixed-1600-0028",
+        "fixed-1600-0024",
+        "fixed-1600-0030"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0054",
+          "rang": 0,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 408,
+          "score_question": 0.5518920021868636,
+          "scores_requetes": [
+            0.5543632928841524,
+            0.4829796069656627
+          ],
+          "score_max_requetes": 0.5543632928841524
+        },
+        {
+          "chunk_id": "fixed-1600-0027",
+          "rang": 1,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.6004670078412707,
+          "scores_requetes": [
+            0.5521394604877016,
+            0.5728655937384906
+          ],
+          "score_max_requetes": 0.5728655937384906
+        },
+        {
+          "chunk_id": "fixed-1600-0032",
+          "rang": 2,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -1,
+          "tokens": 410,
+          "score_question": 0.6187414257275549,
+          "scores_requetes": [
+            0.5493615021381767,
+            0.4480749530044578
+          ],
+          "score_max_requetes": 0.5493615021381767
+        },
+        {
+          "chunk_id": "fixed-1600-0055",
+          "rang": 3,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5450512188772753,
+          "scores_requetes": [
+            0.5487871418302277,
+            0.4421379081130264
+          ],
+          "score_max_requetes": 0.5487871418302277
+        },
+        {
+          "chunk_id": "fixed-1600-0034",
+          "rang": 4,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.575595325350403,
+          "scores_requetes": [
+            0.5394116524919302,
+            0.44695173963036117
+          ],
+          "score_max_requetes": 0.5394116524919302
+        },
+        {
+          "chunk_id": "fixed-1600-0001",
+          "rang": 5,
+          "distracteur": true,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.4477915334200548,
+          "scores_requetes": [
+            0.4620930432332703,
+            0.4247718930579926
+          ],
+          "score_max_requetes": 0.4620930432332703
+        },
+        {
+          "chunk_id": "fixed-1600-0026",
+          "rang": 6,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -1,
+          "tokens": 410,
+          "score_question": 0.5810983410680981,
+          "scores_requetes": [
+            0.5325998669678726,
+            0.5543136183609453
+          ],
+          "score_max_requetes": 0.5543136183609453
+        },
+        {
+          "chunk_id": "fixed-1600-0028",
+          "rang": 7,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.5439914324851639,
+          "scores_requetes": [
+            0.5289547954398455,
+            0.5235193889911867
+          ],
+          "score_max_requetes": 0.5289547954398455
+        },
+        {
+          "chunk_id": "fixed-1600-0024",
+          "rang": 8,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.546290011906949,
+          "scores_requetes": [
+            0.5085553873200099,
+            0.49983902393406654
+          ],
+          "score_max_requetes": 0.5085553873200099
+        },
+        {
+          "chunk_id": "fixed-1600-0030",
+          "rang": 9,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 408,
+          "score_question": 0.534094613683401,
+          "scores_requetes": [
+            0.5124194387290181,
+            0.4934170279321077
+          ],
+          "score_max_requetes": 0.5124194387290181
+        }
+      ]
+    },
+    "m21": {
+      "requetes": [
+        "gardien penalty pieds position coup de pied de but adversaires position",
+        "coup de pied de but adversaires position"
+      ],
+      "reproduction": true,
+      "ordre_simule": [
+        "fixed-1600-0026",
+        "fixed-1600-0027",
+        "fixed-1600-0029",
+        "fixed-1600-0028",
+        "fixed-1600-0036",
+        "fixed-1600-0034",
+        "fixed-1600-0023",
+        "fixed-1600-0032",
+        "fixed-1600-0024"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0026",
+          "rang": 0,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.6099358471295164,
+          "scores_requetes": [
+            0.5748285700676314,
+            0.4375988570647358
+          ],
+          "score_max_requetes": 0.5748285700676314
+        },
+        {
+          "chunk_id": "fixed-1600-0027",
+          "rang": 1,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -1,
+          "tokens": 410,
+          "score_question": 0.6293312873435855,
+          "scores_requetes": [
+            0.5578287679265502,
+            0.4074464844815751
+          ],
+          "score_max_requetes": 0.5578287679265502
+        },
+        {
+          "chunk_id": "fixed-1600-0029",
+          "rang": 2,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.5659852256473548,
+          "scores_requetes": [
+            0.5202631528397504,
+            0.3421805714970969
+          ],
+          "score_max_requetes": 0.5202631528397504
+        },
+        {
+          "chunk_id": "fixed-1600-0028",
+          "rang": 3,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5516951319375097,
+          "scores_requetes": [
+            0.5128883566788744,
+            0.42387429731625864
+          ],
+          "score_max_requetes": 0.5128883566788744
+        },
+        {
+          "chunk_id": "fixed-1600-0036",
+          "rang": 4,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5228965338977298,
+          "scores_requetes": [
+            0.507370171117087,
+            0.4908558366323109
+          ],
+          "score_max_requetes": 0.507370171117087
+        },
+        {
+          "chunk_id": "fixed-1600-0034",
+          "rang": 5,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -2,
+          "tokens": 409,
+          "score_question": 0.5178889110987428,
+          "scores_requetes": [
+            0.48857831491737613,
+            0.5034394917126233
+          ],
+          "score_max_requetes": 0.5034394917126233
+        },
+        {
+          "chunk_id": "fixed-1600-0023",
+          "rang": 6,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.4617062463706179,
+          "scores_requetes": [
+            0.43354986948819463,
+            0.4796441929703942
+          ],
+          "score_max_requetes": 0.4796441929703942
+        },
+        {
+          "chunk_id": "fixed-1600-0032",
+          "rang": 7,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.46778863247355823,
+          "scores_requetes": [
+            0.4453178516704132,
+            0.4707478596614571
+          ],
+          "score_max_requetes": 0.4707478596614571
+        },
+        {
+          "chunk_id": "fixed-1600-0024",
+          "rang": 8,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5356279017421272,
+          "scores_requetes": [
+            0.4817413527475551,
+            0.47072235983017263
+          ],
+          "score_max_requetes": 0.4817413527475551
+        }
+      ]
+    },
+    "m22": {
+      "requetes": [
+        "gardien infraction penalty avertissement récidive tireur corner touche ballon main",
+        "tireur corner retouche ballon main"
+      ],
+      "reproduction": true,
+      "ordre_simule": [
+        "fixed-1600-0007",
+        "fixed-1600-0029",
+        "fixed-1600-0031",
+        "fixed-1600-0055",
+        "fixed-1600-0010",
+        "fixed-1600-0053",
+        "fixed-1600-0036",
+        "fixed-1600-0037",
+        "fixed-1600-0056",
+        "fixed-1600-0059",
+        "fixed-1600-0032"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0007",
+          "rang": 0,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": 0,
+          "tokens": 407,
+          "score_question": 0.6175596127317533,
+          "scores_requetes": [
+            0.6130781882514399,
+            0.33672558095747507
+          ],
+          "score_max_requetes": 0.6130781882514399
+        },
+        {
+          "chunk_id": "fixed-1600-0029",
+          "rang": 1,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.6456329702882089,
+          "scores_requetes": [
+            0.5905572954248399,
+            0.29506902172328164
+          ],
+          "score_max_requetes": 0.5905572954248399
+        },
+        {
+          "chunk_id": "fixed-1600-0031",
+          "rang": 2,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.6339867263754942,
+          "scores_requetes": [
+            0.5905373220010898,
+            0.2945891379510455
+          ],
+          "score_max_requetes": 0.5905373220010898
+        },
+        {
+          "chunk_id": "fixed-1600-0055",
+          "rang": 3,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": -1,
+          "tokens": 410,
+          "score_question": 0.5935749780879302,
+          "scores_requetes": [
+            0.5902764482741079,
+            0.34430718833126833
+          ],
+          "score_max_requetes": 0.5902764482741079
+        },
+        {
+          "chunk_id": "fixed-1600-0010",
+          "rang": 4,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.6042669852076108,
+          "scores_requetes": [
+            0.589661732257739,
+            0.3275935618632147
+          ],
+          "score_max_requetes": 0.589661732257739
+        },
+        {
+          "chunk_id": "fixed-1600-0053",
+          "rang": 5,
+          "distracteur": true,
+          "statut": "non_concluant",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5952607725252397,
+          "scores_requetes": [
+            0.5758295198957915,
+            0.3072812700709822
+          ],
+          "score_max_requetes": 0.5758295198957915
+        },
+        {
+          "chunk_id": "fixed-1600-0036",
+          "rang": 6,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5785226818970267,
+          "scores_requetes": [
+            0.5653125134734538,
+            0.4625106165479253
+          ],
+          "score_max_requetes": 0.5653125134734538
+        },
+        {
+          "chunk_id": "fixed-1600-0037",
+          "rang": 7,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": -1,
+          "tokens": 194,
+          "score_question": 0.6201965229024708,
+          "scores_requetes": [
+            0.5761710476140588,
+            0.44022449867218366
+          ],
+          "score_max_requetes": 0.5761710476140588
+        },
+        {
+          "chunk_id": "fixed-1600-0056",
+          "rang": 8,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": -1,
+          "tokens": 411,
+          "score_question": 0.5522644237922343,
+          "scores_requetes": [
+            0.5553393467839655,
+            0.4154513812942334
+          ],
+          "score_max_requetes": 0.5553393467839655
+        },
+        {
+          "chunk_id": "fixed-1600-0059",
+          "rang": 9,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": -1,
+          "tokens": 62,
+          "score_question": 0.43305244482177285,
+          "scores_requetes": [
+            0.4141936707151327,
+            0.4070992162330418
+          ],
+          "score_max_requetes": 0.4141936707151327
+        },
+        {
+          "chunk_id": "fixed-1600-0032",
+          "rang": 10,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": -1,
+          "tokens": 410,
+          "score_question": 0.470797953996691,
+          "scores_requetes": [
+            0.4736463002152372,
+            0.4017119738773288
+          ],
+          "score_max_requetes": 0.4736463002152372
+        }
+      ]
+    },
+    "m23": {
+      "requetes": [
+        "tir au but double contact tireur Loi 10 IFAB",
+        "tir au but double contact accidentel tireur Loi 10",
+        "penalty double contact accidentel tireur Loi 14"
+      ],
+      "reproduction": true,
+      "ordre_simule": [
+        "fixed-1600-0054",
+        "fixed-1600-0034",
+        "fixed-1600-0040",
+        "fixed-1600-0051",
+        "fixed-1600-0055",
+        "fixed-1600-0050",
+        "fixed-1600-0026",
+        "fixed-1600-0053"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0054",
+          "rang": 0,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": -1,
+          "tokens": 409,
+          "score_question": 0.5553096463388724,
+          "scores_requetes": [
+            0.5512539155757535,
+            0.4787028563301783,
+            0.5188222687643842
+          ],
+          "score_max_requetes": 0.5512539155757535
+        },
+        {
+          "chunk_id": "fixed-1600-0034",
+          "rang": 1,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": -2,
+          "tokens": 410,
+          "score_question": 0.5295226683998837,
+          "scores_requetes": [
+            0.5397415441062241,
+            0.44411480854783236,
+            0.46289763100609693
+          ],
+          "score_max_requetes": 0.5397415441062241
+        },
+        {
+          "chunk_id": "fixed-1600-0040",
+          "rang": 2,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": -2,
+          "tokens": 410,
+          "score_question": 0.5630448416957714,
+          "scores_requetes": [
+            0.5303266355754533,
+            0.4563569209154423,
+            0.4739928833636833
+          ],
+          "score_max_requetes": 0.5303266355754533
+        },
+        {
+          "chunk_id": "fixed-1600-0051",
+          "rang": 3,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": -1,
+          "tokens": 410,
+          "score_question": 0.5737664760683352,
+          "scores_requetes": [
+            0.5261269407524235,
+            0.4774820957443978,
+            0.505980867583007
+          ],
+          "score_max_requetes": 0.5261269407524235
+        },
+        {
+          "chunk_id": "fixed-1600-0055",
+          "rang": 4,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": -1,
+          "tokens": 411,
+          "score_question": 0.4890395226238924,
+          "scores_requetes": [
+            0.5089668092559808,
+            0.4107007391081837,
+            0.4599408395017038
+          ],
+          "score_max_requetes": 0.5089668092559808
+        },
+        {
+          "chunk_id": "fixed-1600-0050",
+          "rang": 5,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": -1,
+          "tokens": 403,
+          "score_question": 0.5039283758170022,
+          "scores_requetes": [
+            0.49728540877901084,
+            0.4622518861932642,
+            0.36933618339946067
+          ],
+          "score_max_requetes": 0.49728540877901084
+        },
+        {
+          "chunk_id": "fixed-1600-0026",
+          "rang": 6,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": -1,
+          "tokens": 411,
+          "score_question": 0.5526492734869625,
+          "scores_requetes": [
+            0.47360668366475117,
+            0.3953229455306747,
+            0.5305910880130611
+          ],
+          "score_max_requetes": 0.5305910880130611
+        },
+        {
+          "chunk_id": "fixed-1600-0053",
+          "rang": 7,
+          "distracteur": false,
+          "statut": "non_concluant",
+          "delta": -2,
+          "tokens": 410,
+          "score_question": 0.5977431157926156,
+          "scores_requetes": [
+            0.5069445993359587,
+            0.4309312906728504,
+            0.5206494205648747
+          ],
+          "score_max_requetes": 0.5206494205648747
+        }
+      ]
+    },
+    "m24": {
+      "requetes": [
+        "IFAB lois du jeu faute joueur agent exterieur reprise",
+        "lois du jeu faute contre agent exterieur reprise",
+        "lois du jeu faute contre agent exterieur reprise"
+      ],
+      "reproduction": true,
+      "ordre_simule": [
+        "fixed-1600-0046",
+        "fixed-1600-0012",
+        "fixed-1600-0030",
+        "fixed-1600-0039",
+        "fixed-1600-0005",
+        "fixed-1600-0001",
+        "fixed-1600-0022"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0046",
+          "rang": 0,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5017893710042021,
+          "scores_requetes": [
+            0.5761357308067523,
+            0.5019331069694483,
+            0.5019331069694483
+          ],
+          "score_max_requetes": 0.5761357308067523
+        },
+        {
+          "chunk_id": "fixed-1600-0012",
+          "rang": 1,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.4590465575568522,
+          "scores_requetes": [
+            0.5478636628361148,
+            0.4357147576609436,
+            0.4357147576609436
+          ],
+          "score_max_requetes": 0.5478636628361148
+        },
+        {
+          "chunk_id": "fixed-1600-0030",
+          "rang": 2,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.5250383830079487,
+          "scores_requetes": [
+            0.5464557722733878,
+            0.4600206294135326,
+            0.4600206294135326
+          ],
+          "score_max_requetes": 0.5464557722733878
+        },
+        {
+          "chunk_id": "fixed-1600-0039",
+          "rang": 3,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5136873385154108,
+          "scores_requetes": [
+            0.5463009478843961,
+            0.4636701726236776,
+            0.4636701726236776
+          ],
+          "score_max_requetes": 0.5463009478843961
+        },
+        {
+          "chunk_id": "fixed-1600-0005",
+          "rang": 4,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.526852521883053,
+          "scores_requetes": [
+            0.5411788702556427,
+            0.45896032777848333,
+            0.45896032777848333
+          ],
+          "score_max_requetes": 0.5411788702556427
+        },
+        {
+          "chunk_id": "fixed-1600-0001",
+          "rang": 5,
+          "distracteur": true,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.4422253703489894,
+          "scores_requetes": [
+            0.4579626411548194,
+            0.381282492584409,
+            0.381282492584409
+          ],
+          "score_max_requetes": 0.4579626411548194
+        },
+        {
+          "chunk_id": "fixed-1600-0022",
+          "rang": 6,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.4849081660247458,
+          "scores_requetes": [
+            0.5152094566307264,
+            0.45829169904447203,
+            0.45829169904447203
+          ],
+          "score_max_requetes": 0.5152094566307264
+        }
+      ]
+    },
+    "m25": {
+      "requetes": [
+        "gardien de butt delai 5 secondes coup de franc indirect hors jeu",
+        "coup de pied de but hors jeu"
+      ],
+      "reproduction": true,
+      "ordre_simule": [
+        "fixed-1600-0035",
+        "fixed-1600-0030",
+        "fixed-1600-0054",
+        "fixed-1600-0033",
+        "fixed-1600-0007",
+        "fixed-1600-0005",
+        "fixed-1600-0004",
+        "fixed-1600-0034",
+        "fixed-1600-0021"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0035",
+          "rang": 0,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.6362811665938093,
+          "scores_requetes": [
+            0.560451215411255,
+            0.5368164154081764
+          ],
+          "score_max_requetes": 0.560451215411255
+        },
+        {
+          "chunk_id": "fixed-1600-0030",
+          "rang": 1,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.5747693214362974,
+          "scores_requetes": [
+            0.5527570609748479,
+            0.5257453622549257
+          ],
+          "score_max_requetes": 0.5527570609748479
+        },
+        {
+          "chunk_id": "fixed-1600-0054",
+          "rang": 2,
+          "distracteur": false,
+          "statut": "genant",
+          "delta": 1,
+          "tokens": 409,
+          "score_question": 0.5994473936620729,
+          "scores_requetes": [
+            0.5320285275697175,
+            0.4682236735836163
+          ],
+          "score_max_requetes": 0.5320285275697175
+        },
+        {
+          "chunk_id": "fixed-1600-0033",
+          "rang": 3,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.6046229232984164,
+          "scores_requetes": [
+            0.5285654350488197,
+            0.4593957413538565
+          ],
+          "score_max_requetes": 0.5285654350488197
+        },
+        {
+          "chunk_id": "fixed-1600-0007",
+          "rang": 4,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 407,
+          "score_question": 0.5343513079189688,
+          "scores_requetes": [
+            0.5233016166942858,
+            0.4459517643606396
+          ],
+          "score_max_requetes": 0.5233016166942858
+        },
+        {
+          "chunk_id": "fixed-1600-0005",
+          "rang": 5,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5469543141192384,
+          "scores_requetes": [
+            0.5157415460538299,
+            0.5579243813877647
+          ],
+          "score_max_requetes": 0.5579243813877647
+        },
+        {
+          "chunk_id": "fixed-1600-0004",
+          "rang": 6,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 408,
+          "score_question": 0.5343114718385679,
+          "scores_requetes": [
+            0.48499264036326434,
+            0.5542477309110521
+          ],
+          "score_max_requetes": 0.5542477309110521
+        },
+        {
+          "chunk_id": "fixed-1600-0034",
+          "rang": 7,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.6095286220598438,
+          "scores_requetes": [
+            0.51093036993318,
+            0.5522817083972075
+          ],
+          "score_max_requetes": 0.5522817083972075
+        },
+        {
+          "chunk_id": "fixed-1600-0021",
+          "rang": 8,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5115207893253982,
+          "scores_requetes": [
+            0.4779642997682652,
+            0.5341380929514502
+          ],
+          "score_max_requetes": 0.5341380929514502
+        }
+      ]
+    },
+    "m26": {
+      "requetes": [
+        "rentrée de touche sanction antijeu distance corner infraction",
+        "corner infractions et sanctions"
+      ],
+      "reproduction": true,
+      "ordre_simule": [
+        "fixed-1600-0055",
+        "fixed-1600-0054",
+        "fixed-1600-0036",
+        "fixed-1600-0034",
+        "fixed-1600-0033",
+        "fixed-1600-0004",
+        "fixed-1600-0056",
+        "fixed-1600-0058",
+        "fixed-1600-0037",
+        "fixed-1600-0053"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0055",
+          "rang": 0,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5875287961328838,
+          "scores_requetes": [
+            0.5389718806151227,
+            0.47652605702136214
+          ],
+          "score_max_requetes": 0.5389718806151227
+        },
+        {
+          "chunk_id": "fixed-1600-0054",
+          "rang": 1,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 408,
+          "score_question": 0.5209170108791168,
+          "scores_requetes": [
+            0.5117821591708035,
+            0.3984685355720606
+          ],
+          "score_max_requetes": 0.5117821591708035
+        },
+        {
+          "chunk_id": "fixed-1600-0036",
+          "rang": 2,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.5305939263864756,
+          "scores_requetes": [
+            0.5065393515460909,
+            0.5758833977730237
+          ],
+          "score_max_requetes": 0.5758833977730237
+        },
+        {
+          "chunk_id": "fixed-1600-0034",
+          "rang": 3,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.5881926186542193,
+          "scores_requetes": [
+            0.4987304001348763,
+            0.4760339775783879
+          ],
+          "score_max_requetes": 0.4987304001348763
+        },
+        {
+          "chunk_id": "fixed-1600-0033",
+          "rang": 4,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.5797879934691418,
+          "scores_requetes": [
+            0.48472999571415554,
+            0.40309124389794304
+          ],
+          "score_max_requetes": 0.48472999571415554
+        },
+        {
+          "chunk_id": "fixed-1600-0004",
+          "rang": 5,
+          "distracteur": true,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 408,
+          "score_question": 0.49239318464459764,
+          "scores_requetes": [
+            0.4454016036054835,
+            0.4698722687991661
+          ],
+          "score_max_requetes": 0.4698722687991661
+        },
+        {
+          "chunk_id": "fixed-1600-0056",
+          "rang": 6,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5266982524139481,
+          "scores_requetes": [
+            0.47855087446843503,
+            0.5719375187329012
+          ],
+          "score_max_requetes": 0.5719375187329012
+        },
+        {
+          "chunk_id": "fixed-1600-0058",
+          "rang": 7,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.4963821593245827,
+          "scores_requetes": [
+            0.44381614194180835,
+            0.5350687921990116
+          ],
+          "score_max_requetes": 0.5350687921990116
+        },
+        {
+          "chunk_id": "fixed-1600-0037",
+          "rang": 8,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -1,
+          "tokens": 194,
+          "score_question": 0.5397017799314556,
+          "scores_requetes": [
+            0.44509623374467927,
+            0.5161676819914239
+          ],
+          "score_max_requetes": 0.5161676819914239
+        },
+        {
+          "chunk_id": "fixed-1600-0053",
+          "rang": 9,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5386466728961193,
+          "scores_requetes": [
+            0.4677770570220173,
+            0.5055876982274403
+          ],
+          "score_max_requetes": 0.5055876982274403
+        }
+      ]
+    },
+    "m27": {
+      "requetes": [
+        "rentrée de touche directe dans le but adverse"
+      ],
+      "reproduction": true,
+      "ordre_simule": [
+        "fixed-1600-0032",
+        "fixed-1600-0054",
+        "fixed-1600-0034",
+        "fixed-1600-0033",
+        "fixed-1600-0030"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0032",
+          "rang": 0,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 411,
+          "score_question": 0.7057027156876604,
+          "scores_requetes": [
+            0.6312744486323174
+          ],
+          "score_max_requetes": 0.6312744486323174
+        },
+        {
+          "chunk_id": "fixed-1600-0054",
+          "rang": 1,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.5787765639965736,
+          "scores_requetes": [
+            0.5916280004212517
+          ],
+          "score_max_requetes": 0.5916280004212517
+        },
+        {
+          "chunk_id": "fixed-1600-0034",
+          "rang": 2,
+          "distracteur": false,
+          "statut": "genant",
+          "delta": 1,
+          "tokens": 410,
+          "score_question": 0.5800865198903896,
+          "scores_requetes": [
+            0.5570364037365123
+          ],
+          "score_max_requetes": 0.5570364037365123
+        },
+        {
+          "chunk_id": "fixed-1600-0033",
+          "rang": 3,
+          "distracteur": false,
+          "statut": "genant",
+          "delta": 1,
+          "tokens": 410,
+          "score_question": 0.5869893751465838,
+          "scores_requetes": [
+            0.5561622248415794
+          ],
+          "score_max_requetes": 0.5561622248415794
+        },
+        {
+          "chunk_id": "fixed-1600-0030",
+          "rang": 4,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.5423630768478317,
+          "scores_requetes": [
+            0.5491466173648216
+          ],
+          "score_max_requetes": 0.5491466173648216
+        }
+      ]
+    },
+    "m28": {
+      "requetes": [
+        "coup de pied de but but direct corner contre son camp"
+      ],
+      "reproduction": true,
+      "ordre_simule": [
+        "fixed-1600-0036",
+        "fixed-1600-0037",
+        "fixed-1600-0056",
+        "fixed-1600-0034",
+        "fixed-1600-0023",
+        "fixed-1600-0033"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0036",
+          "rang": 0,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -2,
+          "tokens": 410,
+          "score_question": 0.6529826400108617,
+          "scores_requetes": [
+            0.5587882341153794
+          ],
+          "score_max_requetes": 0.5587882341153794
+        },
+        {
+          "chunk_id": "fixed-1600-0037",
+          "rang": 1,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 194,
+          "score_question": 0.6259883494225059,
+          "scores_requetes": [
+            0.5351972613566341
+          ],
+          "score_max_requetes": 0.5351972613566341
+        },
+        {
+          "chunk_id": "fixed-1600-0056",
+          "rang": 2,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.606576227557859,
+          "scores_requetes": [
+            0.5177305223960679
+          ],
+          "score_max_requetes": 0.5177305223960679
+        },
+        {
+          "chunk_id": "fixed-1600-0034",
+          "rang": 3,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -1,
+          "tokens": 409,
+          "score_question": 0.664626719728312,
+          "scores_requetes": [
+            0.5057552331131162
+          ],
+          "score_max_requetes": 0.5057552331131162
+        },
+        {
+          "chunk_id": "fixed-1600-0023",
+          "rang": 4,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5778293337280948,
+          "scores_requetes": [
+            0.5040987034309304
+          ],
+          "score_max_requetes": 0.5040987034309304
+        },
+        {
+          "chunk_id": "fixed-1600-0033",
+          "rang": 5,
+          "distracteur": true,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.5131180101434669,
+          "scores_requetes": [
+            0.3538395889436795
+          ],
+          "score_max_requetes": 0.3538395889436795
+        }
+      ]
+    },
+    "m29": {
+      "requetes": [
+        "coup de pied de but propre but corner"
+      ],
+      "reproduction": true,
+      "ordre_simule": [
+        "fixed-1600-0036",
+        "fixed-1600-0056",
+        "fixed-1600-0034",
+        "fixed-1600-0037",
+        "fixed-1600-0035"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0036",
+          "rang": 0,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5761714072222299,
+          "scores_requetes": [
+            0.5813292235840758
+          ],
+          "score_max_requetes": 0.5813292235840758
+        },
+        {
+          "chunk_id": "fixed-1600-0056",
+          "rang": 1,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 411,
+          "score_question": 0.49238312857563465,
+          "scores_requetes": [
+            0.5533193632008307
+          ],
+          "score_max_requetes": 0.5533193632008307
+        },
+        {
+          "chunk_id": "fixed-1600-0034",
+          "rang": 2,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -1,
+          "tokens": 410,
+          "score_question": 0.5952402884948289,
+          "scores_requetes": [
+            0.5134330048035686
+          ],
+          "score_max_requetes": 0.5134330048035686
+        },
+        {
+          "chunk_id": "fixed-1600-0037",
+          "rang": 3,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 194,
+          "score_question": 0.5572015799677301,
+          "scores_requetes": [
+            0.504858348878094
+          ],
+          "score_max_requetes": 0.504858348878094
+        },
+        {
+          "chunk_id": "fixed-1600-0035",
+          "rang": 4,
+          "distracteur": false,
+          "statut": "genant",
+          "delta": 1,
+          "tokens": 410,
+          "score_question": 0.5726783982163647,
+          "scores_requetes": [
+            0.47029884753240886
+          ],
+          "score_max_requetes": 0.47029884753240886
+        }
+      ]
+    },
+    "m30": {
+      "requetes": [
+        "corner procedure IFAB VAR wrong corner 2026 2027"
+      ],
+      "reproduction": true,
+      "ordre_simule": [
+        "fixed-1600-0041",
+        "fixed-1600-0056",
+        "fixed-1600-0036",
+        "fixed-1600-0058",
+        "fixed-1600-0037",
+        "fixed-1600-0002"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "fixed-1600-0041",
+          "rang": 0,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5779627446292632,
+          "scores_requetes": [
+            0.5371594651549152
+          ],
+          "score_max_requetes": 0.5371594651549152
+        },
+        {
+          "chunk_id": "fixed-1600-0056",
+          "rang": 1,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.5634146303669167,
+          "scores_requetes": [
+            0.5144766270858249
+          ],
+          "score_max_requetes": 0.5144766270858249
+        },
+        {
+          "chunk_id": "fixed-1600-0036",
+          "rang": 2,
+          "distracteur": false,
+          "statut": "utile",
+          "delta": -1,
+          "tokens": 410,
+          "score_question": 0.5438107366276111,
+          "scores_requetes": [
+            0.4941347888127844
+          ],
+          "score_max_requetes": 0.4941347888127844
+        },
+        {
+          "chunk_id": "fixed-1600-0058",
+          "rang": 3,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 409,
+          "score_question": 0.5236112666559921,
+          "scores_requetes": [
+            0.45012465000042484
+          ],
+          "score_max_requetes": 0.45012465000042484
+        },
+        {
+          "chunk_id": "fixed-1600-0037",
+          "rang": 4,
+          "distracteur": false,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 194,
+          "score_question": 0.49040904755029835,
+          "scores_requetes": [
+            0.44980805625264497
+          ],
+          "score_max_requetes": 0.44980805625264497
+        },
+        {
+          "chunk_id": "fixed-1600-0002",
+          "rang": 5,
+          "distracteur": true,
+          "statut": "neutre",
+          "delta": 0,
+          "tokens": 410,
+          "score_question": 0.4702575614222838,
+          "scores_requetes": [
+            0.3663146250871946
+          ],
+          "score_max_requetes": 0.3663146250871946
+        }
+      ]
+    }
+  }
+}
