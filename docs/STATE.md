@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-08 (M5b1 mesuré dans Actions + M5b2 élagage par pertinence implémenté en local, 0 appel LLM). Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-08 (M5c1 figé en local sur `m5c-evaluer`, 0 appel LLM). Ce fichier est écrasé sur place à chaque fin de tâche.
 
 
 
@@ -8,7 +8,7 @@ Mis à jour : 2026-12-08 (M5b1 mesuré dans Actions + M5b2 élagage par pertinen
 
 • **`origin/main` (`0395504`) :** M0 (`b7eb3f4`), M1 (PR #4, `cc805f7`), M2 (PR #9, `6520b63`), M3 (PR #11, `ee31f16`), M4a+M4b (PR #13, `8ebcc7d`), M4c1 (PR #14, `03f1d4f`) et M4c2 (PR #15, `0395504`) fusionnés ; PR #12 : règles de style de la session Architecture.
 
-• **Jalon courant : M5b2 (sur `m5b-pertinence`, code local prêt, 0 appel LLM).** M5b1 exécuté dans Actions (`48013732960`, `30/30` ordres reproduits, scores versionnés en `9e6a015` dans `data/eval/m5-relevance-scores.json` ; AUC `utile>neutre` = `0,574` question, `0,637` relatif au meilleur chunk, `0,644` max requêtes vs `0,585` rang). M5b2 ajoute le niveau `pertinence` (`pert-05`, `pert-08`, `120` variantes sur M3) dans `lab/ablation.py`, `--politiques` dans `lab/policy_report.py` et l'option `pertinence` dans `.github/workflows/ablation-run.yml`. M5a terminé : `180/180` réponses et `180/180` notes ; aucune des 3 politiques (`top-3`, `top-5`, `oracle`) ne garde la qualité.
+• **Jalon courant : M5c1 (sur `m5c-evaluer`, local, 0 appel LLM).** Les 53 contextes `evaluer` du run M3 (`47568637494`, `170 665` tokens = `62 %` du run contre `37 %` pour `repondre`) sont figés dans `data/eval/m3-evaluer-contexts.json` via `freeze_contexts(..., node="evaluer")` et `--node evaluer` dans `lab/ablation.py` (53/53 SHA-256 reconstruits à l'identique, 366 segments chunk). M5b2 mesuré dans Actions (`643a57d`, `d86e657`, 25 questions stables) : `pert-08` 6/6 baisses (`2 403` tokens, `−23 %`, note `1,24`), `pert-05` 9/9 baisses (`1 796` tokens, `−42 %`, note `1,06`), 0 baisse sur prompts identiques au complet. M5b1 (`48013732960`, `9e6a015`) et M5a (`180/180` réponses et notes) terminés.
 
 • **M4 (Ablations) terminé et versionné :** 345 variantes (`data/eval/m4-ablation-answers.jsonl`), 345 notes (`data/eval/m4-ablation-notes.jsonl`), importance par chunk (`data/eval/m4-chunk-importance.json`) : 25 questions stables sur 30 (`m01, m13, m18, m22, m23` instables), 187 retraits stables → **38 utiles** (`15 141` tokens), **144 neutres** (`57 461` tokens), **5 gênants** (`2 049` tokens) ; distracteurs (15) : 1 baisse stable, 12 égaux stables, 2 égaux instables ; bruit aléatoire estimé `6 / 187 = 0,0321`.
 
@@ -42,7 +42,7 @@ Mis à jour : 2026-12-08 (M5b1 mesuré dans Actions + M5b2 élagage par pertinen
 
 ## 3. Prochaine étape
 
-**1.** **Revue M5b2, fusion PR `m5b-pertinence` → `main` et lancement Actions `ablation-run` (`niveaux: pertinence`, `120` appels)** puis `ablation-judge` sur accord de Mathis.
+**1.** **Revue M5c1, fusion PR `m5c-evaluer` → `main` et conception de M5c2 (rejeu / réduction des contextes `evaluer`)** sur accord de Mathis.
 
 **2.** **Ticket optionnel M2 (dette mineure) :** tracer réessais et durées dans `agent/trace.py`, restaurer `answers.jsonl` entre runs, écrire les traces de `tests/test_real_agent.py` dans l'artefact.
 

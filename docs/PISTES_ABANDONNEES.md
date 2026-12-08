@@ -45,3 +45,5 @@ Ce fichier liste en **1 ligne factuelle par piste** les choix testés puis écar
 • **◾️ Seuil de 15 questions enchaînées (M3d1a) :** abandonné le 05/12 (11 réellement enchaînées après relecture, 6 fausses étiquettes sur 17 ; décision Mathis 05/12, seuil abaissé à 11).
 
 • **◾️ Barème explicite `v1` du juge (M3) :** écarté le 05/12 (gain possible 3 désaccords sur 49 notes communes M2 + M3, tous « juge plus sévère » ; exigerait un nouveau run Actions et de nouvelles notes humaines ; une sévérité constante ne biaise pas les comparaisons M4/M5 ; décision Mathis).
+
+• **◾️ Changer la taille de chunk pour réduire le contexte :** écarté le 08/12 (run `46985891650`, 40 questions : `fixed-800` à 10 chunks = 2 110 tokens et recall@5 0,875, identique à `fixed-1600` à 5 chunks = 2 105 tokens ; `structure` à 10 chunks −21 % de tokens mais 0,73 contre 0,80 sur 15 questions multi-étapes ; distracteurs plantés incompatibles hors `fixed-1600`).

@@ -1,6 +1,6 @@
-# Spécification M5 — Politiques de contexte (`repondre`)
+# Spécification M5 — Politiques de contexte (`repondre` & `evaluer`)
 
-Statut : **M5a terminé** (180/180 réponses, 180/180 notes, rapport comparatif produit), **M5b1 exécuté dans Actions** (30/30 ordres reproduits, scores versionnés en `9e6a015`) et **M5b2 implémenté en local** (0 appel LLM) sur la branche `m5b-pertinence`.
+Statut : **M5a terminé**, **M5b1 & M5b2 mesurés dans Actions** (`643a57d`, `d86e657`), **M5c1 implémenté en local** (0 appel LLM) sur la branche `m5c-evaluer`.
 
 ## 1. But
 
@@ -83,3 +83,16 @@ L'ordre des chunks est celui des segments `type == "chunk"` du contexte figé (`
   - `run_ablation(..., relevance_path=DEFAULT_RELEVANCE_PATH)` et CLI `--relevance` activent ce niveau uniquement si `"pertinence"` est demandé (`120` variantes sur M3 : `55,9 %` et `76,2 %` des tokens de chunks gardés, `2` et `8` questions inchangées).
 - **`lab/policy_report.py` :** paramètre `politiques: Sequence[str] = POLICIES` dans `compute_policy_report` et option CLI `--politiques` (défaut `top-3,top-5,oracle`).
 - **`.github/workflows/ablation-run.yml` :** option `pertinence` ajoutée à `niveaux` et `'data/eval/m5-relevance-scores.json'` ajouté dans les 3 `hashFiles` du cache. Comme les caches Actions sont isolés par branche, `m5b-pertinence` ne partage pas le cache de `m5-politiques` (`120` appels prévus).
+
+## 8. M5b2 (résultats) & M5c — Contextes `evaluer`
+
+- **Résultats M5b2 dans Actions (`643a57d`, `d86e657`) sur les 25 questions stables (baisses `rep-1` / `rep-2` vs M3) :**
+  - `pert-08` : `6 / 6` baisses (`2 403` tokens de prompt moyens, `−23 %`, note moyenne `1,24`) ;
+  - `pert-05` : `9 / 9` baisses (`1 796` tokens de prompt moyens, `−42 %`, note moyenne `1,06`) ;
+  - aucune baisse sur les prompts identiques au complet.
+- **Répartition des tokens par étape sur le run M3 (`47568637494`, 113 traces) :**
+  - `repondre` : `37 %` des tokens de prompt ;
+  - `evaluer` : `62 %` des tokens de prompt (`53` appels pour `170 665` tokens, `95 %` de chunks) ; répartition par question : `13 × 1` appel, `11 × 2`, `6 × 3` ; segments : `53` `system`, `53` `question`, `366` `chunk`, `53` `history`, `0` `tool_output` (`0` `parse_error`). Décisions `"assez"` : appel 1 (`13` `true`, `17` `false`), appel 2 (`11` `true`, `6` `false`), appel 3 (`1` `true`, `5` `false`, ignorée par `route_after_evaluer` dès `tours >= MAX_TOURS = 2`).
+- **M5c1 — Gel des contextes `evaluer` (`lab/ablation.py`, 0 appel LLM) :**
+  - `freeze_contexts(..., node="evaluer")` (et CLI `freeze --node evaluer`) produit `data/eval/m3-evaluer-contexts.json` (`variant`, `run`, `node="evaluer"`, `questions` indexé par nom de trace `m09-4`, ordonné par `qid` puis numéro d'appel, avec `qid`, `rang_evaluer`, `segments` sans texte sur les chunks, `prompt_sha256`, `decision_m3`). Lève `ValueError` si `node` invalide, question sans trace `evaluer` ou `"assez"` absent.
+  - Fixtures : `tests/fixtures/m3-traces-mini/` (`m09-1` à `m09-5`) pour `test_freeze_evaluer_counts`.
