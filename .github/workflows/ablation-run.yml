@@ -17,6 +17,7 @@ on:
           - bruit,groupe,chunk
           - politique
           - pertinence
+          - evaluer
       max_calls:
         description: "Plafond d'appels LLM réels (défaut 120 = bruit + groupe)"
         required: false
@@ -57,9 +58,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .cache/ablation-llm.json
-          key: ablation-llm-${{ runner.os }}-${{ hashFiles('lab/ablation.py', 'agent/config.py', 'agent/llm.py', 'data/eval/m3-repondre-contexts.json', 'data/eval/m4-chunk-importance.json', 'data/eval/m5-relevance-scores.json', 'data/corpus/pages.jsonl') }}-${{ github.run_id }}
+          key: ablation-llm-${{ runner.os }}-${{ hashFiles('lab/ablation.py', 'agent/config.py', 'agent/llm.py', 'data/eval/m3-repondre-contexts.json', 'data/eval/m3-evaluer-contexts.json', 'data/eval/m4-chunk-importance.json', 'data/eval/m5-relevance-scores.json', 'data/corpus/pages.jsonl') }}-${{ github.run_id }}
           restore-keys: |
-            ablation-llm-${{ runner.os }}-${{ hashFiles('lab/ablation.py', 'agent/config.py', 'agent/llm.py', 'data/eval/m3-repondre-contexts.json', 'data/eval/m4-chunk-importance.json', 'data/eval/m5-relevance-scores.json', 'data/corpus/pages.jsonl') }}-
+            ablation-llm-${{ runner.os }}-${{ hashFiles('lab/ablation.py', 'agent/config.py', 'agent/llm.py', 'data/eval/m3-repondre-contexts.json', 'data/eval/m3-evaluer-contexts.json', 'data/eval/m4-chunk-importance.json', 'data/eval/m5-relevance-scores.json', 'data/corpus/pages.jsonl') }}-
             ablation-llm-${{ runner.os }}-
 
       - name: Lancer l'ablation
@@ -88,7 +89,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: .cache/ablation-llm.json
-          key: ablation-llm-${{ runner.os }}-${{ hashFiles('lab/ablation.py', 'agent/config.py', 'agent/llm.py', 'data/eval/m3-repondre-contexts.json', 'data/eval/m4-chunk-importance.json', 'data/eval/m5-relevance-scores.json', 'data/corpus/pages.jsonl') }}-${{ github.run_id }}
+          key: ablation-llm-${{ runner.os }}-${{ hashFiles('lab/ablation.py', 'agent/config.py', 'agent/llm.py', 'data/eval/m3-repondre-contexts.json', 'data/eval/m3-evaluer-contexts.json', 'data/eval/m4-chunk-importance.json', 'data/eval/m5-relevance-scores.json', 'data/corpus/pages.jsonl') }}-${{ github.run_id }}
 
       - name: Vérifier summary.json et écrire le résumé
         if: ${{ always() }}

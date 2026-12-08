@@ -21,15 +21,17 @@ WORKFLOW_PATH = Path(".github/workflows/ablation-run.yml")
 CACHE_KEY = (
     "ablation-llm-${{ runner.os }}-"
     "${{ hashFiles('lab/ablation.py', 'agent/config.py', 'agent/llm.py', "
-    "'data/eval/m3-repondre-contexts.json', 'data/eval/m4-chunk-importance.json', "
-    "'data/eval/m5-relevance-scores.json', 'data/corpus/pages.jsonl') }}"
+    "'data/eval/m3-repondre-contexts.json', 'data/eval/m3-evaluer-contexts.json', "
+    "'data/eval/m4-chunk-importance.json', 'data/eval/m5-relevance-scores.json', "
+    "'data/corpus/pages.jsonl') }}"
     "-${{ github.run_id }}"
 )
 CACHE_RESTORE_KEYS = (
     "ablation-llm-${{ runner.os }}-"
     "${{ hashFiles('lab/ablation.py', 'agent/config.py', 'agent/llm.py', "
-    "'data/eval/m3-repondre-contexts.json', 'data/eval/m4-chunk-importance.json', "
-    "'data/eval/m5-relevance-scores.json', 'data/corpus/pages.jsonl') }}-\n"
+    "'data/eval/m3-repondre-contexts.json', 'data/eval/m3-evaluer-contexts.json', "
+    "'data/eval/m4-chunk-importance.json', 'data/eval/m5-relevance-scores.json', "
+    "'data/corpus/pages.jsonl') }}-\n"
     "ablation-llm-${{ runner.os }}-\n"
 )
 
@@ -69,6 +71,7 @@ def test_workflow_ablation_entrees() -> None:
         "bruit,groupe,chunk",
         "politique",
         "pertinence",
+        "evaluer",
     ]
 
     assert inputs["max_calls"]["type"] == "string"
@@ -189,3 +192,18 @@ def test_workflow_ablation_pertinence() -> None:
     assert "'data/eval/m5-relevance-scores.json'" in restore_with["key"]
     assert "'data/eval/m5-relevance-scores.json'" in restore_with["restore-keys"]
     assert "'data/eval/m5-relevance-scores.json'" in save_with["key"]
+
+
+def test_workflow_ablation_evaluer() -> None:
+    """Vérifie que l'option evaluer est proposée et que m3-evaluer-contexts.json est dans les 3 hashFiles."""
+    wf = _load_workflow()
+    on_block = wf.get("on", wf.get(True))
+    options = on_block["workflow_dispatch"]["inputs"]["niveaux"]["options"]
+    assert "evaluer" in options
+
+    steps = _steps_by_name(wf)
+    restore_with = steps["Restaurer le cache LLM ablation"]["with"]
+    save_with = steps["Enregistrer le cache LLM ablation"]["with"]
+    assert "'data/eval/m3-evaluer-contexts.json'" in restore_with["key"]
+    assert "'data/eval/m3-evaluer-contexts.json'" in restore_with["restore-keys"]
+    assert "'data/eval/m3-evaluer-contexts.json'" in save_with["key"]
