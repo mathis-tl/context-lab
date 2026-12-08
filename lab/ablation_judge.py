@@ -25,7 +25,7 @@ from agent.llm import (
     load_llm_cache,
     print_budget_plan,
 )
-from lab.ablation import DEFAULT_QUESTIONS_M3_PATH, NIVEAUX_ORDRE
+from lab.ablation import DEFAULT_QUESTIONS_M3_PATH, NIVEAUX_M4, NIVEAUX_ORDRE
 from lab.judge_probe import (
     JUDGE_PROMPT_VERSION,
     VALID_NOTES,
@@ -260,7 +260,7 @@ def run_ablation_judge(
     reponses_200 = 0
     notes_counts = {note: 0 for note in sorted(VALID_NOTES)}
     notes_par_niveau: dict[str, dict[str, int]] = {
-        niv: {"juste": 0, "partiel": 0, "faux": 0} for niv in NIVEAUX_ORDRE
+        niv: {"juste": 0, "partiel": 0, "faux": 0} for niv in NIVEAUX_M4
     }
 
     try:

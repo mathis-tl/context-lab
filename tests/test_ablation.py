@@ -11,13 +11,19 @@ import pytest
 from agent.config import AGENT_LLM
 from agent.graph import chunk_segment
 from agent.llm import (
+    FATAL_HTTP_CODES,
     CachedLLMClient,
     FakeLLM,
+    LLMCallError,
     build_llm_params,
     compute_llm_cache_key,
 )
 from agent.trace import assemble_prompt, make_segment
 from lab.ablation import (
+    DEFAULT_IMPORTANCE_PATH,
+    NIVEAUX_M4,
+    NIVEAUX_ORDRE,
+    build_policy_variants,
     build_variants,
     freeze_contexts,
     rebuild_segments,
@@ -513,3 +519,335 @@ def test_run_ablation_sha_faux_refuse_avant_appel(tmp_path: Path) -> None:
         )
     assert fake.call_count == 0
     assert not (out_dir / "ablation-answers.jsonl").exists()
+
+
+def test_policy_variants_counts() -> None:
+    """H3 : 180 variantes politique sur M3 (60/politique), 13 top-5 et 1 oracle identiques au complet, 6 oracles vides."""
+    assert "politique" in NIVEAUX_ORDRE
+    assert "politique" not in NIVEAUX_M4
+    contexts = json.loads(Path("data/eval/m3-repondre-contexts.json").read_text(encoding="utf-8"))
+    importance = json.loads(DEFAULT_IMPORTANCE_PATH.read_text(encoding="utf-8"))
+    pages = load_pages(Path(DEFAULT_PAGES_PATH))
+    chunks_by_id = {c["id"]: c for c in make_chunks(pages, contexts["variant"])}
+
+    all_variants: list[dict] = []
+    identical_to_full = {"top-3": 0, "top-5": 0, "oracle": 0}
+    oracle_no_chunks = 0
+
+    for qid, entry in contexts["questions"].items():
+        segs = rebuild_segments(entry, chunks_by_id)
+        full_prompt, _ = assemble_prompt(segs)
+        total_chunks = sum(1 for s in segs if s["type"] == "chunk")
+        variants = build_policy_variants(qid, segs, importance["questions"][qid])
+        assert [v["variante"] for v in variants] == [
+            "top-3-rep-1",
+            "top-3-rep-2",
+            "top-5-rep-1",
+            "top-5-rep-2",
+            "oracle-rep-1",
+            "oracle-rep-2",
+        ]
+        assert all(v["niveau"] == "politique" for v in variants)
+        for v in variants:
+            if v["repetition"] == 1:
+                pol = v["variante"].removesuffix("-rep-1")
+                if v["prompt"] == full_prompt:
+                    identical_to_full[pol] += 1
+                if pol == "oracle" and len(v["retires"]) == total_chunks:
+                    oracle_no_chunks += 1
+        all_variants.extend(variants)
+
+    assert len(all_variants) == 180
+    for pol in ("top-3", "top-5", "oracle"):
+        assert sum(1 for v in all_variants if v["variante"].startswith(f"{pol}-rep-")) == 60
+    assert identical_to_full["top-5"] == 13
+    assert identical_to_full["oracle"] == 1
+    assert oracle_no_chunks == 6
+
+
+def test_topk_keeps_distractor() -> None:
+    """H1 : top-3 et top-5 gardent min(k, n) non-distracteurs, le distracteur s'il existe, et l'ordre d'origine."""
+    contexts = json.loads(Path("data/eval/m3-repondre-contexts.json").read_text(encoding="utf-8"))
+    importance = json.loads(DEFAULT_IMPORTANCE_PATH.read_text(encoding="utf-8"))
+    pages = load_pages(Path(DEFAULT_PAGES_PATH))
+    chunks_by_id = {c["id"]: c for c in make_chunks(pages, contexts["variant"])}
+
+    distractor_questions = 0
+    for qid, entry in contexts["questions"].items():
+        segs = rebuild_segments(entry, chunks_by_id)
+        imp_q = importance["questions"][qid]
+        imp_by_id = {c["chunk_id"]: c for c in imp_q["chunks"]}
+        chunk_segs = [s for s in segs if s["type"] == "chunk"]
+        non_dist_ids = [s["source"] for s in chunk_segs if not imp_by_id[s["source"]]["distracteur"]]
+        dist_ids = [s["source"] for s in chunk_segs if imp_by_id[s["source"]]["distracteur"]]
+        if dist_ids:
+            distractor_questions += 1
+
+        variants = {v["variante"]: v for v in build_policy_variants(qid, segs, imp_q)}
+        for k, pol in ((3, "top-3"), (5, "top-5")):
+            v = variants[f"{pol}-rep-1"]
+            retired = set(v["retires"])
+            kept_cids = [s["source"] for s in chunk_segs if s["id"] not in retired]
+            kept_non_dist = [cid for cid in kept_cids if not imp_by_id[cid]["distracteur"]]
+            kept_dist = [cid for cid in kept_cids if imp_by_id[cid]["distracteur"]]
+            assert len(kept_non_dist) == min(k, len(non_dist_ids))
+            assert kept_non_dist == non_dist_ids[:k]
+            assert kept_dist == dist_ids
+            # Ordre d'origine conservé dans le prompt reconstruit
+            kept_segs = [s for s in segs if s["id"] not in retired]
+            expected_prompt, _ = assemble_prompt(kept_segs)
+            assert v["prompt"] == expected_prompt
+
+    assert distractor_questions == 15
+
+
+def test_oracle_uses_negative_delta() -> None:
+    """Oracle garde exactement les chunks avec delta < 0 dans l'ordre d'origine (30 questions)."""
+    contexts = json.loads(Path("data/eval/m3-repondre-contexts.json").read_text(encoding="utf-8"))
+    importance = json.loads(DEFAULT_IMPORTANCE_PATH.read_text(encoding="utf-8"))
+    pages = load_pages(Path(DEFAULT_PAGES_PATH))
+    chunks_by_id = {c["id"]: c for c in make_chunks(pages, contexts["variant"])}
+
+    for qid, entry in contexts["questions"].items():
+        segs = rebuild_segments(entry, chunks_by_id)
+        imp_q = importance["questions"][qid]
+        expected_kept = [c["chunk_id"] for c in imp_q["chunks"] if c["delta"] < 0]
+        variants = {v["variante"]: v for v in build_policy_variants(qid, segs, imp_q)}
+        v = variants["oracle-rep-1"]
+        retired = set(v["retires"])
+        kept_cids = [s["source"] for s in segs if s["type"] == "chunk" and s["id"] not in retired]
+        assert kept_cids == expected_kept
+        expected_prompt, _ = assemble_prompt([s for s in segs if s["id"] not in retired])
+        assert v["prompt"] == expected_prompt
+
+
+def test_policy_identical_prompt_hits_m4_cache(tmp_path: Path) -> None:
+    """H4 : une variante politique de prompt identique au complet réutilise le cache M4 rep-1/rep-2 à 0 appel."""
+    contexts_path, questions_path = _write_synthetic_fixture(tmp_path, n_questions=1)
+    contexts = json.loads(contexts_path.read_text(encoding="utf-8"))
+    entry = contexts["questions"]["q01"]
+    pages = load_pages(Path(DEFAULT_PAGES_PATH))
+    chunks_by_id = {c["id"]: c for c in make_chunks(pages, contexts["variant"])}
+    segs = rebuild_segments(entry, chunks_by_id)
+    full_prompt, _ = assemble_prompt(segs)
+    chunk_ids = [s["source"] for s in segs if s["type"] == "chunk"]
+
+    # Importance synthétique où les 2 chunks ont delta < 0 et sont non-distracteurs :
+    # top-3, top-5 et oracle produisent tous un prompt identique au complet.
+    importance_path = tmp_path / "importance.json"
+    importance_path.write_text(
+        json.dumps(
+            {
+                "questions": {
+                    "q01": {
+                        "reference": "juste",
+                        "stable": True,
+                        "rep_1": "juste",
+                        "rep_2": "juste",
+                        "chunks": [
+                            {"chunk_id": cid, "delta": -1, "statut": "utile", "tokens": 100, "distracteur": False}
+                            for cid in chunk_ids
+                        ],
+                    }
+                }
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+
+    cache_path = tmp_path / "cache.json"
+    cache_entries = {}
+    for rep in (1, 2):
+        key = compute_llm_cache_key(
+            AGENT_LLM["provider"],
+            AGENT_LLM["model"],
+            build_llm_params({**AGENT_LLM, "repetition": rep}),
+            full_prompt,
+        )
+        cache_entries[key] = {"text": json.dumps({"reponse": f"Réponse M4 rep-{rep}", "sources": []})}
+    cache_path.write_text(json.dumps(cache_entries, ensure_ascii=False), encoding="utf-8")
+
+    fake = FakeLLM(['{"reponse": "ne doit pas être appelé", "sources": []}'])
+    out_dir = tmp_path / "out"
+    rc = run_ablation(
+        contexts_path=contexts_path,
+        questions_path=questions_path,
+        out_dir=out_dir,
+        cache_path=cache_path,
+        importance_path=importance_path,
+        max_calls=0,
+        deadline_seconds=780.0,
+        niveaux=("politique",),
+        llm=fake,
+        sleep=lambda _: None,
+    )
+    assert rc == 0
+    assert fake.call_count == 0
+    summary = json.loads((out_dir / "summary.json").read_text(encoding="utf-8"))
+    assert summary["calls_made"] == 0
+    assert summary["cache_hits"] == 6
+    rows = [
+        json.loads(line)
+        for line in (out_dir / "ablation-answers.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert len(rows) == 6
+    assert all(r["from_cache"] is True for r in rows)
+
+
+def test_ablation_retry_exhausted_stops_cleanly(tmp_path: Path) -> None:
+    """HTTP 503 après épuisement des réessais : code 3, arret tracé, reprise depuis le cache."""
+    contexts_path, questions_path = _write_synthetic_fixture(tmp_path, n_questions=1)
+    out_dir = tmp_path / "out"
+    cache_path = tmp_path / "cache.json"
+    clk = FakeClock()
+    calls = 0
+
+    def send_then_503(method: str, url: str, body: bytes | None) -> Reponse:
+        nonlocal calls
+        calls += 1
+        if calls <= 2:
+            return Reponse(200, {}, _gemini_ok_body('{"reponse": "ok", "sources": []}'))
+        return Reponse(503, {}, '{"error": {"status": "UNAVAILABLE"}}')
+
+    rc = run_ablation(
+        contexts_path=contexts_path,
+        questions_path=questions_path,
+        out_dir=out_dir,
+        cache_path=cache_path,
+        max_calls=20,
+        deadline_seconds=780.0,
+        niveaux=("bruit", "groupe"),
+        send=send_then_503,
+        env={"GEMINI_API_KEY": "fake-key"},
+        clock=clk,
+        sleep=clk.sleep,
+    )
+    assert rc == 3
+
+    rows = [
+        json.loads(line)
+        for line in (out_dir / "ablation-answers.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert len(rows) == 2
+
+    summary = json.loads((out_dir / "summary.json").read_text(encoding="utf-8"))
+    assert summary["arret"] == "retry_epuise HTTP 503"
+    assert summary["variantes_faites"] == 2
+    assert summary["variantes_restantes"] == 2
+
+    # Relance avec send toujours 200 : les 2 premières variantes viennent du cache.
+    out_dir2 = tmp_path / "out2"
+    calls2 = 0
+
+    def send_ok(method: str, url: str, body: bytes | None) -> Reponse:
+        nonlocal calls2
+        calls2 += 1
+        return Reponse(200, {}, _gemini_ok_body('{"reponse": "ok", "sources": []}'))
+
+    rc2 = run_ablation(
+        contexts_path=contexts_path,
+        questions_path=questions_path,
+        out_dir=out_dir2,
+        cache_path=cache_path,
+        max_calls=20,
+        deadline_seconds=780.0,
+        niveaux=("bruit", "groupe"),
+        send=send_ok,
+        env={"GEMINI_API_KEY": "fake-key"},
+        clock=clk,
+        sleep=clk.sleep,
+    )
+    assert rc2 == 0
+    assert calls2 == 2
+    rows2 = [
+        json.loads(line)
+        for line in (out_dir2 / "ablation-answers.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert len(rows2) == 4
+    assert rows2[0]["from_cache"] is True
+    assert rows2[1]["from_cache"] is True
+    assert rows2[2]["from_cache"] is False
+    assert rows2[3]["from_cache"] is False
+
+
+def test_ablation_fatal_error_still_raises(tmp_path: Path) -> None:
+    """Une erreur HTTP fatale (FATAL_HTTP_CODES) continue de lever LLMCallError(classe='fatale')."""
+    contexts_path, questions_path = _write_synthetic_fixture(tmp_path, n_questions=1)
+    fatal_code = min(FATAL_HTTP_CODES)
+    clk = FakeClock()
+
+    def send_fatal(method: str, url: str, body: bytes | None) -> Reponse:
+        return Reponse(fatal_code, {}, '{"error": {"message": "fatal"}}')
+
+    with pytest.raises(LLMCallError) as exc_info:
+        run_ablation(
+            contexts_path=contexts_path,
+            questions_path=questions_path,
+            out_dir=tmp_path / "out",
+            cache_path=tmp_path / "cache.json",
+            max_calls=10,
+            deadline_seconds=780.0,
+            niveaux=("bruit",),
+            send=send_fatal,
+            env={"GEMINI_API_KEY": "fake-key"},
+            clock=clk,
+            sleep=clk.sleep,
+        )
+    assert exc_info.value.classe == "fatale"
+    assert exc_info.value.status == fatal_code
+
+
+def test_ablation_summary_arret_values(tmp_path: Path) -> None:
+    """summary.json['arret'] vaut None sur run fini et 'plafond' sur max_calls atteint."""
+    contexts_path, questions_path = _write_synthetic_fixture(tmp_path, n_questions=1)
+    clk = FakeClock()
+
+    def send_ok(method: str, url: str, body: bytes | None) -> Reponse:
+        return Reponse(200, {}, _gemini_ok_body('{"reponse": "ok", "sources": []}'))
+
+    out_ok = tmp_path / "out_ok"
+    rc_ok = run_ablation(
+        contexts_path=contexts_path,
+        questions_path=questions_path,
+        out_dir=out_ok,
+        cache_path=tmp_path / "cache_ok.json",
+        max_calls=10,
+        deadline_seconds=780.0,
+        niveaux=("bruit",),
+        send=send_ok,
+        env={"GEMINI_API_KEY": "fake-key"},
+        clock=clk,
+        sleep=clk.sleep,
+    )
+    assert rc_ok == 0
+    summary_ok = json.loads((out_ok / "summary.json").read_text(encoding="utf-8"))
+    assert "arret" in summary_ok
+    assert summary_ok["arret"] is None
+
+    out_cap = tmp_path / "out_cap"
+    cap_calls = 0
+
+    def send_transient_503(method: str, url: str, body: bytes | None) -> Reponse:
+        nonlocal cap_calls
+        cap_calls += 1
+        if cap_calls == 1:
+            return Reponse(503, {}, '{"error": {"status": "UNAVAILABLE"}}')
+        return Reponse(200, {}, _gemini_ok_body('{"reponse": "ok", "sources": []}'))
+
+    rc_cap = run_ablation(
+        contexts_path=contexts_path,
+        questions_path=questions_path,
+        out_dir=out_cap,
+        cache_path=tmp_path / "cache_cap.json",
+        max_calls=2,
+        deadline_seconds=780.0,
+        niveaux=("bruit",),
+        send=send_transient_503,
+        env={"GEMINI_API_KEY": "fake-key"},
+        clock=clk,
+        sleep=clk.sleep,
+    )
+    assert rc_cap == 3
+    summary_cap = json.loads((out_cap / "summary.json").read_text(encoding="utf-8"))
+    assert summary_cap["arret"] == "plafond"

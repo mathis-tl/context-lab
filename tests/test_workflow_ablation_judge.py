@@ -13,14 +13,13 @@ from lab.ablation_judge import DEFAULT_M4_ANSWERS_PATH, build_judge_prompt
 WORKFLOW_PATH = Path(".github/workflows/ablation-judge.yml")
 CACHE_KEY = (
     "judge-m4-${{ runner.os }}-"
-    "${{ hashFiles('lab/ablation_judge.py', 'lab/judge_probe.py', "
-    "'data/eval/m4-ablation-answers.jsonl', 'data/questions-m3.json') }}"
-    "-${{ github.run_id }}"
+    "${{ hashFiles('lab/ablation_judge.py', 'lab/judge_probe.py', 'data/questions-m3.json') }}"
+    "-${{ hashFiles(inputs.answers) }}-${{ github.run_id }}"
 )
 CACHE_RESTORE_KEYS = (
     "judge-m4-${{ runner.os }}-"
-    "${{ hashFiles('lab/ablation_judge.py', 'lab/judge_probe.py', "
-    "'data/eval/m4-ablation-answers.jsonl', 'data/questions-m3.json') }}-\n"
+    "${{ hashFiles('lab/ablation_judge.py', 'lab/judge_probe.py', 'data/questions-m3.json') }}"
+    "-${{ hashFiles(inputs.answers) }}-\n"
     "judge-m4-${{ runner.os }}-\n"
 )
 
@@ -79,9 +78,11 @@ def test_workflow_ablation_judge_passe_entrees_par_env() -> None:
 
     assert env["MAX_CALLS"] == "${{ inputs.max_calls }}"
     assert env["DEADLINE_SECONDS"] == "${{ inputs.deadline_seconds }}"
+    assert env["ANSWERS"] == "${{ inputs.answers }}"
 
     assert '--max-calls "$MAX_CALLS"' in run_script
     assert '--deadline-seconds "$DEADLINE_SECONDS"' in run_script
+    assert '--answers "$ANSWERS"' in run_script
     assert "--out results/ablation-judge" in run_script
     assert "--cache .cache/judge-m4.json" in run_script
     assert "inputs." not in run_script
@@ -148,3 +149,27 @@ def test_workflow_ablation_judge_defaut_max_calls_couvre_les_prompts() -> None:
 
     assert len(distinct_prompts) == 314
     assert default_max_calls >= len(distinct_prompts)
+
+
+def test_workflow_judge_answers_input_hashed() -> None:
+    """H6 : l'entrée answers existe, est passée par env à --answers, et hashFiles(inputs.answers) figure dans les 3 clés."""
+    wf = _load_workflow()
+    on_block = wf.get("on", wf.get(True))
+    inputs = on_block["workflow_dispatch"]["inputs"]
+
+    assert "answers" in inputs
+    assert inputs["answers"]["type"] == "string"
+    assert inputs["answers"]["default"] == "data/eval/m4-ablation-answers.jsonl"
+
+    steps = _steps_by_name(wf)
+    restore_with = steps["Restaurer le cache juge M4"]["with"]
+    save_with = steps["Enregistrer le cache juge M4"]["with"]
+    restore_first_line = restore_with["restore-keys"].splitlines()[0]
+
+    for key_expr in (restore_with["key"], restore_first_line, save_with["key"]):
+        assert "hashFiles(inputs.answers)" in key_expr
+        assert "data/eval/m4-ablation-answers.jsonl" not in key_expr
+
+    judge_step = steps["Lancer le juge"]
+    assert judge_step["env"]["ANSWERS"] == "${{ inputs.answers }}"
+    assert '--answers "$ANSWERS"' in judge_step["run"]

@@ -26,6 +26,7 @@ from agent.graph import chunk_segment, parse_json_tolerant
 from agent.llm import (
     CachedLLMClient,
     FakeLLM,
+    LLMCallError,
     MaxCallsReached,
     build_llm_params,
     check_llm_budget,
@@ -40,11 +41,13 @@ from rag.config import DEFAULT_PAGES_PATH
 from rag.corpus import load_pages
 from rag.embeddings import DeadlineReached
 
-NIVEAUX_ORDRE = ("bruit", "groupe", "chunk")
+NIVEAUX_M4 = ("bruit", "groupe", "chunk")
+NIVEAUX_ORDRE = ("bruit", "groupe", "chunk", "politique")
 DEFAULT_ABLATION_VARIANT = "fixed-1600"
 DEFAULT_ABLATION_RUN = "47568637494"
 DEFAULT_CONTEXTS_PATH = Path("data/eval/m3-repondre-contexts.json")
 DEFAULT_QUESTIONS_M3_PATH = Path("data/questions-m3.json")
+DEFAULT_IMPORTANCE_PATH = Path("data/eval/m4-chunk-importance.json")
 DEFAULT_ABLATION_OUT_DIR = Path("results/ablation")
 DEFAULT_ABLATION_CACHE_PATH = Path(".cache/ablation-llm.json")
 
@@ -223,6 +226,71 @@ def build_variants(qid: str, segments: list[dict[str, Any]]) -> list[dict[str, A
     return variants
 
 
+def build_policy_variants(
+    qid: str,
+    segments: list[dict[str, Any]],
+    importance_q: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """Construit les 6 variantes de politique de contexte (top-3, top-5, oracle × 2 répétitions).
+
+    Entrée : qid (str) ; segments (list[dict]), segments complets du prompt repondre dans l'ordre
+    d'origine ; importance_q (dict), entrée questions[qid] issue de m4-chunk-importance.json.
+    Comment : vérifie la bijection entre les chunk_id du contexte et importance_q['chunks'],
+    sélectionne pour top-k (k=3, 5) les k premiers chunks non-distracteurs plus le distracteur
+    s'il existe, et pour oracle les chunks avec delta < 0 (0 chunk permis), en conservant tous
+    les segments non-chunk et l'ordre d'origine ; génère rep-1 et rep-2 par politique.
+    Sortie : list[dict] de 6 variantes (top-3-rep-1..oracle-rep-2) avec niveau='politique'.
+    Piège : lève ValueError si un chunk_id manque dans le contexte ou dans importance_q['chunks'].
+    """
+    ctx_chunk_ids = [str(seg["source"]) for seg in segments if seg["type"] == "chunk"]
+    imp_by_id = {str(item["chunk_id"]): item for item in importance_q["chunks"]}
+
+    missing_in_imp = sorted(set(ctx_chunk_ids) - set(imp_by_id))
+    missing_in_ctx = sorted(set(imp_by_id) - set(ctx_chunk_ids))
+    if missing_in_imp or missing_in_ctx:
+        raise ValueError(
+            f"Chunks incohérents pour {qid} : absents d'importance={missing_in_imp}, "
+            f"absents du contexte={missing_in_ctx}."
+        )
+
+    non_distractors = [cid for cid in ctx_chunk_ids if not imp_by_id[cid]["distracteur"]]
+    distractors = {cid for cid in ctx_chunk_ids if imp_by_id[cid]["distracteur"]}
+
+    policies: tuple[tuple[str, set[str]], ...] = (
+        ("top-3", set(non_distractors[:3]) | distractors),
+        ("top-5", set(non_distractors[:5]) | distractors),
+        ("oracle", {cid for cid in ctx_chunk_ids if imp_by_id[cid]["delta"] < 0}),
+    )
+
+    variants: list[dict[str, Any]] = []
+    for policy_name, kept_ids in policies:
+        kept_segments = [
+            seg
+            for seg in segments
+            if seg["type"] != "chunk" or str(seg["source"]) in kept_ids
+        ]
+        retired = [
+            str(seg["id"])
+            for seg in segments
+            if seg["type"] == "chunk" and str(seg["source"]) not in kept_ids
+        ]
+        prompt, _ = assemble_prompt(kept_segments)
+        tokens_est = estimate_tokens(prompt)
+        for rep in (1, 2):
+            variants.append(
+                {
+                    "qid": qid,
+                    "variante": f"{policy_name}-rep-{rep}",
+                    "niveau": "politique",
+                    "repetition": rep,
+                    "retires": list(retired),
+                    "prompt": prompt,
+                    "tokens_est": tokens_est,
+                }
+            )
+    return variants
+
+
 def _parse_ablation_response(raw_text: str) -> tuple[str, list[str], bool]:
     """Extrait reponse et sources via parse_json_tolerant avec repli texte brut."""
     parsed = parse_json_tolerant(raw_text)
@@ -241,26 +309,30 @@ def run_ablation(
     cache_path: Path = DEFAULT_ABLATION_CACHE_PATH,
     max_calls: int = DEFAULT_MAX_CALLS,
     deadline_seconds: float = DEFAULT_DEADLINE_SECONDS,
-    niveaux: Sequence[str] = NIVEAUX_ORDRE,
+    niveaux: Sequence[str] = NIVEAUX_M4,
     llm: FakeLLM | None = None,
     send: Callable[[str, str, bytes | None], Reponse] | None = None,
     env: dict[str, str] | None = None,
     clock: Callable[[], float] | None = None,
     sleep: Callable[[float], None] | None = None,
     pages_path: Path = DEFAULT_PAGES_PATH,
+    importance_path: Path = DEFAULT_IMPORTANCE_PATH,
 ) -> int:
     """Rejoue les variantes d'ablation du prompt repondre avec cache, budget et arrêt borné.
 
     Entrée : contexts_path, questions_path, out_dir, cache_path (Path) ; max_calls (int) ;
-    deadline_seconds (float) ; niveaux (séquence parmi bruit, groupe, chunk) ; llm, send,
-    env, clock, sleep (injectables pour les tests sans réseau) ; pages_path (Path).
-    Comment : 1) reconstruit et vérifie le SHA-256 des 30 prompts complets avant tout appel ;
-    2) ordonne les variantes par niveau (bruit, groupe, chunk) puis par qid ; 3) compte les
-    variantes absentes du cache et refuse (code 2) si budget dépassé ; 4) exécute avec un
-    CachedLLMClient par valeur de repetition partageant le même cache disque et un plafond
-    global, sans 2e essai sur JSON illisible ; 5) écrit ablation-answers.jsonl et summary.json.
-    Sortie : code entier (0 fini, 2 budget refusé, 3 DeadlineReached ou MaxCallsReached).
-    Piège : lève ValueError avant tout appel si une empreinte SHA-256 diverge ou niveau invalide.
+    deadline_seconds (float) ; niveaux (séquence parmi bruit, groupe, chunk, politique) ;
+    llm, send, env, clock, sleep (injectables sans réseau) ; pages_path, importance_path (Path).
+    Comment : 1) reconstruit et vérifie le SHA-256 des 30 prompts complets avant tout appel,
+    puis ajoute les variantes politique si 'politique' est demandé ; 2) ordonne les variantes
+    par niveau puis par qid ; 3) compte les variantes absentes du cache et refuse (code 2) si
+    budget dépassé ; 4) exécute avec un CachedLLMClient par valeur de repetition partageant le
+    même cache disque et un plafond global ; 5) écrit ablation-answers.jsonl et summary.json.
+    Sortie : code entier (0 fini, 2 budget refusé, 3 DeadlineReached, MaxCallsReached ou
+    LLMCallError de classe 'retry_epuise') ; summary.json contient la clé 'arret' (None,
+    'echeance', 'plafond' ou 'retry_epuise HTTP <status>').
+    Piège : lève ValueError avant tout appel si une empreinte SHA-256 diverge ou niveau invalide ;
+    laisse remonter LLMCallError pour les classes 'fatale' et 'inconnue' (échec bruyant).
     """
     invalid_levels = [niv for niv in niveaux if niv not in NIVEAUX_ORDRE]
     if invalid_levels:
@@ -272,6 +344,7 @@ def run_ablation(
     pages = load_pages(Path(pages_path))
     chunks_by_id = {c["id"]: c for c in make_chunks(pages, contexts["variant"])}
 
+    segments_by_qid: dict[str, list[dict[str, Any]]] = {}
     variants_by_qid: dict[str, list[dict[str, Any]]] = {}
     for q in questions:
         qid = str(q["id"])
@@ -285,7 +358,19 @@ def run_ablation(
             raise ValueError(
                 f"Empreinte SHA-256 invalide pour {qid} : {actual_sha} != {entry['prompt_sha256']}."
             )
+        segments_by_qid[qid] = segs
         variants_by_qid[qid] = build_variants(qid, segs)
+
+    if "politique" in selected_niveaux:
+        importance = json.loads(Path(importance_path).read_text(encoding="utf-8"))
+        imp_questions = importance["questions"]
+        for q in questions:
+            qid = str(q["id"])
+            if qid not in imp_questions:
+                raise ValueError(f"Importance par chunk manquante pour la question {qid}.")
+            variants_by_qid[qid].extend(
+                build_policy_variants(qid, segments_by_qid[qid], imp_questions[qid])
+            )
 
     ordered_qids = sorted(str(q["id"]) for q in questions)
     ordered_variants: list[dict[str, Any]] = []
@@ -345,6 +430,7 @@ def run_ablation(
     done_by_level = {niv: 0 for niv in selected_niveaux}
     done_count = 0
     exit_code = 0
+    arret: str | None = None
     last_real_call: float | None = None
 
     try:
@@ -359,8 +445,19 @@ def run_ablation(
                 client._last_real_call = last_real_call
                 try:
                     res = client.generate(v["prompt"])
-                except (DeadlineReached, MaxCallsReached):
+                except DeadlineReached:
                     exit_code = 3
+                    arret = "echeance"
+                    break
+                except MaxCallsReached:
+                    exit_code = 3
+                    arret = "plafond"
+                    break
+                except LLMCallError as exc:
+                    if exc.classe != "retry_epuise":
+                        raise
+                    exit_code = 3
+                    arret = f"retry_epuise HTTP {exc.status}"
                     break
                 last_real_call = client._last_real_call
 
@@ -403,6 +500,7 @@ def run_ablation(
             "variantes_total": len(ordered_variants),
             "variantes_faites": done_count,
             "variantes_restantes": max(0, len(ordered_variants) - done_count),
+            "arret": arret,
             "par_niveau": par_niveau,
             "tokens": tokens,
         }
@@ -429,9 +527,10 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     p_run.add_argument("--deadline-seconds", type=float, default=DEFAULT_DEADLINE_SECONDS)
     p_run.add_argument("--out", type=Path, default=DEFAULT_ABLATION_OUT_DIR)
     p_run.add_argument("--cache", type=Path, default=DEFAULT_ABLATION_CACHE_PATH)
-    p_run.add_argument("--niveaux", default=",".join(NIVEAUX_ORDRE))
+    p_run.add_argument("--niveaux", default=",".join(NIVEAUX_M4))
     p_run.add_argument("--contexts", type=Path, default=DEFAULT_CONTEXTS_PATH)
     p_run.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS_M3_PATH)
+    p_run.add_argument("--importance", type=Path, default=DEFAULT_IMPORTANCE_PATH)
 
     return parser.parse_args(argv)
 
@@ -465,6 +564,7 @@ def main(argv: list[str] | None = None) -> int:
         deadline_seconds=args.deadline_seconds,
         niveaux=niveaux,
         env=os.environ,
+        importance_path=args.importance,
     )
 
 

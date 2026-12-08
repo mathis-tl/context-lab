@@ -1,0 +1,48 @@
+name: relevance-probe
+
+# Sonde M5b1 des scores de similarité (fastembed gemma uniquement, 0 appel LLM).
+# Déclenchement manuel uniquement, sans entrée ni secret.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  relevance-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v7
+
+      - name: Installer uv
+        uses: astral-sh/setup-uv@v10.4.0
+
+      - name: Installer Python 3.12
+        run: uv python install 3.12
+
+      - name: Installer les dépendances (groupes dev et embed)
+        run: uv sync --group dev --group embed
+
+      - name: Restaurer le cache modèle fastembed
+        uses: actions/cache@v4
+        with:
+          path: .cache/fastembed
+          key: fastembed-${{ runner.os }}-${{ hashFiles('pyproject.toml', 'rag/config.py') }}
+
+      - name: Vérifier la reproduction exacte des 30 contextes M3
+        env:
+          REAL_MODEL_TESTS: "1"
+        run: uv run pytest tests/test_real_relevance.py -q
+
+      - name: Calculer les scores de pertinence M5b1
+        run: uv run python -m lab.relevance_probe --out results/relevance/scores.json
+
+      - name: Publier les scores de pertinence
+        uses: actions/upload-artifact@v7
+        with:
+          name: relevance-scores
+          path: results/relevance/
+          if-no-files-found: error
