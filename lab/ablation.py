@@ -42,14 +42,18 @@ from rag.corpus import load_pages
 from rag.embeddings import DeadlineReached
 
 NIVEAUX_M4 = ("bruit", "groupe", "chunk")
-NIVEAUX_ORDRE = ("bruit", "groupe", "chunk", "politique", "pertinence")
+NIVEAUX_ORDRE = ("bruit", "groupe", "chunk", "politique", "pertinence", "evaluer")
 DEFAULT_ABLATION_VARIANT = "fixed-1600"
 DEFAULT_ABLATION_RUN = "47568637494"
 DEFAULT_CONTEXTS_PATH = Path("data/eval/m3-repondre-contexts.json")
+DEFAULT_EVALUER_CONTEXTS_PATH = Path("data/eval/m3-evaluer-contexts.json")
 DEFAULT_QUESTIONS_M3_PATH = Path("data/questions-m3.json")
 DEFAULT_IMPORTANCE_PATH = Path("data/eval/m4-chunk-importance.json")
 DEFAULT_RELEVANCE_PATH = Path("data/eval/m5-relevance-scores.json")
 SEUILS_PERTINENCE = (0.05, 0.08)
+EVALUER_TOP_K = 3
+EVALUER_SEUIL_PERTINENCE = 0.08
+EVALUER_TRUNC_CHARS = 400
 DEFAULT_ABLATION_OUT_DIR = Path("results/ablation")
 DEFAULT_ABLATION_CACHE_PATH = Path(".cache/ablation-llm.json")
 
@@ -417,6 +421,100 @@ def build_relevance_variants(
     return _build_kept_id_variants(qid, segments, policies, "pertinence")
 
 
+def _truncate_chunk_segment(seg: dict[str, Any], limit: int = EVALUER_TRUNC_CHARS) -> dict[str, Any]:
+    """Tronque le corps d'un segment chunk à limit caractères en conservant en-tête et fin."""
+    text = str(seg["text"])
+    nl = text.find("\n")
+    header = text[: nl + 1] if nl != -1 else ""
+    rest = text[nl + 1 :] if nl != -1 else text
+    suffix = "\n\n" if rest.endswith("\n\n") else ""
+    body = rest[:-2] if suffix else rest
+    truncated = f"{header}{body[:limit]}{suffix}"
+    return make_segment(str(seg["id"]), "chunk", str(seg["source"]), truncated)
+
+
+def build_evaluer_variants(
+    key: str,
+    segments: list[dict[str, Any]],
+    importance_q: dict[str, Any],
+    relevance_q: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """Construit les 8 variantes de politique pour un contexte evaluer (4 politiques × 2 répétitions).
+
+    Entrée : key (str, ex. 'm09-2') ; segments (list[dict]), segments complets du prompt evaluer
+    dans l'ordre d'origine ; importance_q (dict) issu de m4-chunk-importance.json ; relevance_q
+    (dict) issu de m5-relevance-scores.json.
+    Comment : vérifie que chaque chunk_id du contexte figure dans importance_q et relevance_q,
+    construit ev-complet, ev-top3 (3 premiers non-distracteurs + distracteur), ev-pert08
+    (distracteur + non-distracteurs avec score_question - max_contexte >= -0,08) et ev-tronc400
+    (corps de chaque chunk coupé à 400 caractères avec en-tête et \\n\\n inchangés, retires=[]),
+    en conservant les segments hors chunk et l'ordre d'origine, chacune en rep-1 et rep-2.
+    Sortie : list[dict] de 8 variantes avec niveau='evaluer' et qid=key.
+    Piège : lève ValueError si un chunk du contexte manque dans importance_q ou relevance_q.
+    """
+    ctx_chunk_ids = [str(seg["source"]) for seg in segments if seg["type"] == "chunk"]
+    imp_by_id = {str(item["chunk_id"]): item for item in importance_q["chunks"]}
+    rel_by_id = {str(item["chunk_id"]): item for item in relevance_q["chunks"]}
+
+    missing_imp = sorted(set(ctx_chunk_ids) - set(imp_by_id))
+    missing_rel = sorted(set(ctx_chunk_ids) - set(rel_by_id))
+    if missing_imp or missing_rel:
+        raise ValueError(
+            f"Chunks incohérents pour {key} : absents d'importance={missing_imp}, "
+            f"absents de relevance={missing_rel}."
+        )
+
+    non_distractors = [cid for cid in ctx_chunk_ids if not imp_by_id[cid]["distracteur"]]
+    distractors = {cid for cid in ctx_chunk_ids if imp_by_id[cid]["distracteur"]}
+    non_dist_scores = [
+        float(rel_by_id[cid]["score_question"])
+        for cid in ctx_chunk_ids
+        if not imp_by_id[cid]["distracteur"]
+    ]
+    max_score = max(non_dist_scores) if non_dist_scores else 0.0
+
+    kept_pert08 = {
+        cid
+        for cid in ctx_chunk_ids
+        if imp_by_id[cid]["distracteur"]
+        or (float(rel_by_id[cid]["score_question"]) - max_score >= -EVALUER_SEUIL_PERTINENCE)
+    }
+    policies: tuple[tuple[str, set[str]], ...] = (
+        ("ev-complet", set(ctx_chunk_ids)),
+        ("ev-top3", set(non_distractors[:EVALUER_TOP_K]) | distractors),
+        ("ev-pert08", kept_pert08),
+    )
+    variants = _build_kept_id_variants(key, segments, policies, "evaluer")
+
+    trunc_segments = [
+        _truncate_chunk_segment(seg) if seg["type"] == "chunk" else seg
+        for seg in segments
+    ]
+    trunc_prompt, _ = assemble_prompt(trunc_segments)
+    trunc_tokens = estimate_tokens(trunc_prompt)
+    for rep in (1, 2):
+        variants.append(
+            {
+                "qid": key,
+                "variante": f"ev-tronc400-rep-{rep}",
+                "niveau": "evaluer",
+                "repetition": rep,
+                "retires": [],
+                "prompt": trunc_prompt,
+                "tokens_est": trunc_tokens,
+            }
+        )
+    return variants
+
+
+def _parse_evaluer_response(raw_text: str) -> tuple[bool | None, bool]:
+    """Extrait le booléen assez d'une réponse evaluer ou signale une erreur de parsing."""
+    parsed = parse_json_tolerant(raw_text)
+    if parsed is None or "assez" not in parsed or not isinstance(parsed["assez"], bool):
+        return None, True
+    return parsed["assez"], False
+
+
 def _parse_ablation_response(raw_text: str) -> tuple[str, list[str], bool]:
     """Extrait reponse et sources via parse_json_tolerant avec repli texte brut."""
     parsed = parse_json_tolerant(raw_text)
@@ -444,18 +542,20 @@ def run_ablation(
     pages_path: Path = DEFAULT_PAGES_PATH,
     importance_path: Path = DEFAULT_IMPORTANCE_PATH,
     relevance_path: Path = DEFAULT_RELEVANCE_PATH,
+    evaluer_contexts_path: Path = DEFAULT_EVALUER_CONTEXTS_PATH,
 ) -> int:
-    """Rejoue les variantes d'ablation du prompt repondre avec cache, budget et arrêt borné.
+    """Rejoue les variantes d'ablation des prompts repondre ou evaluer avec cache et budget.
 
     Entrée : contexts_path, questions_path, out_dir, cache_path (Path) ; max_calls (int) ;
-    deadline_seconds (float) ; niveaux (séquence parmi bruit, groupe, chunk, politique, pertinence) ;
-    llm, send, env, clock, sleep (injectables sans réseau) ; pages_path, importance_path,
-    relevance_path (Path).
-    Comment : 1) reconstruit et vérifie le SHA-256 des 30 prompts complets avant tout appel,
-    puis ajoute les variantes politique / pertinence si demandées ; 2) ordonne les variantes
-    par niveau puis par qid ; 3) compte les variantes absentes du cache et refuse (code 2) si
-    budget dépassé ; 4) exécute avec un CachedLLMClient par valeur de repetition partageant le
-    même cache disque et un plafond global ; 5) écrit ablation-answers.jsonl et summary.json.
+    deadline_seconds (float) ; niveaux (séquence parmi bruit, groupe, chunk, politique, pertinence,
+    evaluer) ; llm, send, env, clock, sleep (injectables sans réseau) ; pages_path, importance_path,
+    relevance_path, evaluer_contexts_path (Path).
+    Comment : 1) reconstruit et vérifie le SHA-256 des prompts complets (repondre si des niveaux
+    repondre sont demandés, et toutes les entrées evaluer si 'evaluer' est demandé) avant tout
+    appel ; 2) ajoute les variantes demandées (rang_evaluer 1 ou 2 pour evaluer, ordonnées par
+    clé d'entrée) ; 3) compte les variantes absentes du cache et refuse (code 2) si budget
+    dépassé ; 4) exécute avec un CachedLLMClient par valeur de repetition partageant le même cache
+    disque et un plafond global ; 5) écrit ablation-answers.jsonl et summary.json.
     Sortie : code entier (0 fini, 2 budget refusé, 3 DeadlineReached, MaxCallsReached ou
     LLMCallError de classe 'retry_epuise') ; summary.json contient la clé 'arret' (None,
     'echeance', 'plafond' ou 'retry_epuise HTTP <status>').
@@ -467,55 +567,113 @@ def run_ablation(
         raise ValueError(f"Niveaux invalides : {invalid_levels!r} (attendu : {NIVEAUX_ORDRE}).")
     selected_niveaux = [niv for niv in NIVEAUX_ORDRE if niv in niveaux]
 
-    contexts = json.loads(Path(contexts_path).read_text(encoding="utf-8"))
-    questions = json.loads(Path(questions_path).read_text(encoding="utf-8"))
+    needs_repondre = any(niv != "evaluer" for niv in selected_niveaux)
+    needs_evaluer = "evaluer" in selected_niveaux
+
     pages = load_pages(Path(pages_path))
-    chunks_by_id = {c["id"]: c for c in make_chunks(pages, contexts["variant"])}
+    chunks_cache_by_variant: dict[str, dict[str, dict[str, Any]]] = {}
 
-    segments_by_qid: dict[str, list[dict[str, Any]]] = {}
+    def _get_chunks_by_id(variant_name: str) -> dict[str, dict[str, Any]]:
+        if variant_name not in chunks_cache_by_variant:
+            chunks_cache_by_variant[variant_name] = {
+                c["id"]: c for c in make_chunks(pages, variant_name)
+            }
+        return chunks_cache_by_variant[variant_name]
+
+    importance_data: dict[str, Any] | None = None
+    relevance_data: dict[str, Any] | None = None
+
+    def _get_importance() -> dict[str, dict[str, Any]]:
+        nonlocal importance_data
+        if importance_data is None:
+            importance_data = json.loads(Path(importance_path).read_text(encoding="utf-8"))
+        return importance_data["questions"]
+
+    def _get_relevance() -> dict[str, dict[str, Any]]:
+        nonlocal relevance_data
+        if relevance_data is None:
+            relevance_data = json.loads(Path(relevance_path).read_text(encoding="utf-8"))
+        return relevance_data["questions"]
+
+    ordered_qids: list[str] = []
     variants_by_qid: dict[str, list[dict[str, Any]]] = {}
-    for q in questions:
-        qid = str(q["id"])
-        if qid not in contexts["questions"]:
-            raise ValueError(f"Contexte figé manquant pour la question {qid}.")
-        entry = contexts["questions"][qid]
-        segs = rebuild_segments(entry, chunks_by_id)
-        full_prompt, _ = assemble_prompt(segs)
-        actual_sha = hashlib.sha256(full_prompt.encode("utf-8")).hexdigest()
-        if actual_sha != entry["prompt_sha256"]:
-            raise ValueError(
-                f"Empreinte SHA-256 invalide pour {qid} : {actual_sha} != {entry['prompt_sha256']}."
-            )
-        segments_by_qid[qid] = segs
-        variants_by_qid[qid] = build_variants(qid, segs)
-
-    if "politique" in selected_niveaux:
-        importance = json.loads(Path(importance_path).read_text(encoding="utf-8"))
-        imp_questions = importance["questions"]
+    if needs_repondre:
+        contexts = json.loads(Path(contexts_path).read_text(encoding="utf-8"))
+        questions = json.loads(Path(questions_path).read_text(encoding="utf-8"))
+        chunks_by_id = _get_chunks_by_id(str(contexts["variant"]))
+        segments_by_qid: dict[str, list[dict[str, Any]]] = {}
         for q in questions:
             qid = str(q["id"])
-            if qid not in imp_questions:
-                raise ValueError(f"Importance par chunk manquante pour la question {qid}.")
-            variants_by_qid[qid].extend(
-                build_policy_variants(qid, segments_by_qid[qid], imp_questions[qid])
+            if qid not in contexts["questions"]:
+                raise ValueError(f"Contexte figé manquant pour la question {qid}.")
+            entry = contexts["questions"][qid]
+            segs = rebuild_segments(entry, chunks_by_id)
+            full_prompt, _ = assemble_prompt(segs)
+            actual_sha = hashlib.sha256(full_prompt.encode("utf-8")).hexdigest()
+            if actual_sha != entry["prompt_sha256"]:
+                raise ValueError(
+                    f"Empreinte SHA-256 invalide pour {qid} : {actual_sha} != {entry['prompt_sha256']}."
+                )
+            segments_by_qid[qid] = segs
+            variants_by_qid[qid] = build_variants(qid, segs)
+
+        if "politique" in selected_niveaux:
+            imp_questions = _get_importance()
+            for q in questions:
+                qid = str(q["id"])
+                if qid not in imp_questions:
+                    raise ValueError(f"Importance par chunk manquante pour la question {qid}.")
+                variants_by_qid[qid].extend(
+                    build_policy_variants(qid, segments_by_qid[qid], imp_questions[qid])
+                )
+
+        if "pertinence" in selected_niveaux:
+            rel_questions = _get_relevance()
+            for q in questions:
+                qid = str(q["id"])
+                if qid not in rel_questions:
+                    raise ValueError(f"Scores de pertinence manquants pour la question {qid}.")
+                variants_by_qid[qid].extend(
+                    build_relevance_variants(qid, segments_by_qid[qid], rel_questions[qid])
+                )
+        ordered_qids = sorted(str(q["id"]) for q in questions)
+
+    evaluer_variants_by_key: dict[str, list[dict[str, Any]]] = {}
+    evaluer_meta: dict[str, tuple[str, int]] = {}
+    if needs_evaluer:
+        eval_contexts = json.loads(Path(evaluer_contexts_path).read_text(encoding="utf-8"))
+        eval_chunks_by_id = _get_chunks_by_id(str(eval_contexts["variant"]))
+        imp_questions = _get_importance()
+        rel_questions = _get_relevance()
+        for key, entry in eval_contexts["questions"].items():
+            segs = rebuild_segments(entry, eval_chunks_by_id)
+            full_prompt, _ = assemble_prompt(segs)
+            actual_sha = hashlib.sha256(full_prompt.encode("utf-8")).hexdigest()
+            if actual_sha != entry["prompt_sha256"]:
+                raise ValueError(
+                    f"Empreinte SHA-256 invalide pour {key} : {actual_sha} != {entry['prompt_sha256']}."
+                )
+            rang_evaluer = int(entry["rang_evaluer"])
+            if rang_evaluer not in (1, 2):
+                continue
+            qid_m3 = str(entry["qid"])
+            if qid_m3 not in imp_questions:
+                raise ValueError(f"Importance par chunk manquante pour la question {qid_m3}.")
+            if qid_m3 not in rel_questions:
+                raise ValueError(f"Scores de pertinence manquants pour la question {qid_m3}.")
+            evaluer_meta[key] = (qid_m3, rang_evaluer)
+            evaluer_variants_by_key[key] = build_evaluer_variants(
+                key, segs, imp_questions[qid_m3], rel_questions[qid_m3]
             )
 
-    if "pertinence" in selected_niveaux:
-        relevance = json.loads(Path(relevance_path).read_text(encoding="utf-8"))
-        rel_questions = relevance["questions"]
-        for q in questions:
-            qid = str(q["id"])
-            if qid not in rel_questions:
-                raise ValueError(f"Scores de pertinence manquants pour la question {qid}.")
-            variants_by_qid[qid].extend(
-                build_relevance_variants(qid, segments_by_qid[qid], rel_questions[qid])
-            )
-
-    ordered_qids = sorted(str(q["id"]) for q in questions)
     ordered_variants: list[dict[str, Any]] = []
     for niv in selected_niveaux:
-        for qid in ordered_qids:
-            ordered_variants.extend(v for v in variants_by_qid[qid] if v["niveau"] == niv)
+        if niv == "evaluer":
+            for key in sorted(evaluer_variants_by_key):
+                ordered_variants.extend(evaluer_variants_by_key[key])
+        else:
+            for qid in ordered_qids:
+                ordered_variants.extend(v for v in variants_by_qid[qid] if v["niveau"] == niv)
 
     resolved_cache = Path(cache_path)
     existing_cache = load_llm_cache(resolved_cache)
@@ -600,19 +758,38 @@ def run_ablation(
                     break
                 last_real_call = client._last_real_call
 
-                reponse, sources, parse_error = _parse_ablation_response(res.text)
-                row = {
-                    "qid": v["qid"],
-                    "variante": v["variante"],
-                    "niveau": v["niveau"],
-                    "repetition": rep_val,
-                    "retires": v["retires"],
-                    "tokens_est": v["tokens_est"],
-                    "reponse": reponse,
-                    "sources": sources,
-                    "parse_error": parse_error,
-                    "from_cache": res.from_cache,
-                }
+                if v["niveau"] == "evaluer":
+                    assez, parse_error = _parse_evaluer_response(res.text)
+                    qid_m3, rang_evaluer = evaluer_meta[v["qid"]]
+                    row = {
+                        "qid": v["qid"],
+                        "qid_m3": qid_m3,
+                        "rang_evaluer": rang_evaluer,
+                        "variante": v["variante"],
+                        "niveau": v["niveau"],
+                        "repetition": rep_val,
+                        "retires": v["retires"],
+                        "tokens_est": v["tokens_est"],
+                        "reponse": res.text,
+                        "sources": [],
+                        "parse_error": parse_error,
+                        "assez": assez,
+                        "from_cache": res.from_cache,
+                    }
+                else:
+                    reponse, sources, parse_error = _parse_ablation_response(res.text)
+                    row = {
+                        "qid": v["qid"],
+                        "variante": v["variante"],
+                        "niveau": v["niveau"],
+                        "repetition": rep_val,
+                        "retires": v["retires"],
+                        "tokens_est": v["tokens_est"],
+                        "reponse": reponse,
+                        "sources": sources,
+                        "parse_error": parse_error,
+                        "from_cache": res.from_cache,
+                    }
                 handle.write(json.dumps(row, ensure_ascii=False) + "\n")
                 handle.flush()
                 done_count += 1
@@ -672,6 +849,7 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     p_run.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS_M3_PATH)
     p_run.add_argument("--importance", type=Path, default=DEFAULT_IMPORTANCE_PATH)
     p_run.add_argument("--relevance", type=Path, default=DEFAULT_RELEVANCE_PATH)
+    p_run.add_argument("--evaluer-contexts", type=Path, default=DEFAULT_EVALUER_CONTEXTS_PATH)
 
     return parser.parse_args(argv)
 
@@ -707,6 +885,7 @@ def main(argv: list[str] | None = None) -> int:
         env=os.environ,
         importance_path=args.importance,
         relevance_path=args.relevance,
+        evaluer_contexts_path=args.evaluer_contexts,
     )
 
 
