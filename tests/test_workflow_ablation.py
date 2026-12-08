@@ -21,13 +21,15 @@ WORKFLOW_PATH = Path(".github/workflows/ablation-run.yml")
 CACHE_KEY = (
     "ablation-llm-${{ runner.os }}-"
     "${{ hashFiles('lab/ablation.py', 'agent/config.py', 'agent/llm.py', "
-    "'data/eval/m3-repondre-contexts.json', 'data/eval/m4-chunk-importance.json', 'data/corpus/pages.jsonl') }}"
+    "'data/eval/m3-repondre-contexts.json', 'data/eval/m4-chunk-importance.json', "
+    "'data/eval/m5-relevance-scores.json', 'data/corpus/pages.jsonl') }}"
     "-${{ github.run_id }}"
 )
 CACHE_RESTORE_KEYS = (
     "ablation-llm-${{ runner.os }}-"
     "${{ hashFiles('lab/ablation.py', 'agent/config.py', 'agent/llm.py', "
-    "'data/eval/m3-repondre-contexts.json', 'data/eval/m4-chunk-importance.json', 'data/corpus/pages.jsonl') }}-\n"
+    "'data/eval/m3-repondre-contexts.json', 'data/eval/m4-chunk-importance.json', "
+    "'data/eval/m5-relevance-scores.json', 'data/corpus/pages.jsonl') }}-\n"
     "ablation-llm-${{ runner.os }}-\n"
 )
 
@@ -61,7 +63,13 @@ def test_workflow_ablation_entrees() -> None:
 
     assert inputs["niveaux"]["type"] == "choice"
     assert inputs["niveaux"]["default"] == "bruit,groupe"
-    assert inputs["niveaux"]["options"] == ["bruit,groupe", "chunk", "bruit,groupe,chunk", "politique"]
+    assert inputs["niveaux"]["options"] == [
+        "bruit,groupe",
+        "chunk",
+        "bruit,groupe,chunk",
+        "politique",
+        "pertinence",
+    ]
 
     assert inputs["max_calls"]["type"] == "string"
     assert inputs["max_calls"]["default"] == "120"
@@ -166,3 +174,18 @@ def test_workflow_ablation_defaut_max_calls_couvre_niveaux() -> None:
     assert default_max_calls == counts["bruit"] + counts["groupe"]
     assert default_max_calls == 120
     assert counts["chunk"] == 225
+
+
+def test_workflow_ablation_pertinence() -> None:
+    """Vérifie que l'option pertinence est proposée et que m5-relevance-scores.json est dans les 3 hashFiles."""
+    wf = _load_workflow()
+    on_block = wf.get("on", wf.get(True))
+    options = on_block["workflow_dispatch"]["inputs"]["niveaux"]["options"]
+    assert "pertinence" in options
+
+    steps = _steps_by_name(wf)
+    restore_with = steps["Restaurer le cache LLM ablation"]["with"]
+    save_with = steps["Enregistrer le cache LLM ablation"]["with"]
+    assert "'data/eval/m5-relevance-scores.json'" in restore_with["key"]
+    assert "'data/eval/m5-relevance-scores.json'" in restore_with["restore-keys"]
+    assert "'data/eval/m5-relevance-scores.json'" in save_with["key"]
