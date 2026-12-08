@@ -1,6 +1,6 @@
 # Spécification M5 — Politiques de contexte (`repondre`)
 
-Statut : **M5a terminé** (180/180 réponses, 180/180 notes, rapport comparatif produit) et **M5b1 implémenté en local** (sonde embeddings, 0 appel LLM) sur la branche `m5-politiques`.
+Statut : **M5a terminé** (180/180 réponses, 180/180 notes, rapport comparatif produit), **M5b1 exécuté dans Actions** (30/30 ordres reproduits, scores versionnés en `9e6a015`) et **M5b2 implémenté en local** (0 appel LLM) sur la branche `m5b-pertinence`.
 
 ## 1. But
 
@@ -70,3 +70,16 @@ L'ordre des chunks est celui des segments `type == "chunk"` du contexte figé (`
   - `compute_relevance_scores(contexts, questions, importance, chunks_by_id, embedder) -> dict` : suit le même chemin d'embedding que l'agent (`embed_in_batches` + `doc_prefix`/`query_prefix`), produit `modele`, `nb_reproduits` et pour chaque `qid` : `requetes`, `reproduction`, `ordre_simule`, et la liste `chunks` (`chunk_id`, `rang`, `distracteur`, `statut`, `delta`, `tokens`, `score_question`, `scores_requetes`, `score_max_requetes`).
   - CLI : `python -m lab.relevance_probe --out results/relevance/scores.json [--fake]` (`--fake` retourne toujours code `0` ; sans `--fake`, écrit toujours `--out` et retourne `1` si `nb_reproduits < 30`).
 - **`.github/workflows/relevance-probe.yml` :** `workflow_dispatch` seul (sans entrée ni secret), `permissions: contents: read`, `timeout-minutes: 15`, `uv sync --group dev --group embed`, cache `.cache/fastembed` partagé avec `embed-eval.yml`, `REAL_MODEL_TESTS=1 uv run pytest tests/test_real_relevance.py -q` avant la CLI, puis upload de `results/relevance/` (artefact `relevance-scores`, sans `if: always()`).
+- **Résultats M5b1 (run `48013732960`, scores versionnés en `9e6a015` dans `data/eval/m5-relevance-scores.json`) :**
+  - `30 / 30` ordres de contexte reproduits à l'identique ;
+  - AUC `utile > neutre` : `0,574` pour la similarité avec la question (`score_question`), `0,637` pour la similarité relative au meilleur chunk de la question, `0,644` pour la meilleure similarité avec une requête de l'agent (`score_max_requetes`), contre `0,585` pour le rang.
+
+## 7. M5b2 — Élagage par pertinence (0 appel LLM en local)
+
+- **Règle d'élagage :** pour chaque question, un chunk non distracteur est conservé si `score_question(chunk) - max(score_question des chunks non distracteurs) >= -seuil`, avec `seuil` dans `{0,05 ; 0,08}` (`SEUILS_PERTINENCE = (0.05, 0.08)`). Tout distracteur est conservé (même règle que `top-k` en M5a).
+- **`lab/ablation.py` :**
+  - `DEFAULT_RELEVANCE_PATH = Path("data/eval/m5-relevance-scores.json")` ; `"pertinence"` ajouté en fin de `NIVEAUX_ORDRE` (`NIVEAUX_M4` inchangé).
+  - `build_relevance_variants(qid, segments, relevance_q, seuils=SEUILS_PERTINENCE)` produit `pert-05-rep-1`, `pert-05-rep-2`, `pert-08-rep-1`, `pert-08-rep-2` (`niveau="pertinence"`), conserve les segments non-chunk et l'ordre d'origine, et lève `ValueError` si la liste ordonnée des `chunk_id` diffère de celle du contexte.
+  - `run_ablation(..., relevance_path=DEFAULT_RELEVANCE_PATH)` et CLI `--relevance` activent ce niveau uniquement si `"pertinence"` est demandé (`120` variantes sur M3 : `55,9 %` et `76,2 %` des tokens de chunks gardés, `2` et `8` questions inchangées).
+- **`lab/policy_report.py` :** paramètre `politiques: Sequence[str] = POLICIES` dans `compute_policy_report` et option CLI `--politiques` (défaut `top-3,top-5,oracle`).
+- **`.github/workflows/ablation-run.yml` :** option `pertinence` ajoutée à `niveaux` et `'data/eval/m5-relevance-scores.json'` ajouté dans les 3 `hashFiles` du cache. Comme les caches Actions sont isolés par branche, `m5b-pertinence` ne partage pas le cache de `m5-politiques` (`120` appels prévus).

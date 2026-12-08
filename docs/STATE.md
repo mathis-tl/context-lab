@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-07 (M5a terminé + M5b1 sonde similarité implémentée en local, 0 appel LLM). Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-08 (M5b1 mesuré dans Actions + M5b2 élagage par pertinence implémenté en local, 0 appel LLM). Ce fichier est écrasé sur place à chaque fin de tâche.
 
 
 
@@ -8,7 +8,7 @@ Mis à jour : 2026-12-07 (M5a terminé + M5b1 sonde similarité implémentée en
 
 • **`origin/main` (`0395504`) :** M0 (`b7eb3f4`), M1 (PR #4, `cc805f7`), M2 (PR #9, `6520b63`), M3 (PR #11, `ee31f16`), M4a+M4b (PR #13, `8ebcc7d`), M4c1 (PR #14, `03f1d4f`) et M4c2 (PR #15, `0395504`) fusionnés ; PR #12 : règles de style de la session Architecture.
 
-• **Jalon courant : M5b1 (sur `m5-politiques`, code local prêt, 0 appel LLM).** M5a terminé : `180/180` réponses (4 runs, `204` appels) et `180/180` notes (10 passages juge, contrôle `47882467555` à `0` appel), commits `09c5056` et `e81da56`. Sur `25` questions stables, baisses vs M3 (`rep-1`/`rep-2`) : `complet` `0/0` (`3 114` tokens de prompt moyens), `top-5` `9/9` (`2 314`, `−26 %` ; `22` prompts identiques `0` baisse, `28` réduits `18` baisses), `top-3` `11/12` (`1 530`, `−51 %`), `oracle` `6/8` (`939`, `−70 %`). Conclusion : aucune politique ne garde la qualité (`oracle` baisse quand il ne garde que `1` à `2` chunks sur `6` à `10`, perte de redondance). M5b1 ajoute `lab/relevance_probe.py` et `.github/workflows/relevance-probe.yml` pour mesurer la similarité cosinus question/requêtes vs chunks sans appel LLM.
+• **Jalon courant : M5b2 (sur `m5b-pertinence`, code local prêt, 0 appel LLM).** M5b1 exécuté dans Actions (`48013732960`, `30/30` ordres reproduits, scores versionnés en `9e6a015` dans `data/eval/m5-relevance-scores.json` ; AUC `utile>neutre` = `0,574` question, `0,637` relatif au meilleur chunk, `0,644` max requêtes vs `0,585` rang). M5b2 ajoute le niveau `pertinence` (`pert-05`, `pert-08`, `120` variantes sur M3) dans `lab/ablation.py`, `--politiques` dans `lab/policy_report.py` et l'option `pertinence` dans `.github/workflows/ablation-run.yml`. M5a terminé : `180/180` réponses et `180/180` notes ; aucune des 3 politiques (`top-3`, `top-5`, `oracle`) ne garde la qualité.
 
 • **M4 (Ablations) terminé et versionné :** 345 variantes (`data/eval/m4-ablation-answers.jsonl`), 345 notes (`data/eval/m4-ablation-notes.jsonl`), importance par chunk (`data/eval/m4-chunk-importance.json`) : 25 questions stables sur 30 (`m01, m13, m18, m22, m23` instables), 187 retraits stables → **38 utiles** (`15 141` tokens), **144 neutres** (`57 461` tokens), **5 gênants** (`2 049` tokens) ; distracteurs (15) : 1 baisse stable, 12 égaux stables, 2 égaux instables ; bruit aléatoire estimé `6 / 187 = 0,0321`.
 
@@ -36,13 +36,13 @@ Mis à jour : 2026-12-07 (M5a terminé + M5b1 sonde similarité implémentée en
 
 **5.** **[docs/specs/spec-m4-ablations.md](docs/specs/spec-m4-ablations.md)** : moteur d'ablation M4a, workflow M4b, juge M4c1, rapport M4c2.
 
-**6.** **[docs/specs/spec-m5-politiques.md](docs/specs/spec-m5-politiques.md)** : politiques `top-3`, `top-5`, `oracle`, résultats M5a, sonde similarité M5b1 (`lab/relevance_probe.py`) et workflows.
+**6.** **[docs/specs/spec-m5-politiques.md](docs/specs/spec-m5-politiques.md)** : politiques `top-3`, `top-5`, `oracle`, résultats M5a, sonde similarité M5b1 (`lab/relevance_probe.py`), élagage par pertinence M5b2 et workflows.
 
 
 
 ## 3. Prochaine étape
 
-**1.** **Revue M5b1, fusion PR `m5-politiques` → `main` et lancement Actions `relevance-probe`** (0 appel LLM, embeddings `fastembed` uniquement) sur accord de Mathis, puis analyse des scores en M5b2.
+**1.** **Revue M5b2, fusion PR `m5b-pertinence` → `main` et lancement Actions `ablation-run` (`niveaux: pertinence`, `120` appels)** puis `ablation-judge` sur accord de Mathis.
 
 **2.** **Ticket optionnel M2 (dette mineure) :** tracer réessais et durées dans `agent/trace.py`, restaurer `answers.jsonl` entre runs, écrire les traces de `tests/test_real_agent.py` dans l'artefact.
 
