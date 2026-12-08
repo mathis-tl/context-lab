@@ -54,63 +54,129 @@ DEFAULT_ABLATION_OUT_DIR = Path("results/ablation")
 DEFAULT_ABLATION_CACHE_PATH = Path(".cache/ablation-llm.json")
 
 
+def _freeze_trace_segments(
+    trace: dict[str, Any], label: str
+) -> tuple[list[dict[str, Any]], str]:
+    """Valide et fige les segments d'une trace (texte omis pour les segments chunk).
+
+    Entrée : trace (dict) issu d'un fichier JSON de trace ; label (str) identifiant la trace.
+    Comment : vérifie que la concaténation des segments égale prompt, copie id/type/source
+    (et text hors chunk) et calcule le SHA-256 du prompt complet.
+    Sortie : tuple (frozen_segments, prompt_sha256).
+    Piège : lève ValueError si les segments ne reconstruisent pas prompt.
+    """
+    prompt = str(trace["prompt"])
+    if "".join(str(seg["text"]) for seg in trace["segments"]) != prompt:
+        raise ValueError(f"Segments incohérents avec prompt dans la trace de {label}.")
+    frozen_segments: list[dict[str, Any]] = []
+    for seg in trace["segments"]:
+        entry_seg: dict[str, Any] = {
+            "id": seg["id"],
+            "type": seg["type"],
+            "source": seg["source"],
+        }
+        if seg["type"] != "chunk":
+            entry_seg["text"] = seg["text"]
+        frozen_segments.append(entry_seg)
+    return frozen_segments, hashlib.sha256(prompt.encode("utf-8")).hexdigest()
+
+
+def _parse_call_number(stem: str) -> int:
+    """Extrait le numéro d'appel entier d'un nom de trace (ex. 'm09-4' -> 4).
+
+    Entrée : stem (str), nom de fichier sans extension.
+    Comment : sépare sur le dernier '-' et convertit le suffixe en entier.
+    Sortie : int >= 0.
+    Piège : lève ValueError si le suffixe n'est pas un entier.
+    """
+    if "-" not in stem:
+        raise ValueError(f"Nom de trace invalide (attendu <qid>-<appel>) : {stem!r}.")
+    suffix = stem.rsplit("-", 1)[1]
+    if not suffix.isdigit():
+        raise ValueError(f"Numéro d'appel non entier dans le nom de trace : {stem!r}.")
+    return int(suffix)
+
+
 def freeze_contexts(
     traces_dir: Path,
     questions_path: Path,
     variant: str = DEFAULT_ABLATION_VARIANT,
     run: str = DEFAULT_ABLATION_RUN,
+    node: str = "repondre",
 ) -> dict[str, Any]:
-    """Fige les segments et empreintes des prompts repondre depuis les traces d'un run.
+    """Fige les segments et empreintes des prompts repondre ou evaluer depuis les traces d'un run.
 
     Entrée : traces_dir (Path) contenant les traces JSON ; questions_path (Path) fixant
-    l'ordre des questions ; variant (str) ; run (str), identifiant du run source.
-    Comment : lit toutes les traces node == 'repondre', vérifie qu'il en existe exactement
-    une par question de questions_path, conserve le texte des seuls segments non-chunk et
-    enregistre le SHA-256 du prompt complet.
-    Sortie : dict {"variant": str, "run": str, "questions": {qid: {"segments": ..., "prompt_sha256": str}}}.
-    Piège : lève ValueError en citant le qid si 0 ou >= 2 traces 'repondre' sont trouvées.
+    les questions attendues ; variant (str) ; run (str) ; node ('repondre' ou 'evaluer').
+    Comment : pour 'repondre', exige exactement 1 trace par question (clé qid). Pour
+    'evaluer', exige au moins 1 trace par question, ordonne par qid puis numéro d'appel,
+    extrait rang_evaluer et decision_m3 (parse_json_tolerant['assez']), clé = nom de
+    fichier sans extension. Ignore les traces hors questions_path.
+    Sortie : dict {"variant": str, "run": str, ("node": "evaluer",) "questions": {...}}.
+    Piège : lève ValueError si node invalide, si une question manque ou si 'assez' est absent.
     """
+    if node not in ("repondre", "evaluer"):
+        raise ValueError(f"Noeud non supporté pour freeze : {node!r} (attendu 'repondre' ou 'evaluer').")
+
     traces_path = Path(traces_dir)
     questions = json.loads(Path(questions_path).read_text(encoding="utf-8"))
 
-    repondre_by_qid: dict[str, list[dict[str, Any]]] = {}
+    by_qid: dict[str, list[tuple[int, str, dict[str, Any]]]] = {}
     for trace_file in sorted(traces_path.glob("*.json")):
         trace = json.loads(trace_file.read_text(encoding="utf-8"))
-        if trace.get("node") == "repondre":
+        if trace.get("node") == node:
             qid = str(trace["qid"])
-            repondre_by_qid.setdefault(qid, []).append(trace)
+            stem = trace_file.stem
+            call_num = _parse_call_number(stem) if node == "evaluer" else 0
+            by_qid.setdefault(qid, []).append((call_num, stem, trace))
 
-    frozen_questions: dict[str, dict[str, Any]] = {}
-    for q in questions:
-        qid = str(q["id"])
-        matches = repondre_by_qid.get(qid, [])
-        if len(matches) != 1:
-            raise ValueError(
-                f"Attendu exactement 1 trace 'repondre' pour {qid}, trouvé {len(matches)}."
-            )
-        trace = matches[0]
-        prompt = str(trace["prompt"])
-        if "".join(str(seg["text"]) for seg in trace["segments"]) != prompt:
-            raise ValueError(f"Segments incohérents avec prompt dans la trace de {qid}.")
-        frozen_segments: list[dict[str, Any]] = []
-        for seg in trace["segments"]:
-            entry_seg: dict[str, Any] = {
-                "id": seg["id"],
-                "type": seg["type"],
-                "source": seg["source"],
+    if node == "repondre":
+        frozen_questions: dict[str, dict[str, Any]] = {}
+        for q in questions:
+            qid = str(q["id"])
+            matches = by_qid.get(qid, [])
+            if len(matches) != 1:
+                raise ValueError(
+                    f"Attendu exactement 1 trace 'repondre' pour {qid}, trouvé {len(matches)}."
+                )
+            _, _, trace = matches[0]
+            frozen_segments, prompt_sha256 = _freeze_trace_segments(trace, qid)
+            frozen_questions[qid] = {
+                "segments": frozen_segments,
+                "prompt_sha256": prompt_sha256,
             }
-            if seg["type"] != "chunk":
-                entry_seg["text"] = seg["text"]
-            frozen_segments.append(entry_seg)
-        frozen_questions[qid] = {
-            "segments": frozen_segments,
-            "prompt_sha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest(),
+        return {
+            "variant": variant,
+            "run": run,
+            "questions": frozen_questions,
         }
+
+    frozen_entries: dict[str, dict[str, Any]] = {}
+    for q in sorted(questions, key=lambda item: str(item["id"])):
+        qid = str(q["id"])
+        matches = sorted(by_qid.get(qid, []), key=lambda item: (item[0], item[1]))
+        if not matches:
+            raise ValueError(f"Attendu au moins 1 trace 'evaluer' pour {qid}, trouvé 0.")
+        for rang_evaluer, (_, stem, trace) in enumerate(matches, start=1):
+            parsed = parse_json_tolerant(str(trace.get("response", "")))
+            if parsed is None or "assez" not in parsed or not isinstance(parsed["assez"], bool):
+                raise ValueError(
+                    f"Champ booléen 'assez' absent de la réponse dans la trace {stem!r}."
+                )
+            frozen_segments, prompt_sha256 = _freeze_trace_segments(trace, stem)
+            frozen_entries[stem] = {
+                "qid": qid,
+                "rang_evaluer": rang_evaluer,
+                "segments": frozen_segments,
+                "prompt_sha256": prompt_sha256,
+                "decision_m3": parsed["assez"],
+            }
 
     return {
         "variant": variant,
         "run": run,
-        "questions": frozen_questions,
+        "node": "evaluer",
+        "questions": frozen_entries,
     }
 
 
@@ -590,10 +656,11 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Moteur d'ablation du prompt repondre (M4a).")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_freeze = sub.add_parser("freeze", help="Fige les contextes repondre depuis des traces.")
+    p_freeze = sub.add_parser("freeze", help="Fige les contextes repondre ou evaluer depuis des traces.")
     p_freeze.add_argument("--traces", type=Path, required=True)
     p_freeze.add_argument("--out", type=Path, required=True)
     p_freeze.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS_M3_PATH)
+    p_freeze.add_argument("--node", default="repondre", choices=["repondre", "evaluer"])
 
     p_run = sub.add_parser("run", help="Exécute les ablations avec cache et budget.")
     p_run.add_argument("--max-calls", type=int, default=DEFAULT_MAX_CALLS)
@@ -623,7 +690,7 @@ def main(argv: list[str] | None = None) -> int:
         if out_path.exists():
             print(f"Refus : le fichier {out_path} existe déjà.", file=sys.stderr)
             return 1
-        frozen = freeze_contexts(args.traces, args.questions)
+        frozen = freeze_contexts(args.traces, args.questions, node=args.node)
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(json.dumps(frozen, ensure_ascii=False, indent=2), encoding="utf-8")
         return 0

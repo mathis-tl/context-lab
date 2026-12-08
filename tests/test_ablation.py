@@ -964,3 +964,87 @@ def test_default_niveaux_exclude_pertinence(tmp_path: Path) -> None:
     ]
     assert rows
     assert all(r["niveau"] != "pertinence" for r in rows)
+
+
+def test_freeze_evaluer_counts(tmp_path: Path) -> None:
+    """H1 : freeze_contexts(node='evaluer') filtre sur evaluer, ordonne par appel et refuse node invalide."""
+    fixtures_dir = Path("tests/fixtures/m3-traces-mini")
+    q_path = tmp_path / "questions_m09.json"
+    q_path.write_text(json.dumps([{"id": "m09", "question": "Q m09"}]), encoding="utf-8")
+
+    frozen = freeze_contexts(fixtures_dir, q_path, node="evaluer")
+    assert frozen["node"] == "evaluer"
+    entries = frozen["questions"]
+    assert list(entries.keys()) == ["m09-2", "m09-3", "m09-4"]
+    assert [entries[k]["rang_evaluer"] for k in entries] == [1, 2, 3]
+    assert all(entries[k]["qid"] == "m09" for k in entries)
+    assert all(isinstance(entries[k]["decision_m3"], bool) for k in entries)
+
+    with pytest.raises(ValueError, match="planifier"):
+        freeze_contexts(fixtures_dir, q_path, node="planifier")
+
+
+def test_evaluer_contexts_rebuild_sha() -> None:
+    """H1 & H2 : 53 entrées evaluer, 366 segments chunk et reconstruction SHA-256 à l'identique."""
+    contexts_path = Path("data/eval/m3-evaluer-contexts.json")
+    assert contexts_path.exists()
+    data = json.loads(contexts_path.read_text(encoding="utf-8"))
+    assert data["node"] == "evaluer"
+    entries = data["questions"]
+    assert len(entries) == 53
+
+    pages = load_pages(Path(DEFAULT_PAGES_PATH))
+    chunks_by_id = {c["id"]: c for c in make_chunks(pages, data["variant"])}
+
+    counts_by_type: dict[str, int] = {}
+    for entry in entries.values():
+        for seg in entry["segments"]:
+            seg_type = seg["type"]
+            counts_by_type[seg_type] = counts_by_type.get(seg_type, 0) + 1
+            if seg_type == "chunk":
+                assert "text" not in seg
+            else:
+                assert "text" in seg
+        rebuilt = rebuild_segments(entry, chunks_by_id)
+        prompt, _ = assemble_prompt(rebuilt)
+        sha = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
+        assert sha == entry["prompt_sha256"]
+
+    assert counts_by_type["chunk"] == 366
+    assert counts_by_type["system"] == 53
+    assert counts_by_type["question"] == 53
+    assert counts_by_type["history"] == 53
+    assert counts_by_type.get("tool_output", 0) == 0
+
+
+def test_evaluer_contexts_decisions() -> None:
+    """H3 : répartition exacte de (rang_evaluer, decision_m3) et des rangs par question."""
+    data = json.loads(Path("data/eval/m3-evaluer-contexts.json").read_text(encoding="utf-8"))
+    entries = data["questions"]
+
+    by_rank_decision: dict[tuple[int, bool], int] = {}
+    ranks_by_qid: dict[str, set[int]] = {}
+    for entry in entries.values():
+        rang = entry["rang_evaluer"]
+        decision = entry["decision_m3"]
+        assert isinstance(decision, bool)
+        by_rank_decision[(rang, decision)] = by_rank_decision.get((rang, decision), 0) + 1
+        ranks_by_qid.setdefault(entry["qid"], set()).add(rang)
+
+    assert by_rank_decision == {
+        (1, True): 13,
+        (1, False): 17,
+        (2, True): 11,
+        (2, False): 6,
+        (3, True): 1,
+        (3, False): 5,
+    }
+    shape_counts: dict[frozenset[int], int] = {}
+    for ranks in ranks_by_qid.values():
+        key = frozenset(ranks)
+        shape_counts[key] = shape_counts.get(key, 0) + 1
+    assert shape_counts == {
+        frozenset({1}): 13,
+        frozenset({1, 2}): 11,
+        frozenset({1, 2, 3}): 6,
+    }
