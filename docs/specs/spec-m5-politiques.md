@@ -1,6 +1,6 @@
 # Spécification M5 — Politiques de contexte (`repondre` & `evaluer`)
 
-Statut : **M5a terminé**, **M5b1 & M5b2 mesurés dans Actions** (`643a57d`, `d86e657`), **M5c1 implémenté en local** (0 appel LLM) sur la branche `m5c-evaluer`.
+Statut : **M5a terminé**, **M5b1 & M5b2 mesurés dans Actions** (`643a57d`, `d86e657`), **M5c1 & M5c2 implémentés en local** (0 appel LLM) sur la branche `m5c-evaluer`.
 
 ## 1. But
 
@@ -96,3 +96,14 @@ L'ordre des chunks est celui des segments `type == "chunk"` du contexte figé (`
 - **M5c1 — Gel des contextes `evaluer` (`lab/ablation.py`, 0 appel LLM) :**
   - `freeze_contexts(..., node="evaluer")` (et CLI `freeze --node evaluer`) produit `data/eval/m3-evaluer-contexts.json` (`variant`, `run`, `node="evaluer"`, `questions` indexé par nom de trace `m09-4`, ordonné par `qid` puis numéro d'appel, avec `qid`, `rang_evaluer`, `segments` sans texte sur les chunks, `prompt_sha256`, `decision_m3`). Lève `ValueError` si `node` invalide, question sans trace `evaluer` ou `"assez"` absent.
   - Fixtures : `tests/fixtures/m3-traces-mini/` (`m09-1` à `m09-5`) pour `test_freeze_evaluer_counts`.
+- **Décision de Mathis (08/12) :** la validation finale supprimera l'appel `evaluer` de rang 3, ignoré par le graphe (`6` appels sur `53` et `24 377` tokens, soit `8,8 %` des tokens de l'agent en M3).
+- **M5c2 — Politiques de contexte pour `evaluer` (local, 0 appel LLM) :**
+  - **Périmètre :** `47` contextes de `rang_evaluer` 1 (`30`) et 2 (`17`), les `6` contextes de rang 3 étant exclus des variantes mais vérifiés en SHA-256 (`53/53`).
+  - **4 politiques × 2 répétitions (`376` variantes, `342` appels réels attendus car `17` contextes `ev-pert08` × `2` = `34` prompts identiques à `ev-complet`) :**
+    - `ev-complet` : contexte complet (`2 805` tokens de prompt moyens) ;
+    - `ev-top3` : `3` premiers chunks non distracteurs + distracteur (`1 532` tokens moyens) ;
+    - `ev-pert08` : distracteur + non-distracteurs avec `score_question - max(score_question des non-distracteurs du contexte) >= -0,08` (`2 264` tokens moyens, `17` contextes inchangés) ;
+    - `ev-tronc400` : tous les chunks conservés (`retires=[]`) avec corps coupé à `400` caractères (`868` tokens moyens, en-tête `[Chunk <id> | pages a-b]\n` et `\n\n` inchangés).
+  - **`lab/ablation.py` :** `DEFAULT_EVALUER_CONTEXTS_PATH`, `"evaluer"` ajouté à `NIVEAUX_ORDRE` (`NIVEAUX_M4` inchangé), `build_evaluer_variants(key, segments, importance_q, relevance_q)`, `run_ablation(..., evaluer_contexts_path=...)` et CLI `--evaluer-contexts`. Les lignes `evaluer` ajoutent `qid_m3`, `rang_evaluer` et `assez` (`bool` via `parse_json_tolerant` ou `None` avec `parse_error: true`), avec `reponse` brute et `sources: []`. Le plan budgétaire (`uncached_count`) affiche `376` sans déduplication.
+  - **`lab/evaluer_report.py` :** CLI `--answers PATH --out data/eval/m5-evaluer-policies.json [--force]`. Calcule par variante et par `rang_evaluer` : `tokens_prompt_moyen`, `parse_errors`, `accord_rep`, `vs_m3` et `vs_complet` (`egal`, `assez_au_lieu_de_chercher`, `chercher_au_lieu_de_assez`). Lève `ValueError` sur doublon, ligne manquante (`!= 2 × 47`) ou clé inconnue.
+  - **`.github/workflows/ablation-run.yml` :** option `evaluer` ajoutée à `niveaux` et `'data/eval/m3-evaluer-contexts.json'` ajouté dans les `3` `hashFiles` du cache.
