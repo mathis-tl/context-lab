@@ -42,12 +42,14 @@ from rag.corpus import load_pages
 from rag.embeddings import DeadlineReached
 
 NIVEAUX_M4 = ("bruit", "groupe", "chunk")
-NIVEAUX_ORDRE = ("bruit", "groupe", "chunk", "politique")
+NIVEAUX_ORDRE = ("bruit", "groupe", "chunk", "politique", "pertinence")
 DEFAULT_ABLATION_VARIANT = "fixed-1600"
 DEFAULT_ABLATION_RUN = "47568637494"
 DEFAULT_CONTEXTS_PATH = Path("data/eval/m3-repondre-contexts.json")
 DEFAULT_QUESTIONS_M3_PATH = Path("data/questions-m3.json")
 DEFAULT_IMPORTANCE_PATH = Path("data/eval/m4-chunk-importance.json")
+DEFAULT_RELEVANCE_PATH = Path("data/eval/m5-relevance-scores.json")
+SEUILS_PERTINENCE = (0.05, 0.08)
 DEFAULT_ABLATION_OUT_DIR = Path("results/ablation")
 DEFAULT_ABLATION_CACHE_PATH = Path(".cache/ablation-llm.json")
 
@@ -226,6 +228,49 @@ def build_variants(qid: str, segments: list[dict[str, Any]]) -> list[dict[str, A
     return variants
 
 
+def _build_kept_id_variants(
+    qid: str,
+    segments: list[dict[str, Any]],
+    policies: Sequence[tuple[str, set[str]]],
+    niveau: str,
+) -> list[dict[str, Any]]:
+    """Construit les variantes rep-1/rep-2 d'un niveau à partir d'ensembles de chunk_id gardés.
+
+    Entrée : qid (str) ; segments (list[dict]) dans l'ordre d'origine ; policies (séquence de
+    couples (nom, kept_ids)) ; niveau (str, ex. 'politique' ou 'pertinence').
+    Comment : conserve tous les segments non-chunk et les chunks dans kept_ids en gardant l'ordre
+    d'origine, assemble le prompt, estime les tokens et émet rep-1 puis rep-2.
+    Sortie : list[dict] de 2 * len(policies) variantes.
+    """
+    variants: list[dict[str, Any]] = []
+    for policy_name, kept_ids in policies:
+        kept_segments = [
+            seg
+            for seg in segments
+            if seg["type"] != "chunk" or str(seg["source"]) in kept_ids
+        ]
+        retired = [
+            str(seg["id"])
+            for seg in segments
+            if seg["type"] == "chunk" and str(seg["source"]) not in kept_ids
+        ]
+        prompt, _ = assemble_prompt(kept_segments)
+        tokens_est = estimate_tokens(prompt)
+        for rep in (1, 2):
+            variants.append(
+                {
+                    "qid": qid,
+                    "variante": f"{policy_name}-rep-{rep}",
+                    "niveau": niveau,
+                    "repetition": rep,
+                    "retires": list(retired),
+                    "prompt": prompt,
+                    "tokens_est": tokens_est,
+                }
+            )
+    return variants
+
+
 def build_policy_variants(
     qid: str,
     segments: list[dict[str, Any]],
@@ -261,34 +306,49 @@ def build_policy_variants(
         ("top-5", set(non_distractors[:5]) | distractors),
         ("oracle", {cid for cid in ctx_chunk_ids if imp_by_id[cid]["delta"] < 0}),
     )
+    return _build_kept_id_variants(qid, segments, policies, "politique")
 
-    variants: list[dict[str, Any]] = []
-    for policy_name, kept_ids in policies:
-        kept_segments = [
-            seg
-            for seg in segments
-            if seg["type"] != "chunk" or str(seg["source"]) in kept_ids
-        ]
-        retired = [
-            str(seg["id"])
-            for seg in segments
-            if seg["type"] == "chunk" and str(seg["source"]) not in kept_ids
-        ]
-        prompt, _ = assemble_prompt(kept_segments)
-        tokens_est = estimate_tokens(prompt)
-        for rep in (1, 2):
-            variants.append(
-                {
-                    "qid": qid,
-                    "variante": f"{policy_name}-rep-{rep}",
-                    "niveau": "politique",
-                    "repetition": rep,
-                    "retires": list(retired),
-                    "prompt": prompt,
-                    "tokens_est": tokens_est,
-                }
-            )
-    return variants
+
+def build_relevance_variants(
+    qid: str,
+    segments: list[dict[str, Any]],
+    relevance_q: dict[str, Any],
+    seuils: Sequence[float] = SEUILS_PERTINENCE,
+) -> list[dict[str, Any]]:
+    """Construit les variantes d'élagage par pertinence (seuils × 2 répétitions).
+
+    Entrée : qid (str) ; segments (list[dict]), segments complets du prompt repondre dans l'ordre
+    d'origine ; relevance_q (dict), entrée questions[qid] issue de m5-relevance-scores.json ;
+    seuils (Sequence[float], défaut SEUILS_PERTINENCE = (0.05, 0.08)).
+    Comment : vérifie que la liste ordonnée des chunk_id de relevance_q['chunks'] est égale à
+    celle du contexte, calcule max(score_question) sur les chunks non-distracteurs, garde tout
+    distracteur et tout non-distracteur tel que score_question - max >= -seuil, en conservant
+    tous les segments non-chunk et l'ordre d'origine ; génère rep-1 et rep-2 par seuil.
+    Sortie : list[dict] de variantes (pert-05-rep-1..pert-08-rep-2) avec niveau='pertinence'.
+    Piège : lève ValueError si la liste ordonnée des chunk_id diffère de celle du contexte.
+    """
+    ctx_chunk_ids = [str(seg["source"]) for seg in segments if seg["type"] == "chunk"]
+    rel_chunks = relevance_q["chunks"]
+    rel_chunk_ids = [str(item["chunk_id"]) for item in rel_chunks]
+    if ctx_chunk_ids != rel_chunk_ids:
+        raise ValueError(
+            f"Chunks incohérents pour {qid} : contexte={ctx_chunk_ids}, relevance={rel_chunk_ids}."
+        )
+
+    non_dist_scores = [
+        float(item["score_question"]) for item in rel_chunks if not item["distracteur"]
+    ]
+    max_score = max(non_dist_scores) if non_dist_scores else 0.0
+
+    policies: list[tuple[str, set[str]]] = []
+    for seuil in seuils:
+        kept_ids = {
+            str(item["chunk_id"])
+            for item in rel_chunks
+            if item["distracteur"] or (float(item["score_question"]) - max_score >= -seuil)
+        }
+        policies.append((f"pert-{round(seuil * 100):02d}", kept_ids))
+    return _build_kept_id_variants(qid, segments, policies, "pertinence")
 
 
 def _parse_ablation_response(raw_text: str) -> tuple[str, list[str], bool]:
@@ -317,14 +377,16 @@ def run_ablation(
     sleep: Callable[[float], None] | None = None,
     pages_path: Path = DEFAULT_PAGES_PATH,
     importance_path: Path = DEFAULT_IMPORTANCE_PATH,
+    relevance_path: Path = DEFAULT_RELEVANCE_PATH,
 ) -> int:
     """Rejoue les variantes d'ablation du prompt repondre avec cache, budget et arrêt borné.
 
     Entrée : contexts_path, questions_path, out_dir, cache_path (Path) ; max_calls (int) ;
-    deadline_seconds (float) ; niveaux (séquence parmi bruit, groupe, chunk, politique) ;
-    llm, send, env, clock, sleep (injectables sans réseau) ; pages_path, importance_path (Path).
+    deadline_seconds (float) ; niveaux (séquence parmi bruit, groupe, chunk, politique, pertinence) ;
+    llm, send, env, clock, sleep (injectables sans réseau) ; pages_path, importance_path,
+    relevance_path (Path).
     Comment : 1) reconstruit et vérifie le SHA-256 des 30 prompts complets avant tout appel,
-    puis ajoute les variantes politique si 'politique' est demandé ; 2) ordonne les variantes
+    puis ajoute les variantes politique / pertinence si demandées ; 2) ordonne les variantes
     par niveau puis par qid ; 3) compte les variantes absentes du cache et refuse (code 2) si
     budget dépassé ; 4) exécute avec un CachedLLMClient par valeur de repetition partageant le
     même cache disque et un plafond global ; 5) écrit ablation-answers.jsonl et summary.json.
@@ -370,6 +432,17 @@ def run_ablation(
                 raise ValueError(f"Importance par chunk manquante pour la question {qid}.")
             variants_by_qid[qid].extend(
                 build_policy_variants(qid, segments_by_qid[qid], imp_questions[qid])
+            )
+
+    if "pertinence" in selected_niveaux:
+        relevance = json.loads(Path(relevance_path).read_text(encoding="utf-8"))
+        rel_questions = relevance["questions"]
+        for q in questions:
+            qid = str(q["id"])
+            if qid not in rel_questions:
+                raise ValueError(f"Scores de pertinence manquants pour la question {qid}.")
+            variants_by_qid[qid].extend(
+                build_relevance_variants(qid, segments_by_qid[qid], rel_questions[qid])
             )
 
     ordered_qids = sorted(str(q["id"]) for q in questions)
@@ -531,6 +604,7 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     p_run.add_argument("--contexts", type=Path, default=DEFAULT_CONTEXTS_PATH)
     p_run.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS_M3_PATH)
     p_run.add_argument("--importance", type=Path, default=DEFAULT_IMPORTANCE_PATH)
+    p_run.add_argument("--relevance", type=Path, default=DEFAULT_RELEVANCE_PATH)
 
     return parser.parse_args(argv)
 
@@ -565,6 +639,7 @@ def main(argv: list[str] | None = None) -> int:
         niveaux=niveaux,
         env=os.environ,
         importance_path=args.importance,
+        relevance_path=args.relevance,
     )
 
 

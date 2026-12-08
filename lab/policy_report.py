@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -194,11 +195,13 @@ def compute_policy_report(
     questions_path: Path | str = DEFAULT_QUESTIONS_PATH,
     m4_notes_path: Path | str = DEFAULT_M4_NOTES_PATH,
     m4_answers_path: Path | str = DEFAULT_M4_ANSWERS_PATH,
+    politiques: Sequence[str] = POLICIES,
 ) -> dict[str, Any]:
-    """Calcule le rapport qualité / tokens comparant complet, top-3, top-5 et oracle.
+    """Calcule le rapport qualité / tokens comparant complet et une liste de politiques.
 
     Entrée : chemins vers notes M5 (JSONL), réponses M5 (JSONL), notes M3 (JSONL),
-    importance M4c2 (JSON), questions M3 (JSON), notes M4 (JSONL) et réponses M4 (JSONL).
+    importance M4c2 (JSON), questions M3 (JSON), notes M4 (JSONL), réponses M4 (JSONL) et
+    politiques (Sequence[str], défaut POLICIES = ('top-3', 'top-5', 'oracle')).
     Comment : valide doublons, barème, qid connus et complétude (2 * N lignes par politique,
     soit 60 pour 30 questions) ; calcule pour complet et chaque politique tokens_chunks,
     tokens_prompt_moyen, rang_moyen (toutes et stables), vs_m3 par répétition et accord_rep.
@@ -232,12 +235,12 @@ def compute_policy_report(
     answers = _load_policy_answers(Path(answers_path), valid_qids)
 
     expected_per_policy = 2 * len(qids)
-    expected_variants = {f"{pol}-rep-{rep}" for pol in POLICIES for rep in (1, 2)}
+    expected_variants = {f"{pol}-rep-{rep}" for pol in politiques for rep in (1, 2)}
     for qid, variante in set(notes) | set(answers):
         if variante not in expected_variants:
             raise ValueError(f"Variante inattendue pour ({qid}, {variante}).")
 
-    for pol in POLICIES:
+    for pol in politiques:
         notes_pol = [(q, v) for q, v in notes if v.startswith(f"{pol}-rep-")]
         answers_pol = [(q, v) for q, v in answers if v.startswith(f"{pol}-rep-")]
         if len(notes_pol) != expected_per_policy or len(answers_pol) != expected_per_policy:
@@ -286,7 +289,7 @@ def compute_policy_report(
     }
 
     politiques_out: dict[str, dict[str, Any]] = {}
-    for pol in POLICIES:
+    for pol in politiques:
         tokens_chunks = 0
         prompt_tokens_sum = 0
         rep_notes: dict[str, tuple[str, str]] = {}
@@ -338,6 +341,7 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS_PATH)
     parser.add_argument("--m4-notes", type=Path, default=DEFAULT_M4_NOTES_PATH)
     parser.add_argument("--m4-answers", type=Path, default=DEFAULT_M4_ANSWERS_PATH)
+    parser.add_argument("--politiques", default=",".join(POLICIES))
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT_PATH)
     parser.add_argument(
         "--force",
@@ -361,6 +365,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Refus : le fichier {out_path} existe déjà (utiliser --force).", file=sys.stderr)
         return 1
 
+    politiques = tuple(part.strip() for part in args.politiques.split(",") if part.strip())
     report = compute_policy_report(
         notes_path=args.notes,
         answers_path=args.answers,
@@ -369,6 +374,7 @@ def main(argv: list[str] | None = None) -> int:
         questions_path=args.questions,
         m4_notes_path=args.m4_notes,
         m4_answers_path=args.m4_answers,
+        politiques=politiques,
     )
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(

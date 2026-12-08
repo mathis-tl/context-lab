@@ -21,9 +21,12 @@ from agent.llm import (
 from agent.trace import assemble_prompt, make_segment
 from lab.ablation import (
     DEFAULT_IMPORTANCE_PATH,
+    DEFAULT_RELEVANCE_PATH,
     NIVEAUX_M4,
     NIVEAUX_ORDRE,
+    SEUILS_PERTINENCE,
     build_policy_variants,
+    build_relevance_variants,
     build_variants,
     freeze_contexts,
     rebuild_segments,
@@ -851,3 +854,113 @@ def test_ablation_summary_arret_values(tmp_path: Path) -> None:
     assert rc_cap == 3
     summary_cap = json.loads((out_cap / "summary.json").read_text(encoding="utf-8"))
     assert summary_cap["arret"] == "plafond"
+
+
+def test_relevance_variants_thresholds() -> None:
+    """H1 : 120 variantes pertinence sur M3, parts de tokens 55,9 % et 76,2 %, 2 et 8 sans retrait."""
+    assert "pertinence" in NIVEAUX_ORDRE
+    assert "pertinence" not in NIVEAUX_M4
+    assert SEUILS_PERTINENCE == (0.05, 0.08)
+
+    contexts = json.loads(Path("data/eval/m3-repondre-contexts.json").read_text(encoding="utf-8"))
+    importance = json.loads(DEFAULT_IMPORTANCE_PATH.read_text(encoding="utf-8"))
+    relevance = json.loads(DEFAULT_RELEVANCE_PATH.read_text(encoding="utf-8"))
+    pages = load_pages(Path(DEFAULT_PAGES_PATH))
+    chunks_by_id = {c["id"]: c for c in make_chunks(pages, contexts["variant"])}
+
+    all_variants: list[dict] = []
+    total_chunk_tokens = 0
+    kept_tokens = {"pert-05": 0, "pert-08": 0}
+    unchanged_count = {"pert-05": 0, "pert-08": 0}
+
+    for qid, entry in contexts["questions"].items():
+        segs = rebuild_segments(entry, chunks_by_id)
+        imp_q = importance["questions"][qid]
+        rel_q = relevance["questions"][qid]
+        tok_by_cid = {c["chunk_id"]: int(c["tokens"]) for c in imp_q["chunks"]}
+        dist_by_cid = {c["chunk_id"]: bool(c["distracteur"]) for c in imp_q["chunks"]}
+        total_chunk_tokens += sum(tok_by_cid.values())
+
+        variants = build_relevance_variants(qid, segs, rel_q)
+        assert [v["variante"] for v in variants] == [
+            "pert-05-rep-1",
+            "pert-05-rep-2",
+            "pert-08-rep-1",
+            "pert-08-rep-2",
+        ]
+        assert all(v["niveau"] == "pertinence" for v in variants)
+
+        by_name = {v["variante"]: v for v in variants}
+        for pol in ("pert-05", "pert-08"):
+            v1 = by_name[f"{pol}-rep-1"]
+            v2 = by_name[f"{pol}-rep-2"]
+            assert v1["retires"] == v2["retires"]
+            assert v1["prompt"] == v2["prompt"]
+
+            retired_cids = {r.removeprefix("chunk-") for r in v1["retires"]}
+            kept_cids = [c["chunk_id"] for c in imp_q["chunks"] if c["chunk_id"] not in retired_cids]
+
+            # Distracteur jamais retiré
+            for cid in retired_cids:
+                assert not dist_by_cid[cid]
+
+            # Au moins 1 chunk non distracteur gardé
+            assert any(not dist_by_cid[cid] for cid in kept_cids)
+
+            if not v1["retires"]:
+                unchanged_count[pol] += 1
+            kept_tokens[pol] += sum(tok_by_cid[cid] for cid in kept_cids)
+
+        all_variants.extend(variants)
+
+    assert len(all_variants) == 120
+    assert 100.0 * kept_tokens["pert-05"] / total_chunk_tokens == pytest.approx(55.9, abs=0.1)
+    assert 100.0 * kept_tokens["pert-08"] / total_chunk_tokens == pytest.approx(76.2, abs=0.1)
+    assert unchanged_count["pert-05"] == 2
+    assert unchanged_count["pert-08"] == 8
+
+
+def test_relevance_variants_mismatch_raises() -> None:
+    """H2 : ValueError si un chunk_id manque ou si l'ordre des chunks diffère du contexte."""
+    contexts = json.loads(Path("data/eval/m3-repondre-contexts.json").read_text(encoding="utf-8"))
+    relevance = json.loads(DEFAULT_RELEVANCE_PATH.read_text(encoding="utf-8"))
+    pages = load_pages(Path(DEFAULT_PAGES_PATH))
+    chunks_by_id = {c["id"]: c for c in make_chunks(pages, contexts["variant"])}
+
+    qid = "m01"
+    segs = rebuild_segments(contexts["questions"][qid], chunks_by_id)
+    rel_q = relevance["questions"][qid]
+
+    # Chunk manquant
+    missing_rel = {**rel_q, "chunks": rel_q["chunks"][:-1]}
+    with pytest.raises(ValueError):
+        build_relevance_variants(qid, segs, missing_rel)
+
+    # Ordre différent
+    reordered_rel = {**rel_q, "chunks": list(reversed(rel_q["chunks"]))}
+    with pytest.raises(ValueError):
+        build_relevance_variants(qid, segs, reordered_rel)
+
+
+def test_default_niveaux_exclude_pertinence(tmp_path: Path) -> None:
+    """Un run_ablation sans niveaux (défaut NIVEAUX_M4) ne produit aucune variante pertinence."""
+    contexts_path, questions_path = _write_synthetic_fixture(tmp_path, n_questions=1)
+    fake = FakeLLM(['{"reponse": "ok", "sources": []}'] * 10)
+    out_dir = tmp_path / "out"
+    rc = run_ablation(
+        contexts_path=contexts_path,
+        questions_path=questions_path,
+        out_dir=out_dir,
+        cache_path=tmp_path / "cache.json",
+        max_calls=20,
+        deadline_seconds=780.0,
+        llm=fake,
+        sleep=lambda _: None,
+    )
+    assert rc == 0
+    rows = [
+        json.loads(line)
+        for line in (out_dir / "ablation-answers.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert rows
+    assert all(r["niveau"] != "pertinence" for r in rows)

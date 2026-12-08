@@ -400,3 +400,64 @@ def test_policy_report_requires_m4_files(tmp_path: Path) -> None:
             m4_notes_path=m4_notes_path,
             m4_answers_path=m4_answers_path,
         )
+
+
+def test_policy_report_custom_policies(tmp_path: Path) -> None:
+    """compute_policy_report accepte une séquence de politiques personnalisée (ex. pert-05, pert-08)."""
+    (
+        _,
+        _,
+        m3_notes_path,
+        importance_path,
+        questions_path,
+        m4_notes_path,
+        m4_answers_path,
+    ) = _write_synthetic_policy_dataset(tmp_path)
+
+    answers_rows: list[dict[str, Any]] = []
+    notes_rows: list[dict[str, Any]] = []
+    retires_map = {
+        "pert-05": {"q1": ["chunk-c2"], "q2": [], "q3": []},
+        "pert-08": {"q1": [], "q2": [], "q3": []},
+    }
+    for pol in ("pert-05", "pert-08"):
+        for qid in ("q1", "q2", "q3"):
+            for rep in (1, 2):
+                var = f"{pol}-rep-{rep}"
+                answers_rows.append(
+                    {
+                        "qid": qid,
+                        "variante": var,
+                        "niveau": "pertinence",
+                        "repetition": rep,
+                        "retires": retires_map[pol][qid],
+                        "tokens_est": 900 if pol == "pert-05" else 1100,
+                    }
+                )
+                notes_rows.append(
+                    {
+                        "qid": qid,
+                        "variante": var,
+                        "niveau": "pertinence",
+                        "note": "juste",
+                    }
+                )
+
+    answers_path = tmp_path / "pert-answers.jsonl"
+    notes_path = tmp_path / "pert-notes.jsonl"
+    _write_jsonl(answers_path, answers_rows)
+    _write_jsonl(notes_path, notes_rows)
+
+    report = compute_policy_report(
+        notes_path=notes_path,
+        answers_path=answers_path,
+        m3_notes_path=m3_notes_path,
+        importance_path=importance_path,
+        questions_path=questions_path,
+        m4_notes_path=m4_notes_path,
+        m4_answers_path=m4_answers_path,
+        politiques=("pert-05", "pert-08"),
+    )
+    assert list(report["politiques"].keys()) == ["pert-05", "pert-08"]
+    assert report["politiques"]["pert-05"]["tokens_chunks"] == 800
+    assert report["politiques"]["pert-08"]["tokens_chunks"] == 1000
