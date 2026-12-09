@@ -1,31 +1,30 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-08 (M5c2 implémenté en local sur `m5c-evaluer`, 0 appel LLM).
+Mis à jour : 2026-12-09 (M5d1 implémenté en local sur `m5d-validation`, 0 appel LLM).
 
 
 
 ## 1. Ce qui s'est passé
 
-• **M5c2 implémenté sur `m5c-evaluer` (non committé, 0 appel réseau) :**
-  • `lab/ablation.py` : `DEFAULT_EVALUER_CONTEXTS_PATH`, `"evaluer"` ajouté à `NIVEAUX_ORDRE`, `build_evaluer_variants` (4 politiques `ev-complet`, `ev-top3`, `ev-pert08`, `ev-tronc400` × 2 répétitions sur les 47 contextes de rang 1-2), `run_ablation(..., evaluer_contexts_path=...)` avec vérification SHA-256 des 53 entrées, parsing `assez` et option `--evaluer-contexts`.
-  • `lab/evaluer_report.py` : rapport comparatif (`tokens_prompt_moyen`, `parse_errors`, `accord_rep`, `vs_m3`, `vs_complet` et détail par `rang_evaluer`).
-  • `.github/workflows/ablation-run.yml` : option `evaluer` ajoutée à `niveaux` et `'data/eval/m3-evaluer-contexts.json'` dans les 3 `hashFiles` du cache.
-  • Tests : `test_evaluer_variants_sizes`, `test_evaluer_plan_calls`, `test_evaluer_assez_parsing` (`tests/test_ablation.py`), `test_evaluer_report_counts` (`tests/test_evaluer_report.py`), `test_workflow_ablation_evaluer` (`tests/test_workflow_ablation.py`).
+• **Politique `evaluer-m5` implémentée dans l'agent (`m5d-validation`, non committé, 0 appel réseau) :**
+  • `agent/config.py` : `POLITIQUES_CONTEXTE = ("aucune", "evaluer-m5")` et `SEUIL_PERT_EVALUER = 0.08`.
+  • `agent/graph.py` : `filtre_pertinence`, `scores_question` (cosinus sans import `lab/`), et `build_agent_graph(..., politique="aucune")` appliquant R1 (saut du 3e `evaluer` dès `tours >= max_tours`) et R2 (`ev-pert08` au 1er `evaluer` quand `tours == 0`, sans modifier `state["chunks"]`).
+  • `agent/run.py` : option `--politique` transmise à `build_agent_graph` et clé `"politique"` ajoutée à `summary.json`.
+  • `.github/workflows/agent-run.yml` : entrée `politique` passée par `env` (`--politique "$POLITIQUE"`) et artefact `agent-run-results-m3-evaluer-m5` si `questions == 'data/questions-m3.json'` et `politique == 'evaluer-m5'`.
+  • Tests ajoutés : `test_filtre_pertinence_regles`, `test_filtre_pert08_reproduit_m5c`, `test_m5_saute_troisieme_evaluer`, `test_m5_filtre_seulement_premier_evaluer`, `test_politique_inconnue_refusee`, `test_run_politique_summary`, `test_workflow_agent_run_politique`, et `test_agent_scores_match_relevance` (`REAL_MODEL_TESTS=1`).
 
-• **Docs mis à jour sur place :** `docs/specs/spec-m5-politiques.md` (§8 M5c2), `docs/STATE.md`, `docs/HANDOFF_TRANSITION.md`.
+• **Docs mis à jour sur place :** `docs/specs/spec-m2-agent.md`, `docs/specs/spec-m5-politiques.md` (§9 M5d1), `docs/STATE.md`, `docs/HANDOFF_TRANSITION.md`.
 
 
 
 ## 2. Découvertes
 
-• **Décision de Mathis (08/12) :** la validation finale supprimera l'appel `evaluer` de rang 3, ignoré par le graphe (`6` appels sur `53`, `24 377` tokens soit `8,8 %` des tokens M3).
-
-• **Tailles et budget `evaluer` (47 contextes rang 1-2 = 376 variantes) :** prompts moyens `2 805` (`ev-complet`), `1 532` (`ev-top3`), `2 264` (`ev-pert08`, `17` contextes inchangés soit `34` hits cache → `342` appels réels attendus ; plan budgétaire `uncached_count` affiche `376`), `868` (`ev-tronc400`).
+• **Couverture locale de R2 :** `filtre_pertinence` sur les `30` contextes `evaluer` de rang 1 (`data/eval/m3-evaluer-contexts.json`) et les scores `m5-relevance-scores.json` reproduit exactement `ev-pert08-rep-1` (`30/30`), avec une marge minimale au seuil mesurée à `3,93e-5`.
 
 
 
 ## 3. Points en suspens
 
-• **Prochaine étape M5c :** revue du diff `m5c-evaluer`, fusion sur `main` et exécution `ablation-run` (`niveaux=evaluer`) dans GitHub Actions sur accord de Mathis.
+• **Prochaine étape M5d :** revue du diff `m5d-validation` (dont `.github/workflows/agent-run.yml`), exécution de `relevance-probe.yml` (vérifie `test_agent_scores_match_relevance` avec `FastembedEmbedder`), puis run de validation `agent-run.yml` (`questions=data/questions-m3.json`, `politique=evaluer-m5`) sur accord de Mathis.
 
 • **Tâches manuelles :** voir `docs/STATE.md` §4.

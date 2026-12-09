@@ -1,6 +1,6 @@
 # Spécification M5 — Politiques de contexte (`repondre` & `evaluer`)
 
-Statut : **M5a terminé**, **M5b1 & M5b2 mesurés dans Actions** (`643a57d`, `d86e657`), **M5c1 & M5c2 implémentés en local** (0 appel LLM) sur la branche `m5c-evaluer`.
+Statut : **M5a terminé**, **M5b1 & M5b2 mesurés dans Actions** (`643a57d`, `d86e657`), **M5c1 & M5c2 terminés** (`31aff27`), **M5d1 implémenté en local** (0 appel LLM) sur la branche `m5d-validation`.
 
 ## 1. But
 
@@ -107,3 +107,14 @@ L'ordre des chunks est celui des segments `type == "chunk"` du contexte figé (`
   - **`lab/ablation.py` :** `DEFAULT_EVALUER_CONTEXTS_PATH`, `"evaluer"` ajouté à `NIVEAUX_ORDRE` (`NIVEAUX_M4` inchangé), `build_evaluer_variants(key, segments, importance_q, relevance_q)`, `run_ablation(..., evaluer_contexts_path=...)` et CLI `--evaluer-contexts`. Les lignes `evaluer` ajoutent `qid_m3`, `rang_evaluer` et `assez` (`bool` via `parse_json_tolerant` ou `None` avec `parse_error: true`), avec `reponse` brute et `sources: []`. Le plan budgétaire (`uncached_count`) affiche `376` sans déduplication.
   - **`lab/evaluer_report.py` :** CLI `--answers PATH --out data/eval/m5-evaluer-policies.json [--force]`. Calcule par variante et par `rang_evaluer` : `tokens_prompt_moyen`, `parse_errors`, `accord_rep`, `vs_m3` et `vs_complet` (`egal`, `assez_au_lieu_de_chercher`, `chercher_au_lieu_de_assez`). Lève `ValueError` sur doublon, ligne manquante (`!= 2 × 47`) ou clé inconnue.
   - **`.github/workflows/ablation-run.yml` :** option `evaluer` ajoutée à `niveaux` et `'data/eval/m3-evaluer-contexts.json'` ajouté dans les `3` `hashFiles` du cache.
+
+## 9. M5d1 — Politique `evaluer-m5` dans l'agent (local, 0 appel LLM)
+
+- **But :** brancher la politique retenue en M5c2 dans l'agent LangGraph via `politique="evaluer-m5"` (défaut `"aucune"` strictement inchangé).
+- **`agent/config.py` :** `POLITIQUES_CONTEXTE = ("aucune", "evaluer-m5")`, `SEUIL_PERT_EVALUER = 0.08`.
+- **`agent/graph.py` :**
+  - `filtre_pertinence(chunk_ids, scores, distractor_id, seuil)` : conserve l'ordre d'origine, garde toujours `distractor_id` en l'excluant du calcul du max, garde tout non-distracteur à `score - max >= -seuil`, conserve tout s'il n'y a aucun non-distracteur, et lève `ValueError` si un `chunk_id` manque dans `scores` ;
+  - `scores_question(question, chunks, embedder, vector_cache)` : vectorise la question (`embed_queries` + `query_prefix`) et les `embed_text` des chunks (`embed_documents` + `doc_prefix`) via `embed_in_batches`, puis calcule le cosinus sans importer `lab/` ;
+  - `build_agent_graph(..., politique="aucune")` : lève `ValueError` hors `POLITIQUES_CONTEXTE` ; avec `"evaluer-m5"`, (R1) route `recuperer` vers `repondre` dès `tours >= max_tours` et (R2) applique `filtre_pertinence` au 1er `evaluer` (`tours == 0`) sur une copie `{**state, "chunks": chunks_gardés}` sans altérer `state["chunks"]`.
+- **`agent/run.py` & `.github/workflows/agent-run.yml` :** option `--politique` et entrée `politique` (`aucune` / `evaluer-m5`, défaut `aucune`), clé `"politique"` dans `summary.json`, et artefact `agent-run-results-m3-evaluer-m5` si `questions == 'data/questions-m3.json'` et `politique == 'evaluer-m5'`.
+- **`tests/test_real_relevance.py` :** `test_agent_scores_match_relevance` (sous `REAL_MODEL_TESTS=1`) vérifie que `scores_question` reproduit `m5-relevance-scores.json` à `1e-6` près et que `filtre_pertinence` retrouve `ev-pert08` sur les 30 contextes de rang 1.
