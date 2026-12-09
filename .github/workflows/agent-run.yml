@@ -39,6 +39,14 @@ on:
         options:
           - data/questions.json
           - data/questions-m3.json
+      politique:
+        description: "Politique de contexte (aucune par défaut, evaluer-m5 pour validation M5)"
+        required: false
+        default: "aucune"
+        type: choice
+        options:
+          - aucune
+          - evaluer-m5
 
 permissions:
   contents: read
@@ -111,12 +119,14 @@ jobs:
           DEADLINE_SECONDS: ${{ inputs.deadline_seconds }}
           LIMIT: ${{ inputs.limit }}
           QUESTIONS: ${{ inputs.questions }}
+          POLITIQUE: ${{ inputs.politique }}
         run: |
           set +e
           ARGS=(
             --max-calls "$MAX_CALLS"
             --deadline-seconds "$DEADLINE_SECONDS"
             --questions "$QUESTIONS"
+            --politique "$POLITIQUE"
             --out results/agent-run
           )
           if [ -n "$LIMIT" ]; then
@@ -178,5 +188,5 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ inputs.questions == 'data/questions-m3.json' && 'agent-run-results-m3' || 'agent-run-results' }}
+          name: ${{ (inputs.questions == 'data/questions-m3.json' && inputs.politique == 'evaluer-m5' && 'agent-run-results-m3-evaluer-m5') || (inputs.questions == 'data/questions-m3.json' && 'agent-run-results-m3') || 'agent-run-results' }}
           path: results/agent-run/

@@ -112,3 +112,23 @@ def test_cli_agent_run_accepte_questions_m3() -> None:
     """Vérifie que _parse_args accepte --questions data/questions-m3.json."""
     args = _parse_args(["--questions", "data/questions-m3.json"])
     assert args.questions == Path("data/questions-m3.json")
+
+
+def test_workflow_agent_run_politique() -> None:
+    """Vérifie l'entrée choice 'politique', son défaut 'aucune', son passage par env et l'artefact."""
+    wf = _load_workflow()
+    on_block = wf.get("on", wf.get(True))
+    p_input = on_block["workflow_dispatch"]["inputs"]["politique"]
+
+    assert p_input["type"] == "choice"
+    assert p_input["default"] == "aucune"
+    assert p_input["options"] == ["aucune", "evaluer-m5"]
+
+    steps = _steps_by_name(wf)
+    step = steps["Lancer l'agent LangGraph"]
+    assert step["env"]["POLITIQUE"] == "${{ inputs.politique }}"
+    assert '--politique "$POLITIQUE"' in step["run"]
+    assert "inputs.politique" not in step["run"]
+
+    upload = steps["Publier les résultats et traces"]
+    assert "agent-run-results-m3-evaluer-m5" in upload["with"]["name"]
