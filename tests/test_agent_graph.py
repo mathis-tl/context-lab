@@ -5,9 +5,23 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from agent.config import AGENT_K, MAX_TOURS
-from agent.graph import build_agent_graph, parse_json_tolerant, run_question
+import pytest
+
+from agent.config import AGENT_K, MAX_TOURS, SEUIL_PERT_EVALUER
+from agent.graph import (
+    build_agent_graph,
+    filtre_pertinence,
+    parse_json_tolerant,
+    run_question,
+)
 from agent.llm import CachedLLMClient, FakeLLM
+from lab.ablation import (
+    DEFAULT_EVALUER_CONTEXTS_PATH,
+    DEFAULT_IMPORTANCE_PATH,
+    DEFAULT_RELEVANCE_PATH,
+    build_evaluer_variants,
+    rebuild_segments,
+)
 from rag.chunking import make_chunks
 from rag.config import DEFAULT_PAGES_PATH, VARIANTS
 from rag.corpus import load_pages
@@ -226,3 +240,169 @@ def test_sans_distracteur_contexte_identique_recherche(tmp_path: Path) -> None:
     first_eval = next(tr for tr in traces if tr["node"] == "evaluer")
     chunk_seg_ids = [seg["id"] for seg in first_eval["segments"] if seg["type"] == "chunk"]
     assert chunk_seg_ids == [f"chunk-{c['id']}" for c in found]
+
+
+def test_filtre_pertinence_regles() -> None:
+    """Vérifie ordre conservé, distracteur gardé et exclu du max, ValueError et cas sans non-distracteur."""
+    scores = {"c1": 0.80, "c2": 0.75, "c3": 0.60, "dist": 0.05}
+    kept = filtre_pertinence(["c3", "dist", "c1", "c2"], scores, "dist", 0.08)
+    assert kept == ["dist", "c1", "c2"]
+
+    with pytest.raises(ValueError):
+        filtre_pertinence(["c1", "inconnu"], {"c1": 0.80}, None, 0.08)
+
+    only_dist = filtre_pertinence(["dist"], {"dist": 0.05}, "dist", 0.08)
+    assert only_dist == ["dist"]
+
+
+def test_filtre_pert08_reproduit_m5c() -> None:
+    """Sur les 30 contextes evaluer de rang 1, filtre_pertinence reproduit ev-pert08-rep-1."""
+    ev_ctx = json.loads(Path(DEFAULT_EVALUER_CONTEXTS_PATH).read_text(encoding="utf-8"))
+    importance = json.loads(Path(DEFAULT_IMPORTANCE_PATH).read_text(encoding="utf-8"))
+    relevance = json.loads(Path(DEFAULT_RELEVANCE_PATH).read_text(encoding="utf-8"))
+    pages = load_pages(Path(DEFAULT_PAGES_PATH))
+    chunks_by_id = {c["id"]: c for c in make_chunks(pages, str(ev_ctx["variant"]))}
+
+    rang1 = [(k, v) for k, v in ev_ctx["questions"].items() if v["rang_evaluer"] == 1]
+    assert len(rang1) == 30
+
+    for key, ctx in rang1:
+        qid = str(ctx["qid"])
+        segs = rebuild_segments(ctx, chunks_by_id)
+        chunk_ids = [str(s["source"]) for s in segs if s["type"] == "chunk"]
+        imp_q = importance["questions"][qid]
+        rel_q = relevance["questions"][qid]
+
+        scores = {str(item["chunk_id"]): float(item["score_question"]) for item in rel_q["chunks"]}
+        distractors = [str(c["chunk_id"]) for c in imp_q["chunks"] if c["distracteur"]]
+        distractor_id = distractors[0] if distractors else None
+
+        kept = filtre_pertinence(chunk_ids, scores, distractor_id, SEUIL_PERT_EVALUER)
+        variants = build_evaluer_variants(key, segs, imp_q, rel_q)
+        pert08 = next(v for v in variants if v["variante"] == "ev-pert08-rep-1")
+        retired_seg_ids = set(pert08["retires"])
+        expected_kept = [
+            str(s["source"])
+            for s in segs
+            if s["type"] == "chunk" and str(s["id"]) not in retired_seg_ids
+        ]
+        assert kept == expected_kept, f"Écart pour {key} ({qid})"
+
+
+def test_m5_saute_troisieme_evaluer(tmp_path: Path) -> None:
+    """Avec evaluer-m5, le 3e evaluer est sauté et le prompt repondre reste identique."""
+    db_path, pages_by_num, emb = _build_test_index(tmp_path)
+
+    def _run_with_politique(politique: str, label: str) -> tuple[list[dict], str]:
+        def responder(prompt: str) -> str:
+            if "Tu dois formuler une requête de recherche" in prompt:
+                return '{"requete": "hors-jeu"}'
+            if "Tu dois évaluer si le contexte suffit" in prompt:
+                return '{"assez": false, "action": "chercher", "requete": "penalty surface", "page": null}'
+            return '{"reponse": "Réponse finale.", "sources": []}'
+
+        client = CachedLLMClient(
+            cache_path=tmp_path / f"llm-{label}.json",
+            max_calls=20,
+            sleep=lambda _: None,
+            fake_llm=FakeLLM(responder),
+        )
+        traces_dir = tmp_path / f"traces-{label}"
+        graph = build_agent_graph(
+            client, emb, db_path, pages_by_num, traces_dir, politique=politique
+        )
+        state = run_question(graph, "q_r1", "Question R1 ?")
+        traces = [
+            json.loads((traces_dir / f"{tid}.json").read_text(encoding="utf-8"))
+            for tid in state["trace_ids"]
+        ]
+        rep_trace = next(tr for tr in traces if tr["node"] == "repondre")
+        return traces, rep_trace["prompt"]
+
+    traces_aucune, prompt_rep_aucune = _run_with_politique("aucune", "aucune")
+    traces_m5, prompt_rep_m5 = _run_with_politique("evaluer-m5", "m5")
+
+    eval_aucune = [tr for tr in traces_aucune if tr["node"] == "evaluer"]
+    eval_m5 = [tr for tr in traces_m5 if tr["node"] == "evaluer"]
+    assert len(eval_aucune) == 3
+    assert len(eval_m5) == 2
+    assert prompt_rep_m5 == prompt_rep_aucune
+
+
+def test_m5_filtre_seulement_premier_evaluer(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Avec evaluer-m5, seul le 1er evaluer est filtré ; le 2e et repondre voient tous les chunks."""
+    db_path, pages_by_num, emb = _build_test_index(tmp_path)
+    pages = load_pages(Path(DEFAULT_PAGES_PATH))
+    chunks = make_chunks(pages, "fixed-1600")
+    found = _search_expected(db_path, emb, "hors-jeu")
+    assert len(found) == AGENT_K
+    found_ids = {c["id"] for c in found}
+    dist_chunk = next(c for c in chunks if c["id"] not in found_ids)
+
+    kept_non_dist = {found[0]["id"], found[2]["id"]}
+
+    def fake_scores_question(question: str, chunk_list: list[dict], embedder, vector_cache=None) -> dict[str, float]:
+        out: dict[str, float] = {}
+        for c in chunk_list:
+            cid = str(c["id"])
+            if cid == dist_chunk["id"]:
+                out[cid] = 0.05
+            elif cid in kept_non_dist:
+                out[cid] = 0.80
+            else:
+                out[cid] = 0.50
+        return out
+
+    monkeypatch.setattr("agent.graph.scores_question", fake_scores_question)
+
+    responses = [
+        '{"requete": "hors-jeu"}',
+        '{"assez": false, "action": "chercher", "requete": "penalty surface", "page": null}',
+        '{"assez": true, "action": null, "requete": null, "page": null}',
+        '{"reponse": "Réponse finale.", "sources": []}',
+    ]
+    client = CachedLLMClient(
+        cache_path=tmp_path / "llm.json",
+        max_calls=20,
+        sleep=lambda _: None,
+        fake_llm=FakeLLM(responses),
+    )
+    traces_dir = tmp_path / "traces"
+    graph = build_agent_graph(
+        client, emb, db_path, pages_by_num, traces_dir, politique="evaluer-m5"
+    )
+    state = run_question(graph, "m_r2", "Question R2 ?", distractor=dist_chunk)
+
+    traces = [
+        json.loads((traces_dir / f"{tid}.json").read_text(encoding="utf-8"))
+        for tid in state["trace_ids"]
+    ]
+    eval_traces = [tr for tr in traces if tr["node"] == "evaluer"]
+    rep_trace = next(tr for tr in traces if tr["node"] == "repondre")
+    assert len(eval_traces) == 2
+
+    eval1_ids = [seg["source"] for seg in eval_traces[0]["segments"] if seg["type"] == "chunk"]
+    eval2_ids = [seg["source"] for seg in eval_traces[1]["segments"] if seg["type"] == "chunk"]
+    rep_ids = [seg["source"] for seg in rep_trace["segments"] if seg["type"] == "chunk"]
+    all_state_ids = [str(c["id"]) for c in state["chunks"]]
+
+    expected_eval1 = [str(c["id"]) for c in found if c["id"] in kept_non_dist] + [str(dist_chunk["id"])]
+    assert eval1_ids == expected_eval1
+    assert eval2_ids == all_state_ids
+    assert rep_ids == all_state_ids
+    assert len(all_state_ids) >= len(found) + 1
+
+
+def test_politique_inconnue_refusee(tmp_path: Path) -> None:
+    """build_agent_graph lève ValueError si politique est inconnue."""
+    db_path, pages_by_num, emb = _build_test_index(tmp_path)
+    client = CachedLLMClient(
+        cache_path=tmp_path / "llm.json",
+        max_calls=5,
+        sleep=lambda _: None,
+        fake_llm=FakeLLM(["{}"]),
+    )
+    with pytest.raises(ValueError, match="politique-inconnue"):
+        build_agent_graph(
+            client, emb, db_path, pages_by_num, tmp_path / "traces", politique="politique-inconnue"
+        )

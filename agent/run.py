@@ -23,6 +23,7 @@ from agent.config import (
     DEFAULT_VECTOR_CACHE_PATH,
     MAX_CALLS_PER_QUESTION,
     MAX_TOURS,
+    POLITIQUES_CONTEXTE,
 )
 from agent.graph import build_agent_graph, run_question
 from agent.llm import (
@@ -84,10 +85,12 @@ def _write_summary(
     client: CachedLLMClient,
     total_questions: int,
     done_count: int,
+    politique: str = POLITIQUES_CONTEXTE[0],
 ) -> None:
-    """Écrit summary.json dans out_dir avec les compteurs d'appels, tokens et avancement."""
+    """Écrit summary.json dans out_dir avec les compteurs d'appels, tokens, politique et avancement."""
     out_dir.mkdir(parents=True, exist_ok=True)
     summary = {
+        "politique": politique,
         "calls_made": client.calls_made,
         "cache_hits": client.cache_hits,
         "tokens": dict(client.total_usage),
@@ -117,26 +120,32 @@ def run_agent(
     sleep: Callable[[float], None] | None = None,
     send: Callable[[str, str, bytes | None], Reponse] | None = None,
     env: dict[str, str] | None = None,
+    politique: str = POLITIQUES_CONTEXTE[0],
 ) -> int:
     """Exécute l'agent LangGraph sur un lot de questions avec reprise et traces.
 
     Entrée : questions_path (Path) ; out_dir (Path) ; variant (str) ; max_calls (int) ;
     deadline_seconds (float) ; limit (int | None) ; use_fake_embedder (bool) ;
     llm (FakeLLM optionnel) ; cache_path, vector_cache_path, index_dir, pages_path ;
-    clock, sleep, send, env (injectables pour les tests).
-    Comment : 1) charge les questions déjà répondues pour reprendre sans doublon et
-    refuse toute variante autre que fixed-1600 si un distracteur est présent ;
+    clock, sleep, send, env (injectables pour les tests) ; politique (str dans
+    POLITIQUES_CONTEXTE, défaut 'aucune').
+    Comment : 1) valide la politique et charge les questions déjà répondues pour reprendre sans
+    doublon, en refusant toute variante autre que fixed-1600 si un distracteur est présent ;
     2) affiche et vérifie le budget ; 3) découpe les chunks, indexe par id, contrôle
     l'existence des chunk_id distracteurs et construit l'index sqlite-vec via cache
-    vecteurs ; 4) exécute le graphe question par question (avec distracteur éventuel)
+    vecteurs ; 4) exécute le graphe question par question (avec distracteur et politique)
     en écrivant answers.jsonl (avec distractor_id et distracteur_deja_recupere si
-    applicable), errors.jsonl et traces/ ; 5) écrit summary.json et renvoie 0 si tout
-    est terminé, 2 si budget refusé, 3 sur échéance/plafond ou fin avec échec(s),
+    applicable), errors.jsonl et traces/ ; 5) écrit summary.json (avec politique) et renvoie
+    0 si tout est terminé, 2 si budget refusé, 3 sur échéance/plafond ou fin avec échec(s),
     4 sur erreur fatale ou 3 échecs consécutifs.
     Sortie : code de sortie entier (0, 2, 3 ou 4).
-    Piège : lève ValueError avant tout appel LLM si une question restante porte un
-    distractor avec variant != "fixed-1600" ou si son chunk_id est absent de l'index.
+    Piège : lève ValueError avant tout appel LLM si politique est inconnue, si une question
+    restante porte un distractor avec variant != "fixed-1600" ou si son chunk_id est absent.
     """
+    if politique not in POLITIQUES_CONTEXTE:
+        raise ValueError(
+            f"Politique de contexte inconnue : {politique!r} (attendue dans {POLITIQUES_CONTEXTE})."
+        )
     clk = clock or time.monotonic
     deadline = clk() + deadline_seconds if deadline_seconds is not None else None
 
@@ -174,7 +183,7 @@ def run_agent(
     )
 
     if not remaining:
-        _write_summary(out_dir, client, len(questions), len(done_qids))
+        _write_summary(out_dir, client, len(questions), len(done_qids), politique=politique)
         return 0
 
     pages = load_pages(Path(pages_path))
@@ -216,7 +225,7 @@ def run_agent(
             clock=clk,
         )
     except DeadlineReached:
-        _write_summary(out_dir, client, len(questions), len(done_qids))
+        _write_summary(out_dir, client, len(questions), len(done_qids), politique=politique)
         return 3
 
     window_vectors = [(c["id"], 0, v) for c, v in zip(chunks, vecs, strict=True)]
@@ -231,6 +240,7 @@ def run_agent(
         k=AGENT_K,
         max_tours=MAX_TOURS,
         vector_cache=vec_cache,
+        politique=politique,
     )
 
     errors_path = out_dir / "errors.jsonl"
@@ -291,7 +301,7 @@ def run_agent(
     if exit_code == 0 and had_failure:
         exit_code = 3
 
-    _write_summary(out_dir, client, len(questions), len(done_qids))
+    _write_summary(out_dir, client, len(questions), len(done_qids), politique=politique)
     return exit_code
 
 
@@ -303,6 +313,11 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS_PATH)
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--out", type=Path, default=DEFAULT_AGENT_OUT_DIR)
+    parser.add_argument(
+        "--politique",
+        choices=POLITIQUES_CONTEXTE,
+        default=POLITIQUES_CONTEXTE[0],
+    )
     parser.add_argument("--fake", action="store_true", help="Utilise FakeEmbedder (local)")
     return parser.parse_args(argv)
 
@@ -324,6 +339,7 @@ def main(argv: list[str] | None = None) -> int:
         limit=args.limit,
         use_fake_embedder=args.fake,
         env=os.environ,
+        politique=args.politique,
     )
 
 
