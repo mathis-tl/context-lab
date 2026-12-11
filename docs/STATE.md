@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-11 (M5d2 terminé : run agent `48514512376` et juge `48781563816` sur `m5d-validation`). Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-11 (M5d3 implémenté en local sur `m5d-validation`, 0 appel API). Ce fichier est écrasé sur place à chaque fin de tâche.
 
 
 
@@ -8,7 +8,7 @@ Mis à jour : 2026-12-11 (M5d2 terminé : run agent `48514512376` et juge `48781
 
 • **`origin/main` (`65a141f`) :** M0 (`b7eb3f4`), M1 (PR #4, `cc805f7`), M2 (PR #9, `6520b63`), M3 (PR #11, `ee31f16`), M4a+M4b (PR #13, `8ebcc7d`), M4c1 (PR #14, `03f1d4f`), M4c2 (PR #15, `0395504`) et M5a + sonde M5b1 (PR #16, `65a141f`) fusionnés ; PR #12 : règles de style de la session Architecture. Branches poussées sans PR, empilées : `m5b-pertinence` (M5b2) → `m5c-evaluer` (M5c1, M5c2, cours) → `m5d-validation` (M5d1).
 
-• **Jalon courant : M5d2 implémenté sur `m5d-validation` (local, 0 appel API).** Snapshot `data/eval/m5d-answers.jsonl` figé depuis le run `agent-run.yml` `48514512376` (`evaluer-m5`, 30/30 questions, 112 appels, `234 699` tokens de prompt vs `276 521` en M3) et choix `jeu=m5d` ajouté à `.github/workflows/judge-probe.yml` (artefact `judge-probe-m5d-<model>`, tests dans `tests/test_workflow_judge_probe.py`). M5d1 (`evaluer-m5` dans `agent/`) validé : sonde `relevance-probe.yml` `48391824821` verte (scores de l'agent = M5b1 à `1e-6`), run `48514512376` à `−15,1 %` de tokens de prompt (bruit de `planifier` inclus : requête différente de M3 pour 23/30 questions, voir spec M5 §10). M5c1+M5c2 terminés (`31aff27`, `376/376` décisions `evaluer` et `data/eval/m5-evaluer-policies.json`). M5b2 mesuré dans Actions (`643a57d`, `d86e657`, 25 questions stables) : `pert-08` 6/6 baisses (`2 403` tokens, `−23 %`, note `1,24`), `pert-05` 9/9 baisses (`1 796` tokens, `−42 %`, note `1,06`). M5b1 (`48013732960`, `9e6a015`) et M5a (`180/180`) terminés.
+• **Jalon courant : M5d3 implémenté sur `m5d-validation` (local, 0 appel API).** Snapshot `data/eval/m5d-ref-answers.jsonl` figé depuis le run de référence `agent-run.yml` `48791250354` (`politique=aucune`, 30/30 questions) et choix `jeu=m5d-ref` ajouté à `.github/workflows/judge-probe.yml` (tests dans `tests/test_workflow_judge_probe.py`). M5d2 validé : snapshot `data/eval/m5d-answers.jsonl` depuis `48514512376` (`evaluer-m5`, 30/30 questions, 112 appels, `234 699` tokens de prompt vs `276 521` en M3) et juge `48781563816` (`jeu=m5d`, 30/30 notées). M5d1 (`evaluer-m5` dans `agent/`) validé : sonde `relevance-probe.yml` `48391824821` verte (scores de l'agent = M5b1 à `1e-6`), run `48514512376` à `−15,1 %` de tokens de prompt (bruit de `planifier` inclus : requête différente de M3 pour 23/30 questions, voir spec M5 §10). M5c1+M5c2 terminés (`31aff27`, `376/376` décisions `evaluer` et `data/eval/m5-evaluer-policies.json`). M5b2 mesuré dans Actions (`643a57d`, `d86e657`, 25 questions stables) : `pert-08` 6/6 baisses (`2 403` tokens, `−23 %`, note `1,24`), `pert-05` 9/9 baisses (`1 796` tokens, `−42 %`, note `1,06`). M5b1 (`48013732960`, `9e6a015`) et M5a (`180/180`) terminés.
 
 • **M4 (Ablations) terminé et versionné :** 345 variantes (`data/eval/m4-ablation-answers.jsonl`), 345 notes (`data/eval/m4-ablation-notes.jsonl`), importance par chunk (`data/eval/m4-chunk-importance.json`) : 25 questions stables sur 30 (`m01, m13, m18, m22, m23` instables), 187 retraits stables → **38 utiles** (`15 141` tokens), **144 neutres** (`57 461` tokens), **5 gênants** (`2 049` tokens) ; distracteurs (15) : 1 baisse stable, 12 égaux stables, 2 égaux instables ; bruit aléatoire estimé `6 / 187 = 0,0321`.
 
@@ -42,7 +42,7 @@ Mis à jour : 2026-12-11 (M5d2 terminé : run agent `48514512376` et juge `48781
 
 ## 3. Prochaine étape
 
-**1.** **Décision de Mathis sur la clôture M5d :** juge `48781563816` = notes identiques à M3 pour 25/30 questions (moyenne 1,33 contre 1,43 sur 2 ; 3 des 4 baisses sur des questions instables de M4, `m25` seule non expliquée). Option : run de référence `politique=aucune` sur `m5d-validation` (≈ 113 appels agent + 30 juge) pour séparer l'effet de la politique du bruit de `planifier`, ou clôture M5 avec cette limite écrite.
+**1.** **Prochaine étape M5d :** revue du diff M5d3, puis lancement de `judge-probe.yml` (`jeu=m5d-ref`) sur accord de Mathis pour noter le run de référence `48791250354` (`politique=aucune`).
 
 **2.** **Ticket optionnel M2 (dette mineure) :** tracer réessais et durées dans `agent/trace.py`, restaurer `answers.jsonl` entre runs, écrire les traces de `tests/test_real_agent.py` dans l'artefact.
 
