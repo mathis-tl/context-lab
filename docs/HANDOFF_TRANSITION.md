@@ -1,30 +1,27 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-09 (M5d1 implémenté en local sur `m5d-validation`, 0 appel LLM).
+Mis à jour : 2026-12-11 (M5d2 implémenté en local sur `m5d-validation`, 0 appel API).
 
 
 
 ## 1. Ce qui s'est passé
 
-• **Politique `evaluer-m5` implémentée dans l'agent (`m5d-validation`, non committé, 0 appel réseau) :**
-  • `agent/config.py` : `POLITIQUES_CONTEXTE = ("aucune", "evaluer-m5")` et `SEUIL_PERT_EVALUER = 0.08`.
-  • `agent/graph.py` : `filtre_pertinence`, `scores_question` (cosinus sans import `lab/`), et `build_agent_graph(..., politique="aucune")` appliquant R1 (saut du 3e `evaluer` dès `tours >= max_tours`) et R2 (`ev-pert08` au 1er `evaluer` quand `tours == 0`, sans modifier `state["chunks"]`).
-  • `agent/run.py` : option `--politique` transmise à `build_agent_graph` et clé `"politique"` ajoutée à `summary.json`.
-  • `.github/workflows/agent-run.yml` : entrée `politique` passée par `env` (`--politique "$POLITIQUE"`) et artefact `agent-run-results-m3-evaluer-m5` si `questions == 'data/questions-m3.json'` et `politique == 'evaluer-m5'`.
-  • Tests ajoutés : `test_filtre_pertinence_regles`, `test_filtre_pert08_reproduit_m5c`, `test_m5_saute_troisieme_evaluer`, `test_m5_filtre_seulement_premier_evaluer`, `test_politique_inconnue_refusee`, `test_run_politique_summary`, `test_workflow_agent_run_politique`, et `test_agent_scores_match_relevance` (`REAL_MODEL_TESTS=1`).
-
-• **Docs mis à jour sur place :** `docs/specs/spec-m2-agent.md`, `docs/specs/spec-m5-politiques.md` (§9 M5d1), `docs/STATE.md`, `docs/HANDOFF_TRANSITION.md`.
+• **Préparation du juge M5d (`m5d-validation`, non committé, 0 appel API) :**
+  • `data/eval/m5d-answers.jsonl` : copie octet pour octet de `.agent-work/m5d-answers-48514512376.jsonl` (30 réponses du run `48514512376`, politique `evaluer-m5`, sha256 `b0390e5e35a8cd05374817f742c4fbe2920d67e95b281ae0d0bbaad996ad9029`).
+  • `.github/workflows/judge-probe.yml` : ajout du choix `m5d` à `inputs.jeu`, généralisation de `QUESTIONS`/`ANSWERS` et nom d'artefact `judge-probe-m5d-<model>` (`m2` et `m3` inchangés, caches/secret/plafonds intacts).
+  • `tests/test_workflow_judge_probe.py` : mise à jour de `test_workflow_judge_probe_entree_jeu` et `test_workflow_judge_probe_passe_jeu`, ajout de `test_workflow_judge_probe_artefact_m5d` et `test_m5d_answers_fige`.
+  • Docs mis à jour sur place : `docs/specs/spec-m3-evals.md`, `docs/specs/spec-m5-politiques.md` (§10 M5d2), `docs/STATE.md`, `docs/HANDOFF_TRANSITION.md`.
 
 
 
 ## 2. Découvertes
 
-• **Couverture locale de R2 :** `filtre_pertinence` sur les `30` contextes `evaluer` de rang 1 (`data/eval/m3-evaluer-contexts.json`) et les scores `m5-relevance-scores.json` reproduit exactement `ev-pert08-rep-1` (`30/30`), avec une marge minimale au seuil mesurée à `3,93e-5`.
+• **Run M5d1 `48514512376` (`evaluer-m5`) :** 30/30 questions, 112 appels, `234 699` tokens de prompt (contre `276 521` pour le run M3 `47568637494`).
 
 
 
 ## 3. Points en suspens
 
-• **Prochaine étape M5d :** revue du diff `m5d-validation` (dont `.github/workflows/agent-run.yml`), exécution de `relevance-probe.yml` (vérifie `test_agent_scores_match_relevance` avec `FastembedEmbedder`), puis run de validation `agent-run.yml` (`questions=data/questions-m3.json`, `politique=evaluer-m5`) sur accord de Mathis.
+• **Prochaine étape M5d :** revue du diff `m5d-validation`, puis lancement de `judge-probe.yml` (`jeu=m5d`) sur accord de Mathis.
 
 • **Tâches manuelles :** voir `docs/STATE.md` §4.

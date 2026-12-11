@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-09 (M5d1 implémenté en local sur `m5d-validation`, 0 appel LLM). Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-11 (M5d2 implémenté en local sur `m5d-validation`, 0 appel API). Ce fichier est écrasé sur place à chaque fin de tâche.
 
 
 
@@ -8,7 +8,7 @@ Mis à jour : 2026-12-09 (M5d1 implémenté en local sur `m5d-validation`, 0 app
 
 • **`origin/main` (`65a141f`) :** M0 (`b7eb3f4`), M1 (PR #4, `cc805f7`), M2 (PR #9, `6520b63`), M3 (PR #11, `ee31f16`), M4a+M4b (PR #13, `8ebcc7d`), M4c1 (PR #14, `03f1d4f`), M4c2 (PR #15, `0395504`) et M5a + sonde M5b1 (PR #16, `65a141f`) fusionnés ; PR #12 : règles de style de la session Architecture. Branches poussées sans PR, empilées : `m5b-pertinence` (M5b2) → `m5c-evaluer` (M5c1, M5c2, cours) → `m5d-validation` (M5d1).
 
-• **Jalon courant : M5d1 implémenté sur `m5d-validation` (local, 0 appel LLM).** Politique `evaluer-m5` branchée dans `agent/` (`POLITIQUES_CONTEXTE`, `SEUIL_PERT_EVALUER`, `filtre_pertinence`, `scores_question`, `--politique`, `summary.json["politique"]`, entrée `politique` et artefact `agent-run-results-m3-evaluer-m5` dans `agent-run.yml`, `test_agent_scores_match_relevance` dans `tests/test_real_relevance.py`). M5c1+M5c2 terminés (`31aff27`, `376/376` décisions `evaluer` et `data/eval/m5-evaluer-policies.json`). M5b2 mesuré dans Actions (`643a57d`, `d86e657`, 25 questions stables) : `pert-08` 6/6 baisses (`2 403` tokens, `−23 %`, note `1,24`), `pert-05` 9/9 baisses (`1 796` tokens, `−42 %`, note `1,06`). M5b1 (`48013732960`, `9e6a015`) et M5a (`180/180`) terminés.
+• **Jalon courant : M5d2 implémenté sur `m5d-validation` (local, 0 appel API).** Snapshot `data/eval/m5d-answers.jsonl` figé depuis le run `agent-run.yml` `48514512376` (`evaluer-m5`, 30/30 questions, 112 appels, `234 699` tokens de prompt vs `276 521` en M3) et choix `jeu=m5d` ajouté à `.github/workflows/judge-probe.yml` (artefact `judge-probe-m5d-<model>`, tests dans `tests/test_workflow_judge_probe.py`). M5d1 (`evaluer-m5` dans `agent/`) validé : sonde `relevance-probe.yml` `48391824821` verte (scores de l'agent = M5b1 à `1e-6`), run `48514512376` à `−15,1 %` de tokens de prompt (bruit de `planifier` inclus : requête différente de M3 pour 23/30 questions, voir spec M5 §10). M5c1+M5c2 terminés (`31aff27`, `376/376` décisions `evaluer` et `data/eval/m5-evaluer-policies.json`). M5b2 mesuré dans Actions (`643a57d`, `d86e657`, 25 questions stables) : `pert-08` 6/6 baisses (`2 403` tokens, `−23 %`, note `1,24`), `pert-05` 9/9 baisses (`1 796` tokens, `−42 %`, note `1,06`). M5b1 (`48013732960`, `9e6a015`) et M5a (`180/180`) terminés.
 
 • **M4 (Ablations) terminé et versionné :** 345 variantes (`data/eval/m4-ablation-answers.jsonl`), 345 notes (`data/eval/m4-ablation-notes.jsonl`), importance par chunk (`data/eval/m4-chunk-importance.json`) : 25 questions stables sur 30 (`m01, m13, m18, m22, m23` instables), 187 retraits stables → **38 utiles** (`15 141` tokens), **144 neutres** (`57 461` tokens), **5 gênants** (`2 049` tokens) ; distracteurs (15) : 1 baisse stable, 12 égaux stables, 2 égaux instables ; bruit aléatoire estimé `6 / 187 = 0,0321`.
 
@@ -42,7 +42,7 @@ Mis à jour : 2026-12-09 (M5d1 implémenté en local sur `m5d-validation`, 0 app
 
 ## 3. Prochaine étape
 
-**1.** **Revue M5d1 sur `m5d-validation`, vérification `relevance-probe.yml` (`test_agent_scores_match_relevance`) puis run de validation `agent-run.yml` (`questions=data/questions-m3.json`, `politique=evaluer-m5`)** sur accord de Mathis.
+**1.** **Revue M5d2 sur `m5d-validation`, puis lancement de `judge-probe.yml` (`jeu=m5d`)** sur accord de Mathis pour noter les 30 réponses `evaluer-m5` (30 appels attendus).
 
 **2.** **Ticket optionnel M2 (dette mineure) :** tracer réessais et durées dans `agent/trace.py`, restaurer `answers.jsonl` entre runs, écrire les traces de `tests/test_real_agent.py` dans l'artefact.
 

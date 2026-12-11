@@ -1,6 +1,6 @@
 # Spécification M5 — Politiques de contexte (`repondre` & `evaluer`)
 
-Statut : **M5a terminé**, **M5b1 & M5b2 mesurés dans Actions** (`643a57d`, `d86e657`), **M5c1 & M5c2 terminés** (`31aff27`), **M5d1 implémenté en local** (0 appel LLM) sur la branche `m5d-validation`.
+Statut : **M5a terminé**, **M5b1 & M5b2 mesurés dans Actions** (`643a57d`, `d86e657`), **M5c1 & M5c2 terminés** (`31aff27`), **M5d1 validé dans Actions** (run `48514512376`), **M5d2 prêt en local** (0 appel API) sur la branche `m5d-validation`.
 
 ## 1. But
 
@@ -118,3 +118,11 @@ L'ordre des chunks est celui des segments `type == "chunk"` du contexte figé (`
   - `build_agent_graph(..., politique="aucune")` : lève `ValueError` hors `POLITIQUES_CONTEXTE` ; avec `"evaluer-m5"`, (R1) route `recuperer` vers `repondre` dès `tours >= max_tours` et (R2) applique `filtre_pertinence` au 1er `evaluer` (`tours == 0`) sur une copie `{**state, "chunks": chunks_gardés}` sans altérer `state["chunks"]`.
 - **`agent/run.py` & `.github/workflows/agent-run.yml` :** option `--politique` et entrée `politique` (`aucune` / `evaluer-m5`, défaut `aucune`), clé `"politique"` dans `summary.json`, et artefact `agent-run-results-m3-evaluer-m5` si `questions == 'data/questions-m3.json'` et `politique == 'evaluer-m5'`.
 - **`tests/test_real_relevance.py` :** `test_agent_scores_match_relevance` (sous `REAL_MODEL_TESTS=1`) vérifie que `scores_question` reproduit `m5-relevance-scores.json` à `1e-6` près et que `filtre_pertinence` retrouve `ev-pert08` sur les 30 contextes de rang 1.
+
+## 10. M5d2 — Juge sur les 30 réponses du run `evaluer-m5` (local, 0 appel API)
+
+- **Sonde `relevance-probe.yml` (run `48391824821`, 0 appel LLM) :** `2 passed` ; `test_agent_scores_match_relevance` vert avec `FastembedEmbedder` (scores de l'agent = M5b1 à `1e-6`, filtre = `ev-pert08` sur 30/30 contextes de rang 1).
+- **Run de validation M5d (`agent-run.yml`, run `48514512376`, politique `evaluer-m5`) :** 30/30 questions traitées en 1 lancement, 112 appels, 0 erreur, `234 699` tokens de prompt contre `276 521` pour le run M3 `47568637494` (`−15,1 %`). Par étape : `planifier` 30 appels, `2 413` tokens (identique) ; `evaluer` 53 → 48 appels, `170 665` → `131 219` tokens (`−23 %`, 1er `evaluer` moyen `2 551` → `2 078`) ; `repondre` `103 443` → `101 067` tokens.
+- **Limite de la comparaison :** le run repart de zéro, il ne rejoue pas les contextes M3. Requête de `planifier` différente de M3 pour 23/30 questions (bruit de répétition déjà mesuré en M4b), donc chunks vus par `repondre` identiques à M3 pour 7/30 seulement. Décision du 1er `evaluer` identique 26/30 ; les 4 écarts (`m08`, `m12`, `m25`, `m30`) ont tous une requête `planifier` différente et vont dans les deux sens (2 vers « assez », 2 vers « chercher ») : non attribuables à R2 (M5c2 sur contextes figés : 30/30). Le gain de `−15,1 %` inclut donc une part de bruit de récupération.
+- **Snapshot figé :** `data/eval/m5d-answers.jsonl` (copie octet pour octet de `.agent-work/m5d-answers-48514512376.jsonl`, sha256 `b0390e5e35a8cd05374817f742c4fbe2920d67e95b281ae0d0bbaad996ad9029`, 30 lignes alignées sur `data/questions-m3.json`).
+- **`.github/workflows/judge-probe.yml` :** ajout du choix `m5d` dans `inputs.jeu` (`options: [m2, m3, m5d]`, défaut `m2` inchangé), `QUESTIONS` et `ANSWERS` généralisés (`format('data/eval/{0}-answers.jsonl', inputs.jeu)`), artefact nommé `judge-probe-m5d-<model>` (inchangé pour `m2` et `m3`), caches, secret et plafonds inchangés. Couvert par `tests/test_workflow_judge_probe.py`.
