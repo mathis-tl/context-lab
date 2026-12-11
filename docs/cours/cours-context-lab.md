@@ -1,6 +1,6 @@
 # Context Lab : le cours complet du projet
 
-*Document de cours écrit le 9 décembre 2026, pendant le jalon M5. Il est destiné à être lu par NotebookLM pour produire des explications audio et vidéo de niveau ingénieur. Tous les chiffres viennent de mesures réelles du projet, sauf mention contraire.*
+*Document de cours écrit le 9 décembre 2026 et complété le 11 décembre 2026 avec la clôture du jalon M5. Il est destiné à être lu par NotebookLM pour produire des explications audio et vidéo de niveau ingénieur. Tous les chiffres viennent de mesures réelles du projet, sauf mention contraire.*
 
 Ce document explique le projet Context Lab de bout en bout : le problème, les concepts, les technologies, chaque étape de construction, les résultats obtenus, ce qui a échoué et pourquoi. Il s'adresse à un ingénieur qui veut comprendre le fonctionnement interne, pas seulement le résumé. Chaque chapitre peut être lu seul. Le dernier chapitre donne des consignes prêtes à coller dans NotebookLM.
 
@@ -430,11 +430,43 @@ Les 53 contextes `evaluer` du run M3 ont été figés et reconstruits à l'ident
 
 Le rapport distingue deux erreurs de décision qui n'ont pas le même coût. « Assez au lieu de chercher » fait perdre une recherche, donc risque de dégrader la réponse. « Chercher au lieu de assez » ajoute un tour de recherche, donc des tokens, sans risque pour la qualité.
 
-Coût prévu : 342 appels réels au modèle de l'agent, sans juge. Au moment où ce cours est écrit, ces appels sont en cours dans GitHub Actions.
+Coût : 342 appels réels au modèle de l'agent, sans juge, répartis sur cinq lancements GitHub Actions, puis une relance de contrôle à 0 appel.
 
-### 9.8 La validation finale
+**Résultats sur les 47 décisions, deux répétitions :**
 
-La dernière étape de M5 applique la meilleure politique trouvée, plus la suppression du 3e appel inutile, directement dans l'agent. On relance ensuite l'agent complet sur les 30 questions M3, puis on fait noter les réponses par le juge. C'est la vraie preuve : le gain doit tenir quand l'agent tourne réellement, avec ses propres choix, et pas seulement sur des contextes figés.
+`ev-complet` : 47 décisions sur 47 identiques à M3, dans les deux répétitions. La décision « assez ou chercher » est donc sans bruit sur un contexte figé, ce qui rend toute bascule attribuable à la politique.
+
+`ev-pert08` : 41 puis 40 décisions sur 47 identiques. Toutes les bascules sont des « chercher au lieu de assez », jamais l'inverse. Surtout, au **1er appel** `evaluer` de chaque question, les 30 décisions sur 30 sont identiques, dans les deux répétitions. Les bascules arrivent toutes au 2e appel.
+
+`ev-top3` : 32 puis 34 sur 47, avec 14 « chercher au lieu de assez » et 1 « assez au lieu de chercher ».
+
+`ev-tronc400` : 24 puis 23 sur 47. Couper chaque chunk à 400 caractères fait basculer l'agent vers « chercher » une fois sur deux : il voit trop peu pour se décider.
+
+Sur 282 décisions réduites au total, une seule est une bascule risquée, « assez au lieu de chercher ». Un contexte réduit rend l'agent plus prudent, pas plus imprudent.
+
+**Décision du 9 décembre :** la politique finale, appelée `evaluer-m5`, combine deux règles. **R1** : ne plus faire le 3e appel `evaluer`, ignoré par le graphe. **R2** : appliquer pert-08 au 1er appel `evaluer` seulement, là où il ne change aucune décision. Le 2e appel `evaluer` et l'étape `repondre` voient toujours tous les chunks. Gain attendu : environ 12 % des tokens de l'agent.
+
+### 9.8 La validation finale sur l'agent réel
+
+M5c travaillait sur des contextes figés. La vraie preuve exige de faire tourner l'agent complet avec la politique, puis de faire noter ses réponses par le juge.
+
+**L'implémentation.** L'agent reçoit une option `politique`, qui vaut `aucune` par défaut. Avec `evaluer-m5`, deux changements. Après une recherche, si le nombre maximal de tours est atteint, le graphe va directement à la réponse, sans passer par `evaluer` (R1). Au 1er appel `evaluer`, l'agent calcule la similarité entre la question et chaque chunk avec le même modèle d'embeddings que la recherche, et ne montre au modèle que le distracteur et les chunks à moins de 0,08 du meilleur (R2). La liste des chunks de l'agent n'est pas modifiée : l'étape suivante voit tout. Deux vérifications précèdent tout appel payant. En local, l'agent factice produit avec `aucune` exactement les mêmes 121 prompts qu'avant la modification. Dans GitHub Actions, avec le vrai modèle d'embeddings, les scores calculés par l'agent égalent ceux de la sonde M5b1 à un millionième près, et le filtre retrouve exactement les chunks gardés par pert-08 sur les 30 contextes.
+
+**Premier essai, et son piège.** Le run `evaluer-m5` a répondu aux 30 questions en 112 appels, avec 15,1 % de tokens de prompt en moins que le run M3. Le juge a donné 25 notes identiques sur 30 et 4 baisses. Mais la comparaison était faussée : l'agent repartait de zéro, et la requête rédigée par `planifier` différait de M3 pour 23 questions sur 30. C'est le bruit de répétition mesuré en M4 : même prompt, température 0, mais texte différent. Avec une autre requête, l'agent récupère d'autres chunks. On ne pouvait pas séparer l'effet de la politique de ce bruit.
+
+**La solution : une comparaison appariée.** On a relancé l'agent avec `politique=aucune`. Le cache, indexé par l'empreinte du prompt, a resservi les réponses déjà obtenues dans le run `evaluer-m5` partout où le prompt était identique. Les 30 appels `planifier` ont donc rendu exactement la même requête, et l'agent est parti des mêmes chunks. La seule différence de départ est la politique. Bonus : 69 appels sur 113 sont venus du cache, et 20 des 30 notes du juge aussi.
+
+**Résultats appariés, sur 30 questions multi-étapes :**
+
+Tokens de prompt : 272 813 sans politique, 234 699 avec `evaluer-m5`, soit **14,0 % de moins**. L'étape `evaluer` passe de 53 à 48 appels et de 168 850 à 131 219 tokens, soit 22 % de moins. `planifier` et `repondre` restent stables.
+
+Décision du 1er `evaluer` : 27 identiques sur 30. Deux questions, `m06` et `m13`, relancent une recherche avec le contexte filtré. Une seule, `m25`, s'arrête avec le contexte filtré alors qu'elle cherchait encore sans politique : c'est la bascule risquée, celle que M5c avait vue une fois sur 282.
+
+Réponses finales : 20 sur 30 sont mot pour mot identiques. Leurs 20 notes sont donc identiques.
+
+Notes du juge : sans politique, 17 `juste`, 8 `partiel`, 5 `faux`, note moyenne 1,40 sur 2. Avec `evaluer-m5`, 17 `juste`, 6 `partiel`, 7 `faux`, note moyenne 1,33. **28 notes sur 30 sont identiques, 2 baissent, aucune ne monte.**
+
+Les deux baisses passent de `partiel` à `faux`. `m25` est la bascule risquée : sans les chunks filtrés, l'agent a cru en savoir assez, n'a pas cherché, et les passages nécessaires à la réponse n'étaient pas dans son contexte. C'est un vrai coût de la politique. `m13` fait partie des 5 questions instables de M4, dont la note change même sans retirer de chunk. Son changement passe aussi par une recherche supplémentaire, pas par une information perdue. Elle est probablement du bruit, sans qu'on puisse le prouver sur un seul run.
 
 ### 9.9 Les pistes écartées en M5 et pourquoi
 
@@ -448,47 +480,89 @@ La dernière étape de M5 applique la meilleure politique trouvée, plus la supp
 
 ---
 
-## Chapitre 10. M6 : le site
+## Chapitre 10. Conclusion : ce que le projet a prouvé
+
+### 10.1 La phrase-résultat
+
+**Sur 30 questions multi-étapes, la politique `evaluer-m5` réduit de 14 % les tokens de prompt de l'agent complet. 28 notes du juge sur 30 restent identiques, 2 baissent et aucune ne monte. Une seule baisse, `m25`, est clairement causée par la politique.**
+
+Le projet visait « à qualité égale, X % de tokens en moins ». La réponse honnête est : 14 % de tokens en moins, à qualité égale sur 28 questions sur 30, et avec un coût de qualité identifié sur une question. La mesure est appariée : mêmes requêtes, mêmes chunks de départ, seul le contexte de l'étape `evaluer` change.
+
+### 10.2 Ce qui a marché
+
+**Mesurer où partent les tokens avant d'optimiser.** Les jalons M4 et M5a-b visaient l'étape `repondre`, la plus évidente. Mais `evaluer` consommait 62 % des tokens, pour ne rendre qu'une décision courte. Le gain est venu de là.
+
+**Choisir la bonne mesure de qualité selon l'étape.** Pour `evaluer`, il suffit de comparer la décision, sans juge. C'est moins cher et sans bruit : 47 décisions sur 47 identiques en rejouant le contexte complet.
+
+**Supprimer le travail inutile avant de compresser.** Le 3e appel `evaluer`, ignoré par le graphe, représentait 8,8 % des tokens. Le retirer ne change aucune réponse.
+
+**Apparier les comparaisons grâce au cache.** Le cache servait à reprendre les runs interrompus. Il a aussi permis de supprimer le bruit de `planifier` et de rendre la comparaison finale propre, pour un coût réduit.
+
+### 10.3 Ce qui n'a pas marché
+
+**Élaguer les chunks de l'étape répondre.** Aucune politique ne garde la qualité : le meilleur compromis, pert-08, coûte 6 questions stables sur 25 en baisse pour 23 % de tokens en moins. Même l'oracle perd en qualité, à cause de la redondance des chunks.
+
+**La similarité sémantique comme mesure d'utilité.** Avec une AUC de 0,57 à 0,64, elle sépare mal les chunks utiles des neutres. Elle suffit pour la décision « assez ou chercher », pas pour choisir ce qui servira à la réponse.
+
+### 10.4 Les limites
+
+L'échantillon est petit : 30 questions, un seul run apparié par politique. Sur 30 questions, une baisse pèse déjà 3,3 %.
+
+Le juge est un modèle, calibré sur 49 notes humaines avec un kappa d'environ 0,8, donc bon mais pas parfait. Le bruit de répétition de l'agent et du juge est réel : 5 questions sur 30 ont une note instable.
+
+Les chiffres valent pour ce document, les Lois du Jeu de l'IFAB, pour ce modèle d'agent et pour des chunks de 1 600 caractères. Sur un autre corpus, la part de l'étape `evaluer` et la redondance des chunks peuvent être très différentes.
+
+### 10.5 Ce qu'un ingénieur peut retenir
+
+Avant d'optimiser un contexte, mesurer quelle étape consomme les tokens et quelle décision elle produit. Une étape de contrôle qui ne rend qu'un choix court supporte souvent un contexte réduit ; une étape de rédaction, beaucoup moins. Et un gain ne vaut que comparé au bruit, dans une comparaison appariée.
+
+---
+
+## Chapitre 11. M6 : le site
 
 Le site final est un débogueur de contexte statique. En haut, il affiche les chiffres clés : le gain final, l'accord du juge et le taux de validation des distracteurs. Au centre, il rejoue une trace de l'agent étape par étape, avec le contexte de chaque étape coloré selon ce qui a réellement servi. En bas, il montre la courbe qualité-tokens de toutes les politiques et une section méthode et limites. Il est construit avec Astro, hébergé sur Vercel, et ne lit qu'un fichier `results.json`, sans aucun appel d'API.
 
 ---
 
-## Chapitre 11. Les leçons de méthode
+## Chapitre 12. Les leçons de méthode
 
-### 11.1 Mesurer avant de construire
+### 12.1 Mesurer avant de construire
 
 Le projet sépare strictement la **sonde** et l'**implémentation**. Toute hypothèse sur les données, le PDF ou une API est d'abord vérifiée par un petit script en lecture seule. Un ticket de travail ne peut reposer que sur des hypothèses mesurées, avec le chiffre cité, ou couvertes par un test qui échoue si l'hypothèse est fausse. Cette règle est née d'une erreur réelle : une mesure d'embeddings a dû être invalidée parce que des fenêtres étaient découpées par mots au lieu de tokens, ce qui tronquait silencieusement le texte.
 
-### 11.2 Le bruit d'abord
+### 12.2 Le bruit d'abord
 
 Tout effet mesuré est comparé au bruit. Les répétitions coûtent des appels, mais sans elles on prendrait le hasard pour un résultat.
 
-### 11.3 Reproductibilité
+### 12.3 Reproductibilité
 
 Contextes figés vérifiés par empreinte, cache indexé par empreinte, relance de contrôle à 0 appel après chaque expérience, données versionnées dans le dépôt : n'importe qui peut vérifier chaque chiffre.
 
-### 11.4 Honnêteté des résultats
+### 12.4 Honnêteté des résultats
 
 Les résultats négatifs sont gardés et documentés. Le fichier `docs/PISTES_ABANDONNEES.md` liste chaque piste écartée avec sa raison chiffrée, pour ne jamais retester une idée déjà réfutée.
 
-### 11.5 L'organisation du travail
+### 12.5 L'organisation du travail
 
 Le développeur est l'unique architecte : rien n'est codé, aucun ticket n'est lancé, aucun appel d'API n'est fait sans son accord explicite. Une session d'architecture, Claude Opus, fait les sondes, écrit des tickets précis et relit le code. Un exécutant séparé, Gemini 4 via la ligne de commande Antigravity, implémente chaque ticket en écrivant les tests d'abord. L'architecte ne croit jamais le compte-rendu sur parole : il relit le diff et relance les tests. Les fichiers sensibles, comme les workflows GitHub Actions, sont montrés au développeur avant tout envoi.
 
-### 11.6 Les quotas et la saturation
+### 12.6 Les quotas et la saturation
 
 La saturation des serveurs gratuits a été le principal frein. Le juge Gemma a parfois répondu 503 à plus de 80 % des tentatives, et il a fallu dix lancements pour noter 180 réponses. Le système l'a absorbé grâce à trois mécanismes : les réessais avec backoff, l'arrêt propre en code 3 qui garde tout ce qui est fait, et la reprise gratuite par le cache.
 
----
+### 12.7 Apparier avant de comparer
 
-## Chapitre 12. Chronologie résumée
-
-Le 26 novembre : présentation du projet. Du 27 au 28 novembre : M0, choix de la stack et sonde des quotas. Du 29 novembre au 2 décembre : M1, extraction du PDF, questions, chunking, choix du modèle d'embeddings. Du 3 au 4 décembre : M2, l'agent, 40 questions sur 40. Le 5 décembre : M3, choix et calibration du juge, 30 questions multi-étapes. Du 5 au 7 décembre : M4, 345 variantes d'ablation notées. Du 7 au 9 décembre : M5, politiques top-k, oracle, pertinence, puis découverte du poids de l'étape évaluer et lancement de M5c.
+Comparer un run réel à un ancien run mélange l'effet testé et le bruit. Ici, la requête rédigée par l'agent changeait pour 23 questions sur 30 entre deux lancements identiques. On a donc rejoué la référence en réutilisant le cache, pour que tout ce qui ne dépend pas de la politique reste strictement identique. Une comparaison floue devient alors une mesure attribuable, et pour moins d'appels.
 
 ---
 
-## Chapitre 13. Consignes à coller dans NotebookLM
+## Chapitre 13. Chronologie résumée
+
+Le 26 novembre : présentation du projet. Du 27 au 28 novembre : M0, choix de la stack et sonde des quotas. Du 29 novembre au 2 décembre : M1, extraction du PDF, questions, chunking, choix du modèle d'embeddings. Du 3 au 4 décembre : M2, l'agent, 40 questions sur 40. Le 5 décembre : M3, choix et calibration du juge, 30 questions multi-étapes. Du 5 au 7 décembre : M4, 345 variantes d'ablation notées. Du 7 au 9 décembre : M5, politiques top-k, oracle, pertinence, puis découverte du poids de l'étape évaluer et mesure des 4 politiques M5c. Du 9 au 11 décembre : validation finale, avec l'implémentation de `evaluer-m5` dans l'agent, le run réel, le run de référence apparié et les notes du juge : 14 % de tokens en moins, 28 notes sur 30 identiques.
+
+---
+
+## Chapitre 14. Consignes à coller dans NotebookLM
 
 Ces consignes servent à personnaliser les vidéos ou les résumés audio. Une vidéo par chapitre donne un meilleur résultat qu'une seule vidéo sur tout le document.
 
@@ -504,6 +578,8 @@ Ces consignes servent à personnaliser les vidéos ou les résumés audio. Une v
 
 **Vidéo 5, les ablations (chapitre 8) :** « Explique la méthode des contextes figés vérifiés par empreinte, l'ablation hiérarchique, la mesure du bruit par répétitions, la notion de question stable, la classification utile, neutre, gênant, la validation par distracteurs, et le piège de la redondance. »
 
-**Vidéo 6, l'optimisation (chapitre 9) :** « Explique chaque politique de contexte, top-k, oracle et élagage par pertinence avec seuil relatif, la sonde de pertinence et l'AUC, les résultats chiffrés et pourquoi aucune politique ne garde la qualité sur l'étape répondre. Puis explique la découverte du poids de l'étape évaluer, le 3e appel inutile, les quatre variantes de M5c et pourquoi on mesure l'accord des décisions sans juge. »
+**Vidéo 6, l'optimisation (chapitre 9) :** « Explique chaque politique de contexte, top-k, oracle et élagage par pertinence avec seuil relatif, la sonde de pertinence et l'AUC, les résultats chiffrés et pourquoi aucune politique ne garde la qualité sur l'étape répondre. Puis explique la découverte du poids de l'étape évaluer, le 3e appel inutile, les quatre variantes de M5c et pourquoi on mesure l'accord des décisions sans juge. Termine par la validation finale : l'implémentation de evaluer-m5, le piège du premier run non apparié, le run de référence apparié grâce au cache, et les résultats exacts. »
 
-**Vidéo 7, méthode et leçons (chapitres 10 à 12) :** « Explique le site final, puis les leçons de méthode : sonde avant implémentation, bruit d'abord, reproductibilité, honnêteté des résultats négatifs, organisation architecte et exécutant, et gestion de la saturation des API gratuites. »
+**Vidéo 7, la conclusion (chapitre 10) :** « Explique la phrase-résultat du projet avec ses chiffres exacts et ses limites, ce qui a marché, ce qui n'a pas marché, et ce qu'un ingénieur peut en retenir pour ses propres agents. Ne présente pas le résultat comme plus fort qu'il n'est : 28 notes sur 30 identiques, 2 baisses, dont une clairement causée par la politique. »
+
+**Vidéo 8, méthode et leçons (chapitres 11 et 12) :** « Explique le site final, puis les leçons de méthode : sonde avant implémentation, bruit d'abord, reproductibilité, honnêteté des résultats négatifs, organisation architecte et exécutant, gestion de la saturation des API gratuites, et comparaison appariée grâce au cache. »
