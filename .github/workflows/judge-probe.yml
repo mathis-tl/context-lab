@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       jeu:
-        description: "Jeu à noter (m2 : 40 réponses M2 ; m3 : 30 réponses M3 multi-étapes ; m5d : 30 réponses du run evaluer-m5)"
+        description: "Jeu à noter (m2 : 40 réponses M2 ; m3 : 30 réponses M3 multi-étapes ; m5d : 30 réponses du run evaluer-m5 ; m5d-ref : 30 réponses du run de référence politique=aucune)"
         required: false
         default: "m2"
         type: choice
@@ -15,6 +15,7 @@ on:
           - m2
           - m3
           - m5d
+          - m5d-ref
       max_calls:
         description: "Plafond d'appels LLM réels (défaut 300)"
         required: false
