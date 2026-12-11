@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-11 (M5d2 implémenté en local sur `m5d-validation`, 0 appel API). Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-11 (M5d2 terminé : run agent `48514512376` et juge `48781563816` sur `m5d-validation`). Ce fichier est écrasé sur place à chaque fin de tâche.
 
 
 
@@ -42,7 +42,7 @@ Mis à jour : 2026-12-11 (M5d2 implémenté en local sur `m5d-validation`, 0 app
 
 ## 3. Prochaine étape
 
-**1.** **Revue M5d2 sur `m5d-validation`, puis lancement de `judge-probe.yml` (`jeu=m5d`)** sur accord de Mathis pour noter les 30 réponses `evaluer-m5` (30 appels attendus).
+**1.** **Décision de Mathis sur la clôture M5d :** juge `48781563816` = notes identiques à M3 pour 25/30 questions (moyenne 1,33 contre 1,43 sur 2 ; 3 des 4 baisses sur des questions instables de M4, `m25` seule non expliquée). Option : run de référence `politique=aucune` sur `m5d-validation` (≈ 113 appels agent + 30 juge) pour séparer l'effet de la politique du bruit de `planifier`, ou clôture M5 avec cette limite écrite.
 
 **2.** **Ticket optionnel M2 (dette mineure) :** tracer réessais et durées dans `agent/trace.py`, restaurer `answers.jsonl` entre runs, écrire les traces de `tests/test_real_agent.py` dans l'artefact.
 
