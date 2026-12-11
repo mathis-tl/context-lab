@@ -20,10 +20,15 @@ from agent.llm import (
 )
 from agent.trace import assemble_prompt, make_segment
 from lab.ablation import (
+    DEFAULT_EVALUER_CONTEXTS_PATH,
     DEFAULT_IMPORTANCE_PATH,
+    DEFAULT_RELEVANCE_PATH,
     NIVEAUX_M4,
     NIVEAUX_ORDRE,
+    SEUILS_PERTINENCE,
+    build_evaluer_variants,
     build_policy_variants,
+    build_relevance_variants,
     build_variants,
     freeze_contexts,
     rebuild_segments,
@@ -851,3 +856,438 @@ def test_ablation_summary_arret_values(tmp_path: Path) -> None:
     assert rc_cap == 3
     summary_cap = json.loads((out_cap / "summary.json").read_text(encoding="utf-8"))
     assert summary_cap["arret"] == "plafond"
+
+
+def test_relevance_variants_thresholds() -> None:
+    """H1 : 120 variantes pertinence sur M3, parts de tokens 55,9 % et 76,2 %, 2 et 8 sans retrait."""
+    assert "pertinence" in NIVEAUX_ORDRE
+    assert "pertinence" not in NIVEAUX_M4
+    assert SEUILS_PERTINENCE == (0.05, 0.08)
+
+    contexts = json.loads(Path("data/eval/m3-repondre-contexts.json").read_text(encoding="utf-8"))
+    importance = json.loads(DEFAULT_IMPORTANCE_PATH.read_text(encoding="utf-8"))
+    relevance = json.loads(DEFAULT_RELEVANCE_PATH.read_text(encoding="utf-8"))
+    pages = load_pages(Path(DEFAULT_PAGES_PATH))
+    chunks_by_id = {c["id"]: c for c in make_chunks(pages, contexts["variant"])}
+
+    all_variants: list[dict] = []
+    total_chunk_tokens = 0
+    kept_tokens = {"pert-05": 0, "pert-08": 0}
+    unchanged_count = {"pert-05": 0, "pert-08": 0}
+
+    for qid, entry in contexts["questions"].items():
+        segs = rebuild_segments(entry, chunks_by_id)
+        imp_q = importance["questions"][qid]
+        rel_q = relevance["questions"][qid]
+        tok_by_cid = {c["chunk_id"]: int(c["tokens"]) for c in imp_q["chunks"]}
+        dist_by_cid = {c["chunk_id"]: bool(c["distracteur"]) for c in imp_q["chunks"]}
+        total_chunk_tokens += sum(tok_by_cid.values())
+
+        variants = build_relevance_variants(qid, segs, rel_q)
+        assert [v["variante"] for v in variants] == [
+            "pert-05-rep-1",
+            "pert-05-rep-2",
+            "pert-08-rep-1",
+            "pert-08-rep-2",
+        ]
+        assert all(v["niveau"] == "pertinence" for v in variants)
+
+        by_name = {v["variante"]: v for v in variants}
+        for pol in ("pert-05", "pert-08"):
+            v1 = by_name[f"{pol}-rep-1"]
+            v2 = by_name[f"{pol}-rep-2"]
+            assert v1["retires"] == v2["retires"]
+            assert v1["prompt"] == v2["prompt"]
+
+            retired_cids = {r.removeprefix("chunk-") for r in v1["retires"]}
+            kept_cids = [c["chunk_id"] for c in imp_q["chunks"] if c["chunk_id"] not in retired_cids]
+
+            # Distracteur jamais retiré
+            for cid in retired_cids:
+                assert not dist_by_cid[cid]
+
+            # Au moins 1 chunk non distracteur gardé
+            assert any(not dist_by_cid[cid] for cid in kept_cids)
+
+            if not v1["retires"]:
+                unchanged_count[pol] += 1
+            kept_tokens[pol] += sum(tok_by_cid[cid] for cid in kept_cids)
+
+        all_variants.extend(variants)
+
+    assert len(all_variants) == 120
+    assert 100.0 * kept_tokens["pert-05"] / total_chunk_tokens == pytest.approx(55.9, abs=0.1)
+    assert 100.0 * kept_tokens["pert-08"] / total_chunk_tokens == pytest.approx(76.2, abs=0.1)
+    assert unchanged_count["pert-05"] == 2
+    assert unchanged_count["pert-08"] == 8
+
+
+def test_relevance_variants_mismatch_raises() -> None:
+    """H2 : ValueError si un chunk_id manque ou si l'ordre des chunks diffère du contexte."""
+    contexts = json.loads(Path("data/eval/m3-repondre-contexts.json").read_text(encoding="utf-8"))
+    relevance = json.loads(DEFAULT_RELEVANCE_PATH.read_text(encoding="utf-8"))
+    pages = load_pages(Path(DEFAULT_PAGES_PATH))
+    chunks_by_id = {c["id"]: c for c in make_chunks(pages, contexts["variant"])}
+
+    qid = "m01"
+    segs = rebuild_segments(contexts["questions"][qid], chunks_by_id)
+    rel_q = relevance["questions"][qid]
+
+    # Chunk manquant
+    missing_rel = {**rel_q, "chunks": rel_q["chunks"][:-1]}
+    with pytest.raises(ValueError):
+        build_relevance_variants(qid, segs, missing_rel)
+
+    # Ordre différent
+    reordered_rel = {**rel_q, "chunks": list(reversed(rel_q["chunks"]))}
+    with pytest.raises(ValueError):
+        build_relevance_variants(qid, segs, reordered_rel)
+
+
+def test_default_niveaux_exclude_pertinence(tmp_path: Path) -> None:
+    """Un run_ablation sans niveaux (défaut NIVEAUX_M4) ne produit aucune variante pertinence."""
+    contexts_path, questions_path = _write_synthetic_fixture(tmp_path, n_questions=1)
+    fake = FakeLLM(['{"reponse": "ok", "sources": []}'] * 10)
+    out_dir = tmp_path / "out"
+    rc = run_ablation(
+        contexts_path=contexts_path,
+        questions_path=questions_path,
+        out_dir=out_dir,
+        cache_path=tmp_path / "cache.json",
+        max_calls=20,
+        deadline_seconds=780.0,
+        llm=fake,
+        sleep=lambda _: None,
+    )
+    assert rc == 0
+    rows = [
+        json.loads(line)
+        for line in (out_dir / "ablation-answers.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert rows
+    assert all(r["niveau"] != "pertinence" for r in rows)
+
+
+def test_freeze_evaluer_counts(tmp_path: Path) -> None:
+    """H1 : freeze_contexts(node='evaluer') filtre sur evaluer, ordonne par appel et refuse node invalide."""
+    fixtures_dir = Path("tests/fixtures/m3-traces-mini")
+    q_path = tmp_path / "questions_m09.json"
+    q_path.write_text(json.dumps([{"id": "m09", "question": "Q m09"}]), encoding="utf-8")
+
+    frozen = freeze_contexts(fixtures_dir, q_path, node="evaluer")
+    assert frozen["node"] == "evaluer"
+    entries = frozen["questions"]
+    assert list(entries.keys()) == ["m09-2", "m09-3", "m09-4"]
+    assert [entries[k]["rang_evaluer"] for k in entries] == [1, 2, 3]
+    assert all(entries[k]["qid"] == "m09" for k in entries)
+    assert all(isinstance(entries[k]["decision_m3"], bool) for k in entries)
+
+    with pytest.raises(ValueError, match="planifier"):
+        freeze_contexts(fixtures_dir, q_path, node="planifier")
+
+
+def test_evaluer_contexts_rebuild_sha() -> None:
+    """H1 & H2 : 53 entrées evaluer, 366 segments chunk et reconstruction SHA-256 à l'identique."""
+    contexts_path = Path("data/eval/m3-evaluer-contexts.json")
+    assert contexts_path.exists()
+    data = json.loads(contexts_path.read_text(encoding="utf-8"))
+    assert data["node"] == "evaluer"
+    entries = data["questions"]
+    assert len(entries) == 53
+
+    pages = load_pages(Path(DEFAULT_PAGES_PATH))
+    chunks_by_id = {c["id"]: c for c in make_chunks(pages, data["variant"])}
+
+    counts_by_type: dict[str, int] = {}
+    for entry in entries.values():
+        for seg in entry["segments"]:
+            seg_type = seg["type"]
+            counts_by_type[seg_type] = counts_by_type.get(seg_type, 0) + 1
+            if seg_type == "chunk":
+                assert "text" not in seg
+            else:
+                assert "text" in seg
+        rebuilt = rebuild_segments(entry, chunks_by_id)
+        prompt, _ = assemble_prompt(rebuilt)
+        sha = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
+        assert sha == entry["prompt_sha256"]
+
+    assert counts_by_type["chunk"] == 366
+    assert counts_by_type["system"] == 53
+    assert counts_by_type["question"] == 53
+    assert counts_by_type["history"] == 53
+    assert counts_by_type.get("tool_output", 0) == 0
+
+
+def test_evaluer_contexts_decisions() -> None:
+    """H3 : répartition exacte de (rang_evaluer, decision_m3) et des rangs par question."""
+    data = json.loads(Path("data/eval/m3-evaluer-contexts.json").read_text(encoding="utf-8"))
+    entries = data["questions"]
+
+    by_rank_decision: dict[tuple[int, bool], int] = {}
+    ranks_by_qid: dict[str, set[int]] = {}
+    for entry in entries.values():
+        rang = entry["rang_evaluer"]
+        decision = entry["decision_m3"]
+        assert isinstance(decision, bool)
+        by_rank_decision[(rang, decision)] = by_rank_decision.get((rang, decision), 0) + 1
+        ranks_by_qid.setdefault(entry["qid"], set()).add(rang)
+
+    assert by_rank_decision == {
+        (1, True): 13,
+        (1, False): 17,
+        (2, True): 11,
+        (2, False): 6,
+        (3, True): 1,
+        (3, False): 5,
+    }
+    shape_counts: dict[frozenset[int], int] = {}
+    for ranks in ranks_by_qid.values():
+        key = frozenset(ranks)
+        shape_counts[key] = shape_counts.get(key, 0) + 1
+    assert shape_counts == {
+        frozenset({1}): 13,
+        frozenset({1, 2}): 11,
+        frozenset({1, 2, 3}): 6,
+    }
+
+
+def test_evaluer_variants_sizes() -> None:
+    """H1 & H2 : 47 contextes rang 1-2 x 8 = 376 variantes, tailles moyennes, 17 pert08 inchangés, distracteur conservé."""
+    assert "evaluer" in NIVEAUX_ORDRE
+    assert "evaluer" not in NIVEAUX_M4
+
+    contexts = json.loads(DEFAULT_EVALUER_CONTEXTS_PATH.read_text(encoding="utf-8"))
+    importance = json.loads(DEFAULT_IMPORTANCE_PATH.read_text(encoding="utf-8"))
+    relevance = json.loads(DEFAULT_RELEVANCE_PATH.read_text(encoding="utf-8"))
+    pages = load_pages(Path(DEFAULT_PAGES_PATH))
+    chunks_by_id = {c["id"]: c for c in make_chunks(pages, contexts["variant"])}
+
+    entries_r12 = [
+        (key, entry)
+        for key, entry in contexts["questions"].items()
+        if int(entry["rang_evaluer"]) in (1, 2)
+    ]
+    assert len(entries_r12) == 47
+
+    all_variants: list[dict] = []
+    tokens_by_pol: dict[str, list[int]] = {
+        "ev-complet": [],
+        "ev-top3": [],
+        "ev-pert08": [],
+        "ev-tronc400": [],
+    }
+    pert08_unchanged = 0
+
+    for key, entry in entries_r12:
+        qid_m3 = str(entry["qid"])
+        segs = rebuild_segments(entry, chunks_by_id)
+        imp_q = importance["questions"][qid_m3]
+        rel_q = relevance["questions"][qid_m3]
+        dist_by_cid = {c["chunk_id"]: bool(c["distracteur"]) for c in imp_q["chunks"]}
+
+        variants = build_evaluer_variants(key, segs, imp_q, rel_q)
+        assert [v["variante"] for v in variants] == [
+            "ev-complet-rep-1",
+            "ev-complet-rep-2",
+            "ev-top3-rep-1",
+            "ev-top3-rep-2",
+            "ev-pert08-rep-1",
+            "ev-pert08-rep-2",
+            "ev-tronc400-rep-1",
+            "ev-tronc400-rep-2",
+        ]
+        assert all(v["niveau"] == "evaluer" for v in variants)
+        assert all(v["qid"] == key for v in variants)
+
+        by_name = {v["variante"]: v for v in variants}
+        for pol, tok_list in tokens_by_pol.items():
+            v1 = by_name[f"{pol}-rep-1"]
+            v2 = by_name[f"{pol}-rep-2"]
+            assert v1["retires"] == v2["retires"]
+            assert v1["prompt"] == v2["prompt"]
+            tok_list.append(int(v1["tokens_est"]))
+            for retired_id in v1["retires"]:
+                cid = retired_id.removeprefix("chunk-")
+                assert not dist_by_cid[cid]
+
+        assert by_name["ev-complet-rep-1"]["retires"] == []
+        assert by_name["ev-tronc400-rep-1"]["retires"] == []
+        for s in segs:
+            if s["type"] != "chunk":
+                assert s["text"] in by_name["ev-tronc400-rep-1"]["prompt"]
+            else:
+                header = s["text"].split("\n", 1)[0] + "\n"
+                assert f"{header}{s['text'][len(header):-2][:400]}\n\n" in by_name["ev-tronc400-rep-1"]["prompt"]
+        if not by_name["ev-pert08-rep-1"]["retires"]:
+            pert08_unchanged += 1
+
+        all_variants.extend(variants)
+
+    assert len(all_variants) == 376
+    assert pert08_unchanged == 17
+    assert sum(tokens_by_pol["ev-complet"]) / 47 == pytest.approx(2805, abs=2)
+    assert sum(tokens_by_pol["ev-top3"]) / 47 == pytest.approx(1532, abs=2)
+    assert sum(tokens_by_pol["ev-pert08"]) / 47 == pytest.approx(2264, abs=2)
+    assert sum(tokens_by_pol["ev-tronc400"]) / 47 == pytest.approx(868, abs=2)
+
+    # Erreur si un chunk manque dans importance_q ou relevance_q
+    sample_key, sample_entry = entries_r12[0]
+    sample_segs = rebuild_segments(sample_entry, chunks_by_id)
+    sample_qid = str(sample_entry["qid"])
+    sample_imp = importance["questions"][sample_qid]
+    sample_rel = relevance["questions"][sample_qid]
+    first_cid = next(s["source"] for s in sample_segs if s["type"] == "chunk")
+    with pytest.raises(ValueError):
+        build_evaluer_variants(
+            sample_key,
+            sample_segs,
+            {**sample_imp, "chunks": [c for c in sample_imp["chunks"] if c["chunk_id"] != first_cid]},
+            sample_rel,
+        )
+    with pytest.raises(ValueError):
+        build_evaluer_variants(
+            sample_key,
+            sample_segs,
+            sample_imp,
+            {**sample_rel, "chunks": [c for c in sample_rel["chunks"] if c["chunk_id"] != first_cid]},
+        )
+
+
+def test_evaluer_plan_calls(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """H3 : run_ablation(niveaux=('evaluer',), max_calls=0) sans cache renvoie 2 et affiche calls=376."""
+    out_dir = tmp_path / "out"
+    rc = run_ablation(
+        niveaux=("evaluer",),
+        max_calls=0,
+        out_dir=out_dir,
+        cache_path=tmp_path / "absent-cache.json",
+    )
+    captured = capsys.readouterr()
+    assert rc == 2
+    assert "calls=376" in captured.out
+    assert not (out_dir / "ablation-answers.jsonl").exists()
+
+
+def test_evaluer_assez_parsing(tmp_path: Path) -> None:
+    """Parsing de assez (false, absent, non-booléen) et champs qid_m3/rang_evaluer sur réponses evaluer."""
+    pages = load_pages(Path(DEFAULT_PAGES_PATH))
+    chunks = [c for c in make_chunks(pages, "fixed-1600") if len(c["text"]) > 400][:4]
+    c0, c1, c2, c3 = chunks
+
+    def _make_entry(qid: str, rang: int, decision: bool) -> dict:
+        segs = [
+            make_segment("system", "system", "prompt", "SYS\n"),
+            make_segment("question", "question", "user", f"Question {qid} ?\n"),
+            chunk_segment(c0),
+            chunk_segment(c1),
+            chunk_segment(c2),
+            chunk_segment(c3),
+            make_segment("history", "history", "agent", "planifier: q\n"),
+        ]
+        prompt, _ = assemble_prompt(segs)
+        sha = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
+        frozen_segs = [
+            {"id": s["id"], "type": s["type"], "source": s["source"]}
+            if s["type"] == "chunk"
+            else {"id": s["id"], "type": s["type"], "source": s["source"], "text": s["text"]}
+            for s in segs
+        ]
+        return {
+            "qid": qid,
+            "rang_evaluer": rang,
+            "segments": frozen_segs,
+            "prompt_sha256": sha,
+            "decision_m3": decision,
+        }
+
+    eval_contexts = {
+        "variant": "fixed-1600",
+        "run": "test-run",
+        "node": "evaluer",
+        "questions": {
+            "q02-2": _make_entry("q02", 1, True),
+            "q01-2": _make_entry("q01", 1, False),
+            "q01-4": _make_entry("q01", 3, False),
+        },
+    }
+    eval_path = tmp_path / "evaluer-contexts.json"
+    eval_path.write_text(json.dumps(eval_contexts, ensure_ascii=False), encoding="utf-8")
+
+    imp_data = {
+        "questions": {
+            qid: {
+                "chunks": [
+                    {"chunk_id": c["id"], "distracteur": False, "delta": 0, "statut": "neutre", "tokens": 100}
+                    for c in chunks
+                ]
+            }
+            for qid in ("q01", "q02")
+        }
+    }
+    rel_data = {
+        "questions": {
+            qid: {
+                "chunks": [
+                    {"chunk_id": c0["id"], "distracteur": False, "score_question": 0.9},
+                    {"chunk_id": c1["id"], "distracteur": False, "score_question": 0.5},
+                    {"chunk_id": c2["id"], "distracteur": False, "score_question": 0.4},
+                    {"chunk_id": c3["id"], "distracteur": False, "score_question": 0.3},
+                ]
+            }
+            for qid in ("q01", "q02")
+        }
+    }
+    imp_path = tmp_path / "importance.json"
+    rel_path = tmp_path / "relevance.json"
+    imp_path.write_text(json.dumps(imp_data, ensure_ascii=False), encoding="utf-8")
+    rel_path.write_text(json.dumps(rel_data, ensure_ascii=False), encoding="utf-8")
+
+    # 2 entrées de rang 1/2 (q01-2 et q02-2 ; q01-4 de rang 3 exclu) × 8 = 16 variantes
+    responses = [
+        '{"assez": false, "raison": "chercher encore"}',
+        '{"raison": "sans assez"}',
+        '{"assez": "oui"}',
+    ] + ['{"assez": true}'] * 13
+
+    fake = FakeLLM(responses)
+    out_dir = tmp_path / "out"
+    rc = run_ablation(
+        evaluer_contexts_path=eval_path,
+        importance_path=imp_path,
+        relevance_path=rel_path,
+        out_dir=out_dir,
+        cache_path=tmp_path / "cache.json",
+        max_calls=20,
+        deadline_seconds=780.0,
+        niveaux=("evaluer",),
+        llm=fake,
+        sleep=lambda _: None,
+    )
+    assert rc == 0
+
+    rows = [
+        json.loads(line)
+        for line in (out_dir / "ablation-answers.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert len(rows) == 16
+    assert [r["qid"] for r in rows[:8]] == ["q01-2"] * 8
+    assert [r["qid"] for r in rows[8:]] == ["q02-2"] * 8
+    assert all(r["qid_m3"] == "q01" and r["rang_evaluer"] == 1 for r in rows[:8])
+    assert all(r["qid_m3"] == "q02" and r["rang_evaluer"] == 1 for r in rows[8:])
+    assert all(r["sources"] == [] for r in rows)
+
+    assert rows[0]["assez"] is False
+    assert rows[0]["parse_error"] is False
+    assert rows[0]["reponse"] == '{"assez": false, "raison": "chercher encore"}'
+
+    assert rows[1]["assez"] is None
+    assert rows[1]["parse_error"] is True
+    assert rows[1]["reponse"] == '{"raison": "sans assez"}'
+
+    assert rows[2]["assez"] is None
+    assert rows[2]["parse_error"] is True
+    assert rows[2]["reponse"] == '{"assez": "oui"}'
+
+    assert rows[3]["assez"] is True
+    assert rows[3]["parse_error"] is False

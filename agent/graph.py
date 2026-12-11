@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import json
+import math
 import re
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from agent.config import AGENT_K, MAX_TOURS
+from agent.config import AGENT_K, MAX_TOURS, POLITIQUES_CONTEXTE, SEUIL_PERT_EVALUER
 from agent.llm import CachedLLMClient, LLMCallError
 from agent.trace import assemble_prompt, make_segment, write_trace
 from rag.embeddings import FakeEmbedder, FastembedEmbedder, embed_in_batches
@@ -112,6 +114,95 @@ def _context_segments(state: AgentState) -> list[dict[str, Any]]:
     return segs
 
 
+def _cosine_sim(vec_a: Sequence[float], vec_b: Sequence[float]) -> float:
+    """Calcule la similarité cosinus bornée dans [-1, 1] entre deux vecteurs.
+
+    Entrée : vec_a, vec_b (Sequence[float]) non vides et de même dimension.
+    Comment : divise le produit scalaire par le produit des normes L2 et borne à [-1, 1].
+    Sortie : float dans [-1.0, 1.0].
+    Piège : lève ValueError si un vecteur est vide, nul ou de dimension différente.
+    """
+    if not vec_a or len(vec_a) != len(vec_b):
+        raise ValueError("Les vecteurs doivent être non vides et de même dimension.")
+    dot = sum(float(a) * float(b) for a, b in zip(vec_a, vec_b, strict=True))
+    norm_a = math.sqrt(sum(float(a) * float(a) for a in vec_a))
+    norm_b = math.sqrt(sum(float(b) * float(b) for b in vec_b))
+    if norm_a == 0.0 or norm_b == 0.0:
+        raise ValueError("Vecteur nul impossible à comparer par cosinus.")
+    score = dot / (norm_a * norm_b)
+    return max(-1.0, min(1.0, score))
+
+
+def filtre_pertinence(
+    chunk_ids: Sequence[str],
+    scores: dict[str, float],
+    distractor_id: str | None,
+    seuil: float,
+) -> list[str]:
+    """Filtre les identifiants de chunks selon leur score relatif au meilleur non-distracteur.
+
+    Entrée : chunk_ids (Sequence[str]) dans l'ordre d'origine ; scores (dict[str, float])
+    indexé par chunk_id ; distractor_id (str | None) ; seuil (float, ex. 0.08).
+    Comment : vérifie la présence de tous les identifiants dans scores, calcule max_score
+    sur les non-distracteurs, puis garde dans l'ordre d'origine distractor_id et tout
+    non-distracteur tel que score - max_score >= -seuil. S'il n'y a aucun non-distracteur,
+    conserve tous les identifiants. Exemple : avec max=0.80 et seuil=0.08, 0.75 reste, 0.60 sort.
+    Sortie : list[str] des chunk_id conservés dans l'ordre initial.
+    Piège : lève ValueError si un identifiant de chunk_ids manque dans scores.
+    """
+    missing = [cid for cid in chunk_ids if cid not in scores]
+    if missing:
+        raise ValueError(f"Scores manquants pour les chunks : {missing}.")
+    if not chunk_ids:
+        return []
+    non_dist_scores = [float(scores[cid]) for cid in chunk_ids if cid != distractor_id]
+    if not non_dist_scores:
+        return list(chunk_ids)
+    max_score = max(non_dist_scores)
+    return [
+        cid
+        for cid in chunk_ids
+        if cid == distractor_id or (float(scores[cid]) - max_score >= -seuil)
+    ]
+
+
+def scores_question(
+    question: str,
+    chunks: Sequence[dict[str, Any]],
+    embedder: FakeEmbedder | FastembedEmbedder,
+    vector_cache: dict[str, list[float]] | None = None,
+) -> dict[str, float]:
+    """Calcule la similarité cosinus entre la question et chaque chunk via l'embedder.
+
+    Entrée : question (str) ; chunks (Sequence[dict]) portant id et embed_text ;
+    embedder (FakeEmbedder | FastembedEmbedder) ; vector_cache (dict optionnel).
+    Comment : vectorise la question via embed_in_batches/embed_queries (préfixe query_prefix)
+    et les embed_text des chunks via embed_in_batches/embed_documents (préfixe doc_prefix),
+    puis calcule _cosine_sim pour chaque chunk.
+    Sortie : dict[str, float] associant chaque str(chunk["id"]) à son score cosinus.
+    """
+    if not chunks:
+        return {}
+    query_prefix = getattr(embedder, "query_prefix", "")
+    doc_prefix = getattr(embedder, "doc_prefix", "")
+    q_vecs, _ = embed_in_batches(
+        [question],
+        embedder,
+        cache=vector_cache,
+        prefix=query_prefix,
+        embed_fn=embedder.embed_queries,
+    )
+    c_vecs, _ = embed_in_batches(
+        [str(c["embed_text"]) for c in chunks],
+        embedder,
+        cache=vector_cache,
+        prefix=doc_prefix,
+        embed_fn=embedder.embed_documents,
+    )
+    q_vec = q_vecs[0]
+    return {str(c["id"]): _cosine_sim(q_vec, c_vec) for c, c_vec in zip(chunks, c_vecs, strict=True)}
+
+
 def _call_json_with_retry(
     llm: CachedLLMClient,
     traces_dir: Path,
@@ -190,17 +281,26 @@ def build_agent_graph(
     k: int = AGENT_K,
     max_tours: int = MAX_TOURS,
     vector_cache: dict[str, list[float]] | None = None,
+    politique: str = "aucune",
 ) -> Any:
     """Construit et compile le graphe LangGraph de l'agent à 4 étapes.
 
     Entrée : llm (CachedLLMClient) ; embedder (FakeEmbedder | FastembedEmbedder) ;
     db_path (Path vers l'index sqlite-vec) ; pages_by_num (dict page -> texte) ;
     traces_dir (Path) ; k (int, défaut AGENT_K) ; max_tours (int, défaut MAX_TOURS) ;
-    vector_cache (dict optionnel partagé pour les vecteurs de requêtes).
+    vector_cache (dict optionnel partagé pour les vecteurs de requêtes) ;
+    politique (str dans POLITIQUES_CONTEXTE, défaut 'aucune').
     Comment : définit les 5 nœuds (planifier, recuperer, evaluer, outil, repondre) et
-    leurs arêtes conditionnelles bornées par max_tours.
+    leurs arêtes conditionnelles bornées par max_tours. Avec 'evaluer-m5', saute evaluer
+    si tours >= max_tours après recuperer (R1) et applique filtre_pertinence au 1er
+    appel evaluer (tours == 0, R2) sans modifier state['chunks'].
     Sortie : graphe LangGraph compilé prêt pour invoke().
+    Piège : lève ValueError si politique est hors de POLITIQUES_CONTEXTE.
     """
+    if politique not in POLITIQUES_CONTEXTE:
+        raise ValueError(
+            f"Politique de contexte inconnue : {politique!r} (attendue dans {POLITIQUES_CONTEXTE})."
+        )
 
     def planifier(state: AgentState) -> dict[str, Any]:
         segs = [
@@ -271,6 +371,19 @@ def build_agent_graph(
         return {"chunks": merged}
 
     def evaluer(state: AgentState) -> dict[str, Any]:
+        eval_state = state
+        if politique == "evaluer-m5" and state["tours"] == 0 and state["chunks"]:
+            scores = scores_question(state["question"], state["chunks"], embedder, vector_cache)
+            distractor_id = (
+                str(state["distractor"]["id"]) if state["distractor"] is not None else None
+            )
+            chunk_ids = [str(c["id"]) for c in state["chunks"]]
+            kept_ids = set(
+                filtre_pertinence(chunk_ids, scores, distractor_id, SEUIL_PERT_EVALUER)
+            )
+            kept_chunks = [c for c in state["chunks"] if str(c["id"]) in kept_ids]
+            eval_state = {**state, "chunks": kept_chunks}
+
         segs = [
             make_segment(
                 "sys-eval",
@@ -283,7 +396,7 @@ def build_agent_graph(
                 ),
             ),
             make_segment("q-1", "question", state["qid"], f"Question : {state['question']}\n\n"),
-            *_context_segments(state),
+            *_context_segments(eval_state),
         ]
         parsed, _, call_idx, trace_ids, usage_total = _call_json_with_retry(
             llm, traces_dir, state, "evaluer", segs
@@ -384,6 +497,11 @@ def build_agent_graph(
             "usage_total": usage_total,
         }
 
+    def route_after_recuperer(state: AgentState) -> str:
+        if state["tours"] >= max_tours:
+            return "repondre"
+        return "evaluer"
+
     def route_after_evaluer(state: AgentState) -> str:
         if state["assez"] or state["tours"] >= max_tours:
             return "repondre"
@@ -398,7 +516,14 @@ def build_agent_graph(
 
     builder.add_edge(START, "planifier")
     builder.add_edge("planifier", "recuperer")
-    builder.add_edge("recuperer", "evaluer")
+    if politique == "evaluer-m5":
+        builder.add_conditional_edges(
+            "recuperer",
+            route_after_recuperer,
+            {"evaluer": "evaluer", "repondre": "repondre"},
+        )
+    else:
+        builder.add_edge("recuperer", "evaluer")
     builder.add_conditional_edges(
         "evaluer",
         route_after_evaluer,

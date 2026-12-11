@@ -1,0 +1,30 @@
+{
+  "qid": "m09",
+  "node": "planifier",
+  "prompt": "Tu dois formuler une requête de recherche concise sur les Lois du Jeu IFAB. Réponds en JSON : {\"requete\": \"...\"}.\n\nQuestion : Un défenseur commence à retenir un attaquant hors de la surface de réparation et continue à l’intérieur : quelle reprise est accordée, et où doivent se tenir les autres joueurs pendant cette reprise ?\n",
+  "segments": [
+    {
+      "id": "sys-plan",
+      "type": "system",
+      "source": "prompt_planifier",
+      "text": "Tu dois formuler une requête de recherche concise sur les Lois du Jeu IFAB. Réponds en JSON : {\"requete\": \"...\"}.\n\n",
+      "n_tokens_est": 29
+    },
+    {
+      "id": "q-1",
+      "type": "question",
+      "source": "m09",
+      "text": "Question : Un défenseur commence à retenir un attaquant hors de la surface de réparation et continue à l’intérieur : quelle reprise est accordée, et où doivent se tenir les autres joueurs pendant cette reprise ?\n",
+      "n_tokens_est": 53
+    }
+  ],
+  "response": "```json\n{\"requete\": \"IFAB lois du jeu retenir adversaire cheval surface de reparation penalty\"}\n```",
+  "usage": {
+    "prompt_tokens": 74,
+    "output_tokens": 25,
+    "total": 99
+  },
+  "from_cache": false,
+  "parse_error": false,
+  "sources_invalides": []
+}

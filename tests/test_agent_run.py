@@ -557,3 +557,26 @@ def test_distracteur_variante_incompatible_refusee(tmp_path: Path) -> None:
     assert fake.call_count == 0
     traces_dir = out_dir / "traces"
     assert not traces_dir.exists() or list(traces_dir.glob("*")) == []
+
+
+def test_run_politique_summary(tmp_path: Path) -> None:
+    """run_agent avec politique='evaluer-m5' écrit 'politique': 'evaluer-m5' dans summary.json."""
+    out_dir = tmp_path / "out"
+    rc = run_agent(
+        questions_path=Path("data/questions.json"),
+        out_dir=out_dir,
+        variant="fixed-1600",
+        max_calls=20,
+        deadline_seconds=780.0,
+        limit=2,
+        use_fake_embedder=True,
+        llm=_scripted_llm(),
+        cache_path=tmp_path / "llm.json",
+        vector_cache_path=tmp_path / "vectors.json",
+        index_dir=tmp_path / "index",
+        sleep=lambda _: None,
+        politique="evaluer-m5",
+    )
+    assert rc == 0
+    summary = json.loads((out_dir / "summary.json").read_text(encoding="utf-8"))
+    assert summary["politique"] == "evaluer-m5"

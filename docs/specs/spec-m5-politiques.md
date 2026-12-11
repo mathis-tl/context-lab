@@ -1,6 +1,6 @@
-# Spécification M5 — Politiques de contexte (`repondre`)
+# Spécification M5 — Politiques de contexte (`repondre` & `evaluer`)
 
-Statut : **M5a terminé** (180/180 réponses, 180/180 notes, rapport comparatif produit) et **M5b1 implémenté en local** (sonde embeddings, 0 appel LLM) sur la branche `m5-politiques`.
+Statut : **M5a terminé**, **M5b1 & M5b2 mesurés dans Actions** (`643a57d`, `d86e657`), **M5c1 & M5c2 terminés** (`31aff27`), **M5d1 validé dans Actions** (run `48514512376`), **M5d2 validé** (juge `48781563816`), **M5d3 prêt en local** (0 appel API) sur la branche `m5d-validation`.
 
 ## 1. But
 
@@ -70,3 +70,68 @@ L'ordre des chunks est celui des segments `type == "chunk"` du contexte figé (`
   - `compute_relevance_scores(contexts, questions, importance, chunks_by_id, embedder) -> dict` : suit le même chemin d'embedding que l'agent (`embed_in_batches` + `doc_prefix`/`query_prefix`), produit `modele`, `nb_reproduits` et pour chaque `qid` : `requetes`, `reproduction`, `ordre_simule`, et la liste `chunks` (`chunk_id`, `rang`, `distracteur`, `statut`, `delta`, `tokens`, `score_question`, `scores_requetes`, `score_max_requetes`).
   - CLI : `python -m lab.relevance_probe --out results/relevance/scores.json [--fake]` (`--fake` retourne toujours code `0` ; sans `--fake`, écrit toujours `--out` et retourne `1` si `nb_reproduits < 30`).
 - **`.github/workflows/relevance-probe.yml` :** `workflow_dispatch` seul (sans entrée ni secret), `permissions: contents: read`, `timeout-minutes: 15`, `uv sync --group dev --group embed`, cache `.cache/fastembed` partagé avec `embed-eval.yml`, `REAL_MODEL_TESTS=1 uv run pytest tests/test_real_relevance.py -q` avant la CLI, puis upload de `results/relevance/` (artefact `relevance-scores`, sans `if: always()`).
+- **Résultats M5b1 (run `48013732960`, scores versionnés en `9e6a015` dans `data/eval/m5-relevance-scores.json`) :**
+  - `30 / 30` ordres de contexte reproduits à l'identique ;
+  - AUC `utile > neutre` : `0,574` pour la similarité avec la question (`score_question`), `0,637` pour la similarité relative au meilleur chunk de la question, `0,644` pour la meilleure similarité avec une requête de l'agent (`score_max_requetes`), contre `0,585` pour le rang.
+
+## 7. M5b2 — Élagage par pertinence (0 appel LLM en local)
+
+- **Règle d'élagage :** pour chaque question, un chunk non distracteur est conservé si `score_question(chunk) - max(score_question des chunks non distracteurs) >= -seuil`, avec `seuil` dans `{0,05 ; 0,08}` (`SEUILS_PERTINENCE = (0.05, 0.08)`). Tout distracteur est conservé (même règle que `top-k` en M5a).
+- **`lab/ablation.py` :**
+  - `DEFAULT_RELEVANCE_PATH = Path("data/eval/m5-relevance-scores.json")` ; `"pertinence"` ajouté en fin de `NIVEAUX_ORDRE` (`NIVEAUX_M4` inchangé).
+  - `build_relevance_variants(qid, segments, relevance_q, seuils=SEUILS_PERTINENCE)` produit `pert-05-rep-1`, `pert-05-rep-2`, `pert-08-rep-1`, `pert-08-rep-2` (`niveau="pertinence"`), conserve les segments non-chunk et l'ordre d'origine, et lève `ValueError` si la liste ordonnée des `chunk_id` diffère de celle du contexte.
+  - `run_ablation(..., relevance_path=DEFAULT_RELEVANCE_PATH)` et CLI `--relevance` activent ce niveau uniquement si `"pertinence"` est demandé (`120` variantes sur M3 : `55,9 %` et `76,2 %` des tokens de chunks gardés, `2` et `8` questions inchangées).
+- **`lab/policy_report.py` :** paramètre `politiques: Sequence[str] = POLICIES` dans `compute_policy_report` et option CLI `--politiques` (défaut `top-3,top-5,oracle`).
+- **`.github/workflows/ablation-run.yml` :** option `pertinence` ajoutée à `niveaux` et `'data/eval/m5-relevance-scores.json'` ajouté dans les 3 `hashFiles` du cache. Comme les caches Actions sont isolés par branche, `m5b-pertinence` ne partage pas le cache de `m5-politiques` (`120` appels prévus).
+
+## 8. M5b2 (résultats) & M5c — Contextes `evaluer`
+
+- **Résultats M5b2 dans Actions (`643a57d`, `d86e657`) sur les 25 questions stables (baisses `rep-1` / `rep-2` vs M3) :**
+  - `pert-08` : `6 / 6` baisses (`2 403` tokens de prompt moyens, `−23 %`, note moyenne `1,24`) ;
+  - `pert-05` : `9 / 9` baisses (`1 796` tokens de prompt moyens, `−42 %`, note moyenne `1,06`) ;
+  - aucune baisse sur les prompts identiques au complet.
+- **Répartition des tokens par étape sur le run M3 (`47568637494`, 113 traces) :**
+  - `repondre` : `37 %` des tokens de prompt ;
+  - `evaluer` : `62 %` des tokens de prompt (`53` appels pour `170 665` tokens, `95 %` de chunks) ; répartition par question : `13 × 1` appel, `11 × 2`, `6 × 3` ; segments : `53` `system`, `53` `question`, `366` `chunk`, `53` `history`, `0` `tool_output` (`0` `parse_error`). Décisions `"assez"` : appel 1 (`13` `true`, `17` `false`), appel 2 (`11` `true`, `6` `false`), appel 3 (`1` `true`, `5` `false`, ignorée par `route_after_evaluer` dès `tours >= MAX_TOURS = 2`).
+- **M5c1 — Gel des contextes `evaluer` (`lab/ablation.py`, 0 appel LLM) :**
+  - `freeze_contexts(..., node="evaluer")` (et CLI `freeze --node evaluer`) produit `data/eval/m3-evaluer-contexts.json` (`variant`, `run`, `node="evaluer"`, `questions` indexé par nom de trace `m09-4`, ordonné par `qid` puis numéro d'appel, avec `qid`, `rang_evaluer`, `segments` sans texte sur les chunks, `prompt_sha256`, `decision_m3`). Lève `ValueError` si `node` invalide, question sans trace `evaluer` ou `"assez"` absent.
+  - Fixtures : `tests/fixtures/m3-traces-mini/` (`m09-1` à `m09-5`) pour `test_freeze_evaluer_counts`.
+- **Décision de Mathis (08/12) :** la validation finale supprimera l'appel `evaluer` de rang 3, ignoré par le graphe (`6` appels sur `53` et `24 377` tokens, soit `8,8 %` des tokens de l'agent en M3).
+- **M5c2 — Politiques de contexte pour `evaluer` (local, 0 appel LLM) :**
+  - **Périmètre :** `47` contextes de `rang_evaluer` 1 (`30`) et 2 (`17`), les `6` contextes de rang 3 étant exclus des variantes mais vérifiés en SHA-256 (`53/53`).
+  - **4 politiques × 2 répétitions (`376` variantes, `342` appels réels attendus car `17` contextes `ev-pert08` × `2` = `34` prompts identiques à `ev-complet`) :**
+    - `ev-complet` : contexte complet (`2 805` tokens de prompt moyens) ;
+    - `ev-top3` : `3` premiers chunks non distracteurs + distracteur (`1 532` tokens moyens) ;
+    - `ev-pert08` : distracteur + non-distracteurs avec `score_question - max(score_question des non-distracteurs du contexte) >= -0,08` (`2 264` tokens moyens, `17` contextes inchangés) ;
+    - `ev-tronc400` : tous les chunks conservés (`retires=[]`) avec corps coupé à `400` caractères (`868` tokens moyens, en-tête `[Chunk <id> | pages a-b]\n` et `\n\n` inchangés).
+  - **`lab/ablation.py` :** `DEFAULT_EVALUER_CONTEXTS_PATH`, `"evaluer"` ajouté à `NIVEAUX_ORDRE` (`NIVEAUX_M4` inchangé), `build_evaluer_variants(key, segments, importance_q, relevance_q)`, `run_ablation(..., evaluer_contexts_path=...)` et CLI `--evaluer-contexts`. Les lignes `evaluer` ajoutent `qid_m3`, `rang_evaluer` et `assez` (`bool` via `parse_json_tolerant` ou `None` avec `parse_error: true`), avec `reponse` brute et `sources: []`. Le plan budgétaire (`uncached_count`) affiche `376` sans déduplication.
+  - **`lab/evaluer_report.py` :** CLI `--answers PATH --out data/eval/m5-evaluer-policies.json [--force]`. Calcule par variante et par `rang_evaluer` : `tokens_prompt_moyen`, `parse_errors`, `accord_rep`, `vs_m3` et `vs_complet` (`egal`, `assez_au_lieu_de_chercher`, `chercher_au_lieu_de_assez`). Lève `ValueError` sur doublon, ligne manquante (`!= 2 × 47`) ou clé inconnue.
+  - **`.github/workflows/ablation-run.yml` :** option `evaluer` ajoutée à `niveaux` et `'data/eval/m3-evaluer-contexts.json'` ajouté dans les `3` `hashFiles` du cache.
+
+## 9. M5d1 — Politique `evaluer-m5` dans l'agent (local, 0 appel LLM)
+
+- **But :** brancher la politique retenue en M5c2 dans l'agent LangGraph via `politique="evaluer-m5"` (défaut `"aucune"` strictement inchangé).
+- **`agent/config.py` :** `POLITIQUES_CONTEXTE = ("aucune", "evaluer-m5")`, `SEUIL_PERT_EVALUER = 0.08`.
+- **`agent/graph.py` :**
+  - `filtre_pertinence(chunk_ids, scores, distractor_id, seuil)` : conserve l'ordre d'origine, garde toujours `distractor_id` en l'excluant du calcul du max, garde tout non-distracteur à `score - max >= -seuil`, conserve tout s'il n'y a aucun non-distracteur, et lève `ValueError` si un `chunk_id` manque dans `scores` ;
+  - `scores_question(question, chunks, embedder, vector_cache)` : vectorise la question (`embed_queries` + `query_prefix`) et les `embed_text` des chunks (`embed_documents` + `doc_prefix`) via `embed_in_batches`, puis calcule le cosinus sans importer `lab/` ;
+  - `build_agent_graph(..., politique="aucune")` : lève `ValueError` hors `POLITIQUES_CONTEXTE` ; avec `"evaluer-m5"`, (R1) route `recuperer` vers `repondre` dès `tours >= max_tours` et (R2) applique `filtre_pertinence` au 1er `evaluer` (`tours == 0`) sur une copie `{**state, "chunks": chunks_gardés}` sans altérer `state["chunks"]`.
+- **`agent/run.py` & `.github/workflows/agent-run.yml` :** option `--politique` et entrée `politique` (`aucune` / `evaluer-m5`, défaut `aucune`), clé `"politique"` dans `summary.json`, et artefact `agent-run-results-m3-evaluer-m5` si `questions == 'data/questions-m3.json'` et `politique == 'evaluer-m5'`.
+- **`tests/test_real_relevance.py` :** `test_agent_scores_match_relevance` (sous `REAL_MODEL_TESTS=1`) vérifie que `scores_question` reproduit `m5-relevance-scores.json` à `1e-6` près et que `filtre_pertinence` retrouve `ev-pert08` sur les 30 contextes de rang 1.
+
+## 10. M5d2 — Juge sur les 30 réponses du run `evaluer-m5` (local, 0 appel API)
+
+- **Sonde `relevance-probe.yml` (run `48391824821`, 0 appel LLM) :** `2 passed` ; `test_agent_scores_match_relevance` vert avec `FastembedEmbedder` (scores de l'agent = M5b1 à `1e-6`, filtre = `ev-pert08` sur 30/30 contextes de rang 1).
+- **Run de validation M5d (`agent-run.yml`, run `48514512376`, politique `evaluer-m5`) :** 30/30 questions traitées en 1 lancement, 112 appels, 0 erreur, `234 699` tokens de prompt contre `276 521` pour le run M3 `47568637494` (`−15,1 %`). Par étape : `planifier` 30 appels, `2 413` tokens (identique) ; `evaluer` 53 → 48 appels, `170 665` → `131 219` tokens (`−23 %`, 1er `evaluer` moyen `2 551` → `2 078`) ; `repondre` `103 443` → `101 067` tokens.
+- **Limite de la comparaison :** le run repart de zéro, il ne rejoue pas les contextes M3. Requête de `planifier` différente de M3 pour 23/30 questions (bruit de répétition déjà mesuré en M4b), donc chunks vus par `repondre` identiques à M3 pour 7/30 seulement. Décision du 1er `evaluer` identique 26/30 ; les 4 écarts (`m08`, `m12`, `m25`, `m30`) ont tous une requête `planifier` différente et vont dans les deux sens (2 vers « assez », 2 vers « chercher ») : non attribuables à R2 (M5c2 sur contextes figés : 30/30). Le gain de `−15,1 %` inclut donc une part de bruit de récupération.
+- **Snapshot figé :** `data/eval/m5d-answers.jsonl` (copie octet pour octet de `.agent-work/m5d-answers-48514512376.jsonl`, sha256 `b0390e5e35a8cd05374817f742c4fbe2920d67e95b281ae0d0bbaad996ad9029`, 30 lignes alignées sur `data/questions-m3.json`).
+- **`.github/workflows/judge-probe.yml` :** ajout du choix `m5d` dans `inputs.jeu` (`options: [m2, m3, m5d]`, défaut `m2` inchangé), `QUESTIONS` et `ANSWERS` généralisés (`format('data/eval/{0}-answers.jsonl', inputs.jeu)`), artefact nommé `judge-probe-m5d-<model>` (inchangé pour `m2` et `m3`), caches, secret et plafonds inchangés. Couvert par `tests/test_workflow_judge_probe.py`.
+- **Juge M5d (`judge-probe.yml`, `jeu=m5d`, run `48781563816`) :** 30/30 notées, 0 échec, 44 appels Gemma (réessais inclus), JSON lisible 30/30 ; notes `data/eval/judge-m5d-notes.jsonl` : 17 `juste`, 6 `partiel`, 7 `faux` (note moyenne 1,33 sur 2 contre 1,43 en M3 : 18 / 7 / 5). Notes identiques à M3 pour 25/30 questions ; 4 baisses (`m13` partiel→faux, `m22` juste→partiel, `m23` juste→partiel, `m25` partiel→faux), 1 hausse (`m08` partiel→juste). `m13`, `m22`, `m23` font partie des 5 questions instables de M4 (note qui change sans retrait de chunk) et leur requête `planifier` diffère de M3. `m25` est la seule baisse non expliquée par l'instabilité connue : 1er `evaluer` passé de « chercher » à « assez » (3 appels au lieu de 4), ancres non couvertes ; requête `planifier` différente de M3, donc effet de R2 non isolable sur ce run.
+
+### M5d3 — Jeu de référence `m5d-ref` dans `judge-probe` (local, 0 appel API)
+
+- **Run de référence (`agent-run.yml`, run `48791250354`, `politique=aucune`) :** 30/30, 0 erreur, 44 appels réels + 69 lus dans le cache LLM du run `48514512376`. Requête `planifier` identique au run `evaluer-m5` pour 30/30 questions : comparaison appariée, seule la politique diffère au départ. Tokens de prompt (cache compris, repris des traces d'origine) : référence `272 813` contre `234 699` (`−14,0 %`) ; `evaluer` 53 → 48 appels, `168 850` → `131 219` (`−22 %`) ; `repondre` `101 550` → `101 067`. Décision du 1er `evaluer` identique 27/30 : `m06`, `m13` (filtré → « chercher », référence → « assez ») ; `m25` (filtré → « assez », référence → « chercher » ; ancres couvertes par la référence seulement). Ancres couvertes dans le contexte final : 15/30 contre 13/30. Réponses finales identiques mot pour mot 20/30 ; différentes : `m02, m06, m07, m09, m13, m15, m21, m24, m25, m30`.
+
+- **Snapshot figé :** `data/eval/m5d-ref-answers.jsonl` (copie octet pour octet de `.agent-work/m5d-ref-answers-48791250354.jsonl`, issu du run de référence `agent-run.yml` `48791250354` avec `politique=aucune`, sha256 `1ced71efb2d1aebe31d111aebb04c9112920d90a083246f7979feb4c384525d7`, 30 lignes alignées sur `data/questions-m3.json`, 0 `reponse` vide).
+- **`.github/workflows/judge-probe.yml` :** ajout du choix `m5d-ref` dans `inputs.jeu` (`options: [m2, m3, m5d, m5d-ref]`, défaut `m2` inchangé) ; `QUESTIONS` = `data/questions-m3.json`, `ANSWERS` = `data/eval/m5d-ref-answers.jsonl` et artefact `judge-probe-m5d-ref-<model>` sans autre modification. Couvert par `tests/test_workflow_judge_probe.py`.
+- **Juge de référence (`judge-probe.yml`, `jeu=m5d-ref`, run `48801775474`) :** 30/30 notées, 0 échec, 13 appels Gemma + 20 lus dans le cache du juge ; notes `data/eval/judge-m5d-ref-notes.jsonl` : 17 `juste`, 8 `partiel`, 5 `faux` (moyenne 1,40 sur 2). **Comparaison appariée référence → `evaluer-m5` :** 28/30 notes identiques (dont 20/20 réponses mot pour mot identiques), 2 baisses (`m13` partiel→faux, question instable de M4, 1er `evaluer` passé à « chercher » ; `m25` partiel→faux, bascule risquée « assez au lieu de chercher » avec ancres perdues, attribuée à R2), 0 hausse ; moyenne 1,40 → 1,33. **Résultat M5 retenu :** `−14,0 %` de tokens de prompt de l'agent, 28/30 notes identiques, 1 baisse clairement causée par la politique.

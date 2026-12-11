@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -49,7 +50,7 @@ def test_workflow_judge_probe_entree_jeu() -> None:
 
     assert jeu_input["type"] == "choice"
     assert jeu_input["default"] == "m2"
-    assert jeu_input["options"] == ["m2", "m3"]
+    assert jeu_input["options"] == ["m2", "m3", "m5d", "m5d-ref"]
 
 
 def test_workflow_judge_probe_passe_jeu() -> None:
@@ -61,15 +62,60 @@ def test_workflow_judge_probe_passe_jeu() -> None:
 
     assert (
         env["QUESTIONS"]
-        == "${{ inputs.jeu == 'm3' && 'data/questions-m3.json' || 'data/questions.json' }}"
+        == "${{ inputs.jeu == 'm2' && 'data/questions.json' || 'data/questions-m3.json' }}"
     )
     assert (
         env["ANSWERS"]
-        == "${{ inputs.jeu == 'm3' && 'data/eval/m3-answers.jsonl' || 'data/eval/m2-answers.jsonl' }}"
+        == "${{ format('data/eval/{0}-answers.jsonl', inputs.jeu) }}"
     )
     assert '--questions "$QUESTIONS"' in run_script
     assert '--answers "$ANSWERS"' in run_script
     assert "inputs." not in run_script
+
+
+def test_workflow_judge_probe_artefact_m5d() -> None:
+    """Vérifie le nom d'artefact et l'existence des fichiers de réponses par jeu."""
+    wf = _load_workflow()
+    step = _steps_by_name(wf)["Publier les résultats de la sonde"]
+    expected_name = (
+        "${{ inputs.jeu == 'm2' && format('judge-probe-{0}', matrix.model)"
+        " || format('judge-probe-{0}-{1}', inputs.jeu, matrix.model) }}"
+    )
+    assert step["with"]["name"] == expected_name
+
+    on_block = wf.get("on", wf.get(True))
+    for jeu in on_block["workflow_dispatch"]["inputs"]["jeu"]["options"]:
+        assert Path(f"data/eval/{jeu}-answers.jsonl").is_file()
+
+
+def test_m5d_answers_fige() -> None:
+    """Vérifie l'intégrité du snapshot data/eval/m5d-answers.jsonl (sha256, 30 qid, non vide)."""
+    answers_path = Path("data/eval/m5d-answers.jsonl")
+    digest = hashlib.sha256(answers_path.read_bytes()).hexdigest()
+    assert digest == "b0390e5e35a8cd05374817f742c4fbe2920d67e95b281ae0d0bbaad996ad9029"
+
+    lines = [line for line in answers_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    assert len(lines) == 30
+    rows = [json.loads(line) for line in lines]
+
+    questions_m3 = json.loads(Path("data/questions-m3.json").read_text(encoding="utf-8"))
+    assert {row["qid"] for row in rows} == {q["id"] for q in questions_m3}
+    assert all(isinstance(row.get("reponse"), str) and row["reponse"].strip() for row in rows)
+
+
+def test_m5d_ref_answers_fige() -> None:
+    """Vérifie l'intégrité du snapshot data/eval/m5d-ref-answers.jsonl (sha256, 30 qid, non vide)."""
+    answers_path = Path("data/eval/m5d-ref-answers.jsonl")
+    digest = hashlib.sha256(answers_path.read_bytes()).hexdigest()
+    assert digest == "1ced71efb2d1aebe31d111aebb04c9112920d90a083246f7979feb4c384525d7"
+
+    lines = [line for line in answers_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    assert len(lines) == 30
+    rows = [json.loads(line) for line in lines]
+
+    questions_m3 = json.loads(Path("data/questions-m3.json").read_text(encoding="utf-8"))
+    assert {row["qid"] for row in rows} == {q["id"] for q in questions_m3}
+    assert all(isinstance(row.get("reponse"), str) and row["reponse"].strip() for row in rows)
 
 
 def test_workflow_judge_probe_secret_limite() -> None:

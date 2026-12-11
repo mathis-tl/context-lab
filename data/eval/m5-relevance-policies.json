@@ -1,0 +1,122 @@
+{
+  "nb_questions": 30,
+  "nb_stables": 25,
+  "questions_instables": [
+    "m01",
+    "m13",
+    "m18",
+    "m22",
+    "m23"
+  ],
+  "complet": {
+    "tokens_chunks": 89649,
+    "tokens_prompt_moyen": 3113.73,
+    "rang_moyen": {
+      "toutes": 1.3833,
+      "stables": 1.48,
+      "m3": {
+        "toutes": 1.4333,
+        "stables": 1.48
+      }
+    },
+    "vs_m3": {
+      "rep_1": {
+        "toutes": {
+          "baisse": 1,
+          "egal": 28,
+          "hausse": 1
+        },
+        "stables": {
+          "baisse": 0,
+          "egal": 25,
+          "hausse": 0
+        }
+      },
+      "rep_2": {
+        "toutes": {
+          "baisse": 4,
+          "egal": 25,
+          "hausse": 1
+        },
+        "stables": {
+          "baisse": 0,
+          "egal": 25,
+          "hausse": 0
+        }
+      }
+    },
+    "accord_rep": 27
+  },
+  "politiques": {
+    "pert-05": {
+      "tokens_chunks": 50105,
+      "tokens_prompt_moyen": 1795.73,
+      "rang_moyen": {
+        "toutes": 0.95,
+        "stables": 1.06
+      },
+      "vs_m3": {
+        "rep_1": {
+          "toutes": {
+            "baisse": 13,
+            "egal": 16,
+            "hausse": 1
+          },
+          "stables": {
+            "baisse": 9,
+            "egal": 15,
+            "hausse": 1
+          }
+        },
+        "rep_2": {
+          "toutes": {
+            "baisse": 12,
+            "egal": 16,
+            "hausse": 2
+          },
+          "stables": {
+            "baisse": 9,
+            "egal": 14,
+            "hausse": 2
+          }
+        }
+      },
+      "accord_rep": 27
+    },
+    "pert-08": {
+      "tokens_chunks": 68324,
+      "tokens_prompt_moyen": 2403.07,
+      "rang_moyen": {
+        "toutes": 1.15,
+        "stables": 1.24
+      },
+      "vs_m3": {
+        "rep_1": {
+          "toutes": {
+            "baisse": 8,
+            "egal": 21,
+            "hausse": 1
+          },
+          "stables": {
+            "baisse": 6,
+            "egal": 18,
+            "hausse": 1
+          }
+        },
+        "rep_2": {
+          "toutes": {
+            "baisse": 9,
+            "egal": 20,
+            "hausse": 1
+          },
+          "stables": {
+            "baisse": 6,
+            "egal": 18,
+            "hausse": 1
+          }
+        }
+      },
+      "accord_rep": 27
+    }
+  }
+}
