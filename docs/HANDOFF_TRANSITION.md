@@ -8,6 +8,8 @@ Mis à jour : 2026-12-15 (M5e1 implémenté en local sur `m5e-fusion`, 0 appel A
 
 • **Politique `fusion` (`agent/config.py`, `agent/graph.py`) :** ajout de `"fusion"` à `POLITIQUES_CONTEXTE`, champ `repondu: bool` dans `AgentState`, factorisation de `_valider_sources` (utilisée par `repondre` et `evaluer` sous `fusion`), prompt `sys-eval-fusion` / `prompt_evaluer_fusion` sans élagage `pert-08`, sortie directe `evaluer` → `END` si `repondu`, repli `"repli_fusion"` vers `repondre` si réponse vide ou JSON illisible, R1 conservée après `recuperer`.
 
+• **Correctif M5e1-fix (`agent/graph.py`, `tests/test_agent_graph.py`) :** repli `fusion` tracé hors du prompt (`repli_fusion: true` dans la dernière trace `evaluer`, retiré de `history` pour ne plus polluer `repondre`).
+
 • **Workflow (`.github/workflows/agent-run.yml`) :** option `fusion` dans `inputs.politique` et nom d'artefact `agent-run-results-m3-fusion` ; `restore-keys` du cache LLM conservé avec le repli `llm-${{ runner.os }}-`.
 
 • **Non-régression & tests (`tests/test_agent_graph.py`, `tests/test_workflows.py`, `tests/fixtures/prompts-politiques-m5e.json`) :** fixture générée avant modification de `agent/`, 9 tests exigés verts.
