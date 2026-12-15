@@ -568,56 +568,52 @@ def test_fusion_tours_max_repondre(tmp_path: Path) -> None:
 
 def test_fusion_repli_vers_repondre(tmp_path: Path) -> None:
     """Sous fusion : assez=true sans réponse ou JSON illisible 2 fois -> repli vers repondre."""
+
+    def _run_case(name: str, qid: str, question: str, responses: list[str], politique: str) -> tuple[dict, list[dict]]:
+        sub = tmp_path / f"{name}_{politique}"
+        sub.mkdir(parents=True, exist_ok=True)
+        db, pages, emb = _build_test_index(sub)
+        client = CachedLLMClient(
+            cache_path=sub / "llm.json",
+            max_calls=20,
+            sleep=lambda _: None,
+            fake_llm=FakeLLM(responses),
+        )
+        traces_dir = sub / "traces"
+        graph = build_agent_graph(client, emb, db, pages, traces_dir, politique=politique)
+        state = run_question(graph, qid, question)
+        return state, _load_traces(traces_dir, state["trace_ids"])
+
     # Sous-cas 1 : {"assez": true} sans réponse
-    sub1 = tmp_path / "sans_reponse"
-    sub1.mkdir(parents=True, exist_ok=True)
-    db1, pages1, emb1 = _build_test_index(sub1)
-    client1 = CachedLLMClient(
-        cache_path=sub1 / "llm.json",
-        max_calls=20,
-        sleep=lambda _: None,
-        fake_llm=FakeLLM(
-            [
-                '{"requete": "hors-jeu"}',
-                '{"assez": true}',
-                '{"reponse": "Réponse de repli 1.", "sources": []}',
-            ]
-        ),
-    )
-    traces_dir1 = sub1 / "traces"
-    graph1 = build_agent_graph(client1, emb1, db1, pages1, traces_dir1, politique="fusion")
-    state1 = run_question(graph1, "f_rep1", "Question sans réponse ?")
-    traces1 = _load_traces(traces_dir1, state1["trace_ids"])
+    responses1 = [
+        '{"requete": "hors-jeu"}',
+        '{"assez": true}',
+        '{"reponse": "Réponse de repli 1.", "sources": []}',
+    ]
+    state1, traces1 = _run_case("sans_reponse", "f_rep1", "Question sans réponse ?", responses1, "fusion")
+    _, traces_ref1 = _run_case("sans_reponse", "f_rep1", "Question sans réponse ?", responses1, "aucune")
     assert [tr["node"] for tr in traces1] == ["planifier", "evaluer", "repondre"]
-    assert "repli_fusion" in state1["history"]
+    assert "repli_fusion" not in state1["history"]
+    assert traces1[1].get("repli_fusion") is True
+    assert traces1[-1]["prompt"] == traces_ref1[-1]["prompt"]
     assert state1["repondu"] is False
     assert state1["reponse"] == "Réponse de repli 1."
 
     # Sous-cas 2 : texte illisible deux fois dans evaluer
-    sub2 = tmp_path / "illisible"
-    sub2.mkdir(parents=True, exist_ok=True)
-    db2, pages2, emb2 = _build_test_index(sub2)
-    client2 = CachedLLMClient(
-        cache_path=sub2 / "llm.json",
-        max_calls=20,
-        sleep=lambda _: None,
-        fake_llm=FakeLLM(
-            [
-                '{"requete": "hors-jeu"}',
-                "texte non json 1",
-                "texte non json 2",
-                '{"reponse": "Réponse de repli 2.", "sources": []}',
-            ]
-        ),
-    )
-    traces_dir2 = sub2 / "traces"
-    graph2 = build_agent_graph(client2, emb2, db2, pages2, traces_dir2, politique="fusion")
-    state2 = run_question(graph2, "f_rep2", "Question JSON illisible ?")
-    traces2 = _load_traces(traces_dir2, state2["trace_ids"])
+    responses2 = [
+        '{"requete": "hors-jeu"}',
+        "texte non json 1",
+        "texte non json 2",
+        '{"reponse": "Réponse de repli 2.", "sources": []}',
+    ]
+    state2, traces2 = _run_case("illisible", "f_rep2", "Question JSON illisible ?", responses2, "fusion")
+    _, traces_ref2 = _run_case("illisible", "f_rep2", "Question JSON illisible ?", responses2, "aucune")
     assert [tr["node"] for tr in traces2] == ["planifier", "evaluer", "evaluer", "repondre"]
     assert traces2[1]["parse_error"] is True
     assert traces2[2]["parse_error"] is True
-    assert "repli_fusion" in state2["history"]
+    assert "repli_fusion" not in state2["history"]
+    assert traces2[2].get("repli_fusion") is True
+    assert traces2[-1]["prompt"] == traces_ref2[-1]["prompt"]
     assert state2["repondu"] is False
     assert state2["reponse"] == "Réponse de repli 2."
 

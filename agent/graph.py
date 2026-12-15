@@ -296,13 +296,31 @@ def build_agent_graph(
     si tours >= max_tours après recuperer (R1) et applique filtre_pertinence au 1er
     appel evaluer (tours == 0, R2) sans modifier state['chunks']. Avec 'fusion', applique
     R1 et fusionne réponse et sources dans evaluer si le contexte suffit (sortie directe
-    vers END, avec repli vers repondre si la réponse manque ou si le JSON est illisible).
+    vers END ; en cas de repli vers repondre si la réponse manque ou si le JSON est illisible,
+    consigne repli_fusion=True dans la dernière trace sans modifier history).
     Sortie : graphe LangGraph compilé prêt pour invoke().
     Piège : lève ValueError si politique est hors de POLITIQUES_CONTEXTE.
     """
     if politique not in POLITIQUES_CONTEXTE:
         raise ValueError(
             f"Politique de contexte inconnue : {politique!r} (attendue dans {POLITIQUES_CONTEXTE})."
+        )
+
+    def _marquer_derniere_trace(trace_ids: list[str], cle: str, valeur: Any) -> None:
+        """Consigne un champ dans la dernière trace JSON enregistrée.
+
+        Entrée : trace_ids (list[str]) ; cle (str, nom du champ) ; valeur (Any, sérialisable JSON).
+        Comment : si trace_ids est non vide, lit traces_dir/<dernier_id>.json, ajoute cle=valeur
+        et réécrit le fichier JSON ; ne fait rien si trace_ids est vide.
+        Sortie : None.
+        """
+        if not trace_ids:
+            return
+        last_path = traces_dir / f"{trace_ids[-1]}.json"
+        tr_data = json.loads(last_path.read_text(encoding="utf-8"))
+        tr_data[cle] = valeur
+        last_path.write_text(
+            json.dumps(tr_data, ensure_ascii=False, indent=2), encoding="utf-8"
         )
 
     def _valider_sources(
@@ -329,13 +347,8 @@ def build_agent_graph(
             else:
                 invalides.append(s)
 
-        if invalides and trace_ids:
-            last_path = traces_dir / f"{trace_ids[-1]}.json"
-            tr_data = json.loads(last_path.read_text(encoding="utf-8"))
-            tr_data["sources_invalides"] = invalides
-            last_path.write_text(
-                json.dumps(tr_data, ensure_ascii=False, indent=2), encoding="utf-8"
-            )
+        if invalides:
+            _marquer_derniere_trace(trace_ids, "sources_invalides", invalides)
         return kept
 
     def planifier(state: AgentState) -> dict[str, Any]:
@@ -490,13 +503,13 @@ def build_agent_graph(
                         "trace_ids": trace_ids,
                         "usage_total": usage_total,
                     }
+            _marquer_derniere_trace(trace_ids, "repli_fusion", True)
             return {
                 "assez": True,
                 "repondu": False,
                 "action": None,
                 "requete": state["requete"],
                 "tool_page": None,
-                "history": [*state["history"], "repli_fusion"],
                 "call_index": call_idx,
                 "trace_ids": trace_ids,
                 "usage_total": usage_total,
