@@ -1,6 +1,6 @@
 # Spécification M5 — Politiques de contexte (`repondre` & `evaluer`)
 
-Statut : **M5a terminé**, **M5b1 & M5b2 mesurés dans Actions** (`643a57d`, `d86e657`), **M5c1 & M5c2 terminés** (`31aff27`), **M5d1 validé dans Actions** (run `48514512376`), **M5d2 validé** (juge `48781563816`), **M5d3 prêt en local** (0 appel API) sur la branche `m5d-validation`.
+Statut : **M5a terminé**, **M5b1 & M5b2 mesurés dans Actions** (`643a57d`, `d86e657`), **M5c1 & M5c2 terminés** (`31aff27`), **M5d1–M5d3 validés et fusionnés** (`1dd3fc5`, PR #17 : `−14,0 %` de tokens, 28/30 notes identiques), **M5e1 implémenté en local** (0 appel API) sur la branche `m5e-fusion`.
 
 ## 1. But
 
@@ -135,3 +135,21 @@ L'ordre des chunks est celui des segments `type == "chunk"` du contexte figé (`
 - **Snapshot figé :** `data/eval/m5d-ref-answers.jsonl` (copie octet pour octet de `.agent-work/m5d-ref-answers-48791250354.jsonl`, issu du run de référence `agent-run.yml` `48791250354` avec `politique=aucune`, sha256 `1ced71efb2d1aebe31d111aebb04c9112920d90a083246f7979feb4c384525d7`, 30 lignes alignées sur `data/questions-m3.json`, 0 `reponse` vide).
 - **`.github/workflows/judge-probe.yml` :** ajout du choix `m5d-ref` dans `inputs.jeu` (`options: [m2, m3, m5d, m5d-ref]`, défaut `m2` inchangé) ; `QUESTIONS` = `data/questions-m3.json`, `ANSWERS` = `data/eval/m5d-ref-answers.jsonl` et artefact `judge-probe-m5d-ref-<model>` sans autre modification. Couvert par `tests/test_workflow_judge_probe.py`.
 - **Juge de référence (`judge-probe.yml`, `jeu=m5d-ref`, run `48801775474`) :** 30/30 notées, 0 échec, 13 appels Gemma + 20 lus dans le cache du juge ; notes `data/eval/judge-m5d-ref-notes.jsonl` : 17 `juste`, 8 `partiel`, 5 `faux` (moyenne 1,40 sur 2). **Comparaison appariée référence → `evaluer-m5` :** 28/30 notes identiques (dont 20/20 réponses mot pour mot identiques), 2 baisses (`m13` partiel→faux, question instable de M4, 1er `evaluer` passé à « chercher » ; `m25` partiel→faux, bascule risquée « assez au lieu de chercher » avec ancres perdues, attribuée à R2), 0 hausse ; moyenne 1,40 → 1,33. **Résultat M5 retenu :** `−14,0 %` de tokens de prompt de l'agent, 28/30 notes identiques, 1 baisse clairement causée par la politique.
+
+## 11. M5e1 — Politique `fusion` : évaluer et répondre dans le même appel (local, 0 appel API)
+
+- **But :** ajouter une 3e politique `fusion` (`agent/config.py` : `POLITIQUES_CONTEXTE = ("aucune", "evaluer-m5", "fusion")`). Quand le contexte suffit, l'appel `evaluer` rédige directement la réponse finale et ses sources, et l'appel `repondre` disparaît ; `aucune` et `evaluer-m5` restent strictement inchangées (prompts et comportement).
+- **Hypothèses :**
+  - **H1 :** sur `data/eval/m3-evaluer-contexts.json` et `m3-repondre-contexts.json`, la suite des segments hors `system` est identique pour 30/30 questions entre le dernier `evaluer` et `repondre`.
+  - **H2 :** sur ces contextes figés M3 (à 1 token / 4 caractères), 24/30 questions finissent par `evaluer` à `assez=true` ; avec le prompt fusionné (357 caractères contre 190), l'estimation passe de 249 627 à 155 696 tokens (**−37,6 %**, dont −9,8 % pour le retrait du 3e `evaluer` R1). Mesure réelle attendue en M5e2.
+  - **H3 :** `aucune` et `evaluer-m5` inchangées, prouvé par `test_aucune_prompts_inchanges` contre `tests/fixtures/prompts-politiques-m5e.json` (générée avant modification de `agent/`).
+  - **H4 :** sous `fusion`, les appels sont bornés à 4 par question (`planifier` + 2 `evaluer` max via R1 + 1 `repondre` max), sous `MAX_CALLS_PER_QUESTION = 5`, prouvé par `test_fusion_tours_max_repondre`.
+  - **H5 :** repli de cache LLM dans `.github/workflows/agent-run.yml` (`restore-keys` à 2 lignes terminant par `llm-${{ runner.os }}-`) pour réutiliser le cache le plus récent (`planifier` identique visé sur 30/30 en M5e2), couvert par `test_workflow_agent_run_cache_llm_repli`.
+- **Prompt fusionné (`evaluer` sous `fusion`, aucun élagage `pert-08`) :** segment système `id="sys-eval-fusion"`, `source="prompt_evaluer_fusion"`, texte exact : `Tu dois évaluer si le contexte suffit pour répondre à la question. S'il suffit, réponds à la question en t'appuyant uniquement sur le contexte fourni. Réponds en JSON : {"assez": true, "reponse": "...", "sources": ["id_chunk", ...]} si le contexte suffit, sinon {"assez": false, "action": "lire_page"|"chercher", "requete": string|null, "page": int|null}.\n\n`.
+- **Routage & repli (`agent/graph.py`) :**
+  - `AgentState` ajoute `repondu: bool` (initialisé à `False` dans `run_question`) ; validation des sources factorisée dans `_valider_sources(state, raw_sources, trace_ids)` appelée par `repondre` et par `evaluer` sous `fusion`.
+  - Si `assez` est vrai et `reponse` est une chaîne non vide : renseigne `reponse`, `sources` validées et `repondu = True`, et `route_after_evaluer` renvoie `END` (trace nommée `evaluer`).
+  - Si `assez` est faux : comportement inchangé (`outil` → `recuperer`, et `route_after_recuperer` R1 renvoie vers `repondre` dès `tours >= max_tours`).
+  - Dans tout autre cas (JSON illisible après réessai ou `assez` vrai sans réponse) : `assez = True`, `repondu = False`, ajout de `"repli_fusion"` à `history`, passage par `repondre`.
+- **Workflow (`.github/workflows/agent-run.yml`) :** option `fusion` ajoutée à `inputs.politique` et nom d'artefact `agent-run-results-m3-fusion` prioritaire si `questions == 'data/questions-m3.json'` et `politique == 'fusion'`.
+- **Tests (`tests/test_agent_graph.py`, `tests/test_workflows.py`) :** `test_aucune_prompts_inchanges`, `test_fusion_repond_des_premier_evaluer`, `test_fusion_cherche_puis_repond`, `test_fusion_tours_max_repondre`, `test_fusion_repli_vers_repondre`, `test_fusion_sources_invalides_retirees`, `test_fusion_prompt_systeme_exact`, `test_workflow_agent_run_politique`, `test_workflow_agent_run_cache_llm_repli`.
