@@ -1,32 +1,32 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-16 (M5e2 implémenté en local sur `m5e-fusion`, 0 appel API).
+Mis à jour : 2026-12-16 (M5e3 implémenté en local sur `m5e-fusion`, 0 appel API).
 
 
 
 ## 1. Ce qui s'est passé
 
-• **Snapshots figés (`data/eval/m5e-answers.jsonl`, `data/eval/m5e-ref-answers.jsonl`) :** copies octet pour octet des réponses des runs appariés `49625494974` (`fusion`, 154 202 tokens de prompt, −43,7 %) et `49628970257` (`aucune`, 274 025 tokens de prompt, 30/30 `planifier` lus dans le cache `fusion`).
+• **Notes M5e figées (`data/eval/judge-m5e-notes.jsonl`, `data/eval/judge-m5e-ref-notes.jsonl`) :** copies octet pour octet des artefacts des runs du juge `49761587501` (`fusion`, 1,333) et `49761904471` (`aucune`, 1,400) ; 25/30 identiques, baisses `m16`, `m19`, `m20`, `m25`, hausse `m07`.
 
-• **Workflow (`.github/workflows/judge-probe.yml`) :** ajout des choix `m5e` et `m5e-ref` dans `inputs.jeu` (`options: [m2, m3, m5d, m5d-ref, m5e, m5e-ref]`, défaut `m2` inchangé), sans toucher aux caches, secret, plafonds ni expressions.
+• **Politique `fusion-2` (`agent/config.py`, `agent/graph.py`, `.github/workflows/agent-run.yml`) :** 1er `evaluer` (`tours == 0`) strictement identique à `aucune` (`sys-eval`, sans élagage `pert-08`), fusion activée au 2e `evaluer` (`tours >= 1`, `sys-eval-fusion`) et R1 appliqué ; artefact `agent-run-results-m3-fusion-2` ajouté en tête dans `agent-run.yml`.
 
-• **Tests (`tests/test_workflow_judge_probe.py`) :** `test_workflow_judge_probe_entree_jeu` mis à jour, `test_m5e_answers_fige` et `test_m5e_ref_answers_fige` ajoutés (10/10 tests verts).
+• **Tests (`tests/test_workflow_judge_probe.py`, `tests/test_agent_graph.py`, `tests/test_workflows.py`) :** ajout de `test_m5e_notes_figees`, `test_fusion2_premier_evaluer_identique_aucune`, `test_fusion2_chemins`, `test_fusion2_repli_vers_repondre` et mise à jour de `test_workflow_agent_run_politique`.
 
-• **Docs mis à jour sur place :** `docs/specs/spec-m5-politiques.md` (§11 M5e2), `docs/specs/spec-m3-evals.md`, `docs/STATE.md`, `docs/HANDOFF_TRANSITION.md`.
+• **Docs mis à jour sur place :** `docs/specs/spec-m5-politiques.md` (§11 M5e3), `docs/specs/spec-m2-agent.md`, `docs/STATE.md`, `docs/HANDOFF_TRANSITION.md`.
 
 
 
 ## 2. Découvertes
 
-• **Branche locale `main` en retard :** `m5e-fusion` partait de `5ff0693` ; avancée en fast-forward sur `origin/main` (`1dd3fc5`, PR #17) avant modification.
+• **Cause des baisses de `fusion` (H2) :** sur les traces appariées (`49625494974` vs `49628970257`), 3 questions (`m16`, `m19`, `m20`) passent de `chercher` à `assez` dès le 1er `evaluer` et perdent de `juste` à `partiel`.
 
-• **Cache LLM dans `agent-run.yml` :** la 2e ligne `llm-${{ runner.os }}-` était déjà présente dans `restore-keys` depuis M2 ; test `test_workflow_agent_run_cache_llm_repli` ajouté pour la verrouiller.
+• **Cache LLM attendu pour `fusion-2` (H3) :** le repli `restore-keys: llm-${{ runner.os }}-` restaurera le cache `llm-Linux-dcd38ee3…-49628970257` pour relire 30 `planifier` et 30 premiers `evaluer`.
 
 
 
 ## 3. Points en suspens
 
-• **Prochaine étape M5e2 :** 2 runs du juge (`jeu=m5e`, `jeu=m5e-ref`) via `judge-probe.yml`, lancés par Opus après accord de Mathis.
+• **Prochaine étape M5e3 :** run `agent-run.yml` avec `politique=fusion-2` sur `data/questions-m3.json`, lancé par Opus après accord de Mathis (puis présentation des 3 résultats : `evaluer-m5`, `fusion`, `fusion-2`).
 
 • **M6a en attente :** `.agent-work/TICKET-M6a-en-attente.md`.
 

@@ -1,6 +1,6 @@
 # Spécification M5 — Politiques de contexte (`repondre` & `evaluer`)
 
-Statut : **M5a terminé**, **M5b1 & M5b2 mesurés dans Actions** (`643a57d`, `d86e657`), **M5c1 & M5c2 terminés** (`31aff27`), **M5d1–M5d3 validés et fusionnés** (`1dd3fc5`, PR #17 : `−14,0 %` de tokens, 28/30 notes identiques), **M5e1 implémenté en local** (0 appel API) sur la branche `m5e-fusion`.
+Statut : **M5a terminé**, **M5b1 & M5b2 mesurés dans Actions** (`643a57d`, `d86e657`), **M5c1 & M5c2 terminés** (`31aff27`), **M5d1–M5d3 validés et fusionnés** (`1dd3fc5`, PR #17 : `−14,0 %` de tokens, 28/30 notes identiques), **M5e1–M5e3 implémentés en local** (0 appel API) sur la branche `m5e-fusion`.
 
 ## 1. But
 
@@ -166,3 +166,17 @@ L'ordre des chunks est celui des segments `type == "chunk"` du contexte figé (`
   - ancres couvertes par le contexte final : 15/30 en référence, 12/30 en `fusion` (perdues : `m16`, `m19`, `m20`, `m25` ; gagnée : `m07`).
 - **Snapshots figés :** `data/eval/m5e-answers.jsonl` (sha256 `68b6c1bd36732643044bb063d147e7587da9c1f1c09046a39873f5f70c3a9cdf`, 30 lignes) et `data/eval/m5e-ref-answers.jsonl` (sha256 `a92590e51f5fadcff5b567f2153443476480fb8c2d16e1082b3465c82cc235ca`, 30 lignes).
 - **`.github/workflows/judge-probe.yml` :** ajout des choix `m5e` et `m5e-ref` dans `inputs.jeu` (`options: [m2, m3, m5d, m5d-ref, m5e, m5e-ref]`, défaut `m2` inchangé), sans autre modification. Couvert par `tests/test_workflow_judge_probe.py`.
+
+### M5e3 — Notes M5e figées et politique `fusion-2` (local, 0 appel API)
+
+- **Résultats finaux du juge (H1) :** runs `judge-probe.yml` `49761587501` (`jeu=m5e`, `fusion`) et `49761904471` (`jeu=m5e-ref`, `aucune`), figés dans `data/eval/judge-m5e-notes.jsonl` (sha256 `6b25053a2733ec9db2b67a68cad1385837370eda2045f4949cb9c665d48b7c0a`, 30 lignes : 14 `juste`, 12 `partiel`, 4 `faux`, moyenne `1,333`) et `data/eval/judge-m5e-ref-notes.jsonl` (sha256 `94c77c693cbf66bee8e82688271bec3ceef90d295ec5bbbb095206a1e245f284`, 30 lignes : 16 `juste`, 10 `partiel`, 4 `faux`, moyenne `1,400`). Comparaison appariée : 25 notes identiques sur 30, 4 baisses (`m16`, `m19`, `m20`, `m25` : les 3 premières passent de `juste` à `partiel`, `m25` de `partiel` à `faux`), 1 hausse (`m07` : `faux` → `juste`). Couvert par `test_m5e_notes_figees` (`tests/test_workflow_judge_probe.py`).
+- **Analyse de la 1re décision `evaluer` (H2) :** sur les traces appariées des runs `49625494974` (`fusion`) et `49628970257` (`aucune`), la 1re décision `evaluer` est 13 fois `assez` dans les deux runs, 14 fois `chercher` dans les deux, 3 fois `chercher` → `assez` (`m16`, `m19`, `m20`, les 3 passant de `juste` à `partiel`), et 0 fois `assez` → `chercher`.
+- **Politique `fusion-2` (décidée par Mathis le 16/12 ; le projet présentera 3 résultats : `evaluer-m5`, `fusion` et `fusion-2`) :**
+  - `agent/config.py` : `POLITIQUES_CONTEXTE = ("aucune", "evaluer-m5", "fusion", "fusion-2")`.
+  - `agent/graph.py` : `fusionne = politique == "fusion" or (politique == "fusion-2" and state["tours"] >= 1)` dans `evaluer`. Au 1er appel `evaluer` (`tours == 0`), prompt `sys-eval` et chemin strictement identiques à `aucune` (pas d'élagage `pert-08`, passage par `repondre` si `assez`) ; seul le 2e appel `evaluer` (`tours >= 1`) active le prompt fusionné `sys-eval-fusion` et peut répondre directement (`repondu=True`, validation via `_valider_sources`, repli `repli_fusion` conservé). R1 (`route_after_recuperer`) appliqué dès `tours >= max_tours`.
+  - `.github/workflows/agent-run.yml` : option `fusion-2` ajoutée à `inputs.politique` et nom d'artefact prioritaire `agent-run-results-m3-fusion-2` si `questions == 'data/questions-m3.json'` et `politique == 'fusion-2'`.
+- **Hypothèses H3 à H5 :**
+  - **H3 :** sous `fusion-2`, le 1er prompt `evaluer` est identique octet pour octet à celui de `aucune` (`test_fusion2_premier_evaluer_identique_aucune`). Le run Actions relira dans le cache LLM le plus récent de `m5e-fusion` (`llm-Linux-dcd38ee3…-49628970257`, via `restore-keys: llm-${{ runner.os }}-` verrouillé par `test_workflow_agent_run_cache_llm_repli`) les 30 `planifier` et les 30 premiers `evaluer` du run de référence `49628970257` pour une comparaison appariée sans nouveau run de référence.
+  - **H4 :** gain attendu d'environ −25,7 % (estimé sur les traces du run de référence : 12 questions finissent leur 2e `evaluer` sur `assez` sans `repondre`, les questions à 3 `evaluer` perdent le 3e par R1, +40 tokens par 2e `evaluer` fusionné ; mesure réelle attendue au run).
+  - **H5 :** au plus 4 appels par question (`planifier`, 2 `evaluer`, 1 `repondre`), sous `MAX_CALLS_PER_QUESTION = 5` (`test_fusion2_chemins`).
+- **Tests (`tests/test_agent_graph.py`, `tests/test_workflows.py`, `tests/test_workflow_judge_probe.py`) :** `test_m5e_notes_figees`, `test_fusion2_premier_evaluer_identique_aucune`, `test_fusion2_chemins`, `test_fusion2_repli_vers_repondre`, `test_workflow_agent_run_politique`.

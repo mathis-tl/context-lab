@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-16 (M5e2 implémenté en local sur `m5e-fusion`, 0 appel API). Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-16 (M5e3 implémenté en local sur `m5e-fusion`, 0 appel API). Ce fichier est écrasé sur place à chaque fin de tâche.
 
 
 
@@ -8,7 +8,7 @@ Mis à jour : 2026-12-16 (M5e2 implémenté en local sur `m5e-fusion`, 0 appel A
 
 • **`origin/main` (`1dd3fc5`, PR #17) :** M0 (`b7eb3f4`), M1 (PR #4, `cc805f7`), M2 (PR #9, `6520b63`), M3 (PR #11, `ee31f16`), M4a+M4b (PR #13, `8ebcc7d`), M4c1 (PR #14, `03f1d4f`), M4c2 (PR #15, `0395504`), M5a + sonde M5b1 (PR #16, `65a141f`) et M5b2 + M5c + M5d (PR #17, `1dd3fc5`) fusionnés ; PR #12 : règles de style de la session Architecture.
 
-• **Jalon courant : M5e2 sur `m5e-fusion` (0 appel API).** Réponses des runs appariés `fusion` (`49625494974`, 154 202 tokens de prompt, 26/30 réponses directes par `evaluer`, −43,7 %) et `aucune` (`49628970257`, 274 025 tokens) figées dans `data/eval/m5e-answers.jsonl` et `data/eval/m5e-ref-answers.jsonl`, et ajoutées à `.github/workflows/judge-probe.yml` (`jeu=m5e`, `jeu=m5e-ref`). M6a en attente (`.agent-work/TICKET-M6a-en-attente.md`).
+• **Jalon courant : M5e3 sur `m5e-fusion` (0 appel API).** Notes finales M5e figées dans `data/eval/judge-m5e-notes.jsonl` (juge `49761587501`, moyenne 1,333) et `data/eval/judge-m5e-ref-notes.jsonl` (`49761904471`, moyenne 1,400) : 25/30 identiques, 4 baisses (`m16`, `m19`, `m20`, `m25`), 1 hausse (`m07`). Décision de Mathis du 16/12 : ajouter `fusion-2` (fusion au 2e `evaluer` seulement) et présenter 3 résultats (`evaluer-m5`, `fusion`, `fusion-2`). M6a en attente (`.agent-work/TICKET-M6a-en-attente.md`).
 
 • **Résultat apparié M5d (référence avant M5e) :** `evaluer-m5` = `−14,0 %` de tokens de prompt vs `aucune` (runs `48514512376` vs `48791250354`), 28/30 notes du juge identiques (juges `48781563816` et `48801775474`, `data/eval/judge-m5d-notes.jsonl` et `judge-m5d-ref-notes.jsonl`).
 
@@ -28,19 +28,19 @@ Mis à jour : 2026-12-16 (M5e2 implémenté en local sur `m5e-fusion`, 0 appel A
 
 **2.** **[docs/specs/spec-m1-rag-pipeline.md](docs/specs/spec-m1-rag-pipeline.md)** : jalon M1.
 
-**3.** **[docs/specs/spec-m2-agent.md](docs/specs/spec-m2-agent.md)** : agent M2 (graphe, trace, cache, politiques `evaluer-m5` et `fusion`, champ `repondu`, reprise).
+**3.** **[docs/specs/spec-m2-agent.md](docs/specs/spec-m2-agent.md)** : agent M2 (graphe, trace, cache, politiques `evaluer-m5`, `fusion` et `fusion-2`, champ `repondu`, reprise).
 
 **4.** **[docs/specs/spec-m3-evals.md](docs/specs/spec-m3-evals.md)** : M3a à M3d3b et clôture M3.
 
 **5.** **[docs/specs/spec-m4-ablations.md](docs/specs/spec-m4-ablations.md)** : moteur d'ablation M4a, workflow M4b, juge M4c1, rapport M4c2.
 
-**6.** **[docs/specs/spec-m5-politiques.md](docs/specs/spec-m5-politiques.md)** : politiques M5a–M5d3 et politique `fusion` M5e1 (§11).
+**6.** **[docs/specs/spec-m5-politiques.md](docs/specs/spec-m5-politiques.md)** : politiques M5a–M5d3 et politiques `fusion` / `fusion-2` M5e (§11).
 
 
 
 ## 3. Prochaine étape
 
-**1.** **2 runs du juge (`jeu=m5e`, `jeu=m5e-ref`) :** lancés par Opus via `judge-probe.yml` après accord de Mathis (~58 nouveaux appels au juge).
+**1.** **Run `fusion-2` (`agent-run.yml`, `politique=fusion-2`, `questions=data/questions-m3.json`) :** lancé par Opus après accord de Mathis (relecture des 30 `planifier` et 30 premiers `evaluer` depuis le cache LLM de référence).
 
 **2.** **M6a en attente :** site statique Astro sur Vercel (`.agent-work/TICKET-M6a-en-attente.md`).
 
