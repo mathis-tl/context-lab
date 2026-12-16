@@ -50,7 +50,7 @@ def test_workflow_judge_probe_entree_jeu() -> None:
 
     assert jeu_input["type"] == "choice"
     assert jeu_input["default"] == "m2"
-    assert jeu_input["options"] == ["m2", "m3", "m5d", "m5d-ref"]
+    assert jeu_input["options"] == ["m2", "m3", "m5d", "m5d-ref", "m5e", "m5e-ref"]
 
 
 def test_workflow_judge_probe_passe_jeu() -> None:
@@ -116,6 +116,41 @@ def test_m5d_ref_answers_fige() -> None:
     questions_m3 = json.loads(Path("data/questions-m3.json").read_text(encoding="utf-8"))
     assert {row["qid"] for row in rows} == {q["id"] for q in questions_m3}
     assert all(isinstance(row.get("reponse"), str) and row["reponse"].strip() for row in rows)
+
+
+def _verifier_answers_fige(answers_path: Path, expected_sha256: str) -> None:
+    """Vérifie l'intégrité d'un snapshot answers.jsonl M3 (sha256, 30 qid, réponses non vides).
+
+    Entrée : answers_path (Path du fichier JSONL), expected_sha256 (empreinte hexadécimale attendue).
+    Comment : contrôle le sha256 brut, compte 30 lignes non vides, compare les qid à questions-m3.json et vérifie chaque réponse.
+    Sortie : aucune (lève AssertionError si un contrôle échoue).
+    """
+    digest = hashlib.sha256(answers_path.read_bytes()).hexdigest()
+    assert digest == expected_sha256
+
+    lines = [line for line in answers_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    assert len(lines) == 30
+    rows = [json.loads(line) for line in lines]
+
+    questions_m3 = json.loads(Path("data/questions-m3.json").read_text(encoding="utf-8"))
+    assert {row["qid"] for row in rows} == {q["id"] for q in questions_m3}
+    assert all(isinstance(row.get("reponse"), str) and row["reponse"].strip() for row in rows)
+
+
+def test_m5e_answers_fige() -> None:
+    """Vérifie l'intégrité du snapshot data/eval/m5e-answers.jsonl (sha256, 30 qid, non vide)."""
+    _verifier_answers_fige(
+        Path("data/eval/m5e-answers.jsonl"),
+        "68b6c1bd36732643044bb063d147e7587da9c1f1c09046a39873f5f70c3a9cdf",
+    )
+
+
+def test_m5e_ref_answers_fige() -> None:
+    """Vérifie l'intégrité du snapshot data/eval/m5e-ref-answers.jsonl (sha256, 30 qid, non vide)."""
+    _verifier_answers_fige(
+        Path("data/eval/m5e-ref-answers.jsonl"),
+        "a92590e51f5fadcff5b567f2153443476480fb8c2d16e1082b3465c82cc235ca",
+    )
 
 
 def test_workflow_judge_probe_secret_limite() -> None:
