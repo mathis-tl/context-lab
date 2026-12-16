@@ -40,7 +40,7 @@ on:
           - data/questions.json
           - data/questions-m3.json
       politique:
-        description: "Politique de contexte (aucune par défaut, evaluer-m5 ou fusion pour M5)"
+        description: "Politique de contexte (aucune par défaut, evaluer-m5, fusion ou fusion-2 pour M5)"
         required: false
         default: "aucune"
         type: choice
@@ -48,6 +48,7 @@ on:
           - aucune
           - evaluer-m5
           - fusion
+          - fusion-2
 
 permissions:
   contents: read
@@ -189,5 +190,5 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ (inputs.questions == 'data/questions-m3.json' && inputs.politique == 'fusion' && 'agent-run-results-m3-fusion') || (inputs.questions == 'data/questions-m3.json' && inputs.politique == 'evaluer-m5' && 'agent-run-results-m3-evaluer-m5') || (inputs.questions == 'data/questions-m3.json' && 'agent-run-results-m3') || 'agent-run-results' }}
+          name: ${{ (inputs.questions == 'data/questions-m3.json' && inputs.politique == 'fusion-2' && 'agent-run-results-m3-fusion-2') || (inputs.questions == 'data/questions-m3.json' && inputs.politique == 'fusion' && 'agent-run-results-m3-fusion') || (inputs.questions == 'data/questions-m3.json' && inputs.politique == 'evaluer-m5' && 'agent-run-results-m3-evaluer-m5') || (inputs.questions == 'data/questions-m3.json' && 'agent-run-results-m3') || 'agent-run-results' }}
           path: results/agent-run/
