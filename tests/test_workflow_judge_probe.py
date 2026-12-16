@@ -50,7 +50,7 @@ def test_workflow_judge_probe_entree_jeu() -> None:
 
     assert jeu_input["type"] == "choice"
     assert jeu_input["default"] == "m2"
-    assert jeu_input["options"] == ["m2", "m3", "m5d", "m5d-ref", "m5e", "m5e-ref"]
+    assert jeu_input["options"] == ["m2", "m3", "m5d", "m5d-ref", "m5e", "m5e-ref", "m5e2"]
 
 
 def test_workflow_judge_probe_passe_jeu() -> None:
@@ -150,6 +150,14 @@ def test_m5e_ref_answers_fige() -> None:
     _verifier_answers_fige(
         Path("data/eval/m5e-ref-answers.jsonl"),
         "a92590e51f5fadcff5b567f2153443476480fb8c2d16e1082b3465c82cc235ca",
+    )
+
+
+def test_m5e2_answers_fige() -> None:
+    """Vérifie l'intégrité du snapshot data/eval/m5e2-answers.jsonl (sha256, 30 qid, non vide)."""
+    _verifier_answers_fige(
+        Path("data/eval/m5e2-answers.jsonl"),
+        "ead5e11063a1ba4e2d419194345808399f46f011ec7ff46983feeb268153ae04",
     )
 
 
