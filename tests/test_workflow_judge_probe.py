@@ -153,6 +153,57 @@ def test_m5e_ref_answers_fige() -> None:
     )
 
 
+def _charger_notes_figees(
+    notes_path: Path, expected_sha256: str, expected_qids: set[str]
+) -> dict[str, str]:
+    """Vérifie l'intégrité d'un fichier de notes figées M5e et indexe les notes par qid.
+
+    Entrée : notes_path (Path du JSONL) ; expected_sha256 (str hexadécimal) ;
+    expected_qids (set[str] des identifiants attendus).
+    Comment : contrôle le sha256 brut, compte 30 lignes non vides, vérifie les qid et
+    s'assure que chaque note appartient au barème {"juste", "partiel", "faux"}.
+    Sortie : dict[str, str] associant chaque qid à sa note.
+    """
+    digest = hashlib.sha256(notes_path.read_bytes()).hexdigest()
+    assert digest == expected_sha256
+
+    lines = [line for line in notes_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    assert len(lines) == 30
+    rows = [json.loads(line) for line in lines]
+
+    assert {row["qid"] for row in rows} == expected_qids
+    valid_notes = {"juste", "partiel", "faux"}
+    assert all(row.get("note") in valid_notes for row in rows)
+    return {str(row["qid"]): str(row["note"]) for row in rows}
+
+
+def test_m5e_notes_figees() -> None:
+    """H1 : vérifie l'intégrité des 60 notes figées M5e et les écarts appariés vs aucune."""
+    questions_m3 = json.loads(Path("data/questions-m3.json").read_text(encoding="utf-8"))
+    qids_ordered = [str(q["id"]) for q in questions_m3]
+    expected_qids = set(qids_ordered)
+
+    notes_fusion = _charger_notes_figees(
+        Path("data/eval/judge-m5e-notes.jsonl"),
+        "6b25053a2733ec9db2b67a68cad1385837370eda2045f4949cb9c665d48b7c0a",
+        expected_qids,
+    )
+    notes_ref = _charger_notes_figees(
+        Path("data/eval/judge-m5e-ref-notes.jsonl"),
+        "94c77c693cbf66bee8e82688271bec3ceef90d295ec5bbbb095206a1e245f284",
+        expected_qids,
+    )
+
+    bareme = {"faux": 0, "partiel": 1, "juste": 2}
+    identiques = [qid for qid in qids_ordered if notes_fusion[qid] == notes_ref[qid]]
+    baisses = [qid for qid in qids_ordered if bareme[notes_fusion[qid]] < bareme[notes_ref[qid]]]
+    hausses = [qid for qid in qids_ordered if bareme[notes_fusion[qid]] > bareme[notes_ref[qid]]]
+
+    assert len(identiques) == 25
+    assert baisses == ["m16", "m19", "m20", "m25"]
+    assert hausses == ["m07"]
+
+
 def test_workflow_judge_probe_secret_limite() -> None:
     """Vérifie que secrets.GEMINI_API_KEY reste limité à l'env du pas d'exécution."""
     wf = _load_workflow()

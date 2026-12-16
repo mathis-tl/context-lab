@@ -297,7 +297,9 @@ def build_agent_graph(
     appel evaluer (tours == 0, R2) sans modifier state['chunks']. Avec 'fusion', applique
     R1 et fusionne réponse et sources dans evaluer si le contexte suffit (sortie directe
     vers END ; en cas de repli vers repondre si la réponse manque ou si le JSON est illisible,
-    consigne repli_fusion=True dans la dernière trace sans modifier history).
+    consigne repli_fusion=True dans la dernière trace sans modifier history). Avec 'fusion-2',
+    applique R1, garde le 1er evaluer (tours == 0) identique à 'aucune' et n'active la fusion
+    qu'à partir du 2e appel evaluer (tours >= 1).
     Sortie : graphe LangGraph compilé prêt pour invoke().
     Piège : lève ValueError si politique est hors de POLITIQUES_CONTEXTE.
     """
@@ -433,7 +435,8 @@ def build_agent_graph(
             kept_chunks = [c for c in state["chunks"] if str(c["id"]) in kept_ids]
             eval_state = {**state, "chunks": kept_chunks}
 
-        if politique == "fusion":
+        fusionne = politique == "fusion" or (politique == "fusion-2" and state["tours"] >= 1)
+        if fusionne:
             sys_seg = make_segment(
                 "sys-eval-fusion",
                 "system",
@@ -467,7 +470,7 @@ def build_agent_graph(
             llm, traces_dir, state, "evaluer", segs
         )
 
-        if politique == "fusion":
+        if fusionne:
             if parsed is not None:
                 assez_val = bool(parsed.get("assez", True))
                 if not assez_val:
@@ -615,7 +618,7 @@ def build_agent_graph(
 
     builder.add_edge(START, "planifier")
     builder.add_edge("planifier", "recuperer")
-    if politique in ("evaluer-m5", "fusion"):
+    if politique in ("evaluer-m5", "fusion", "fusion-2"):
         builder.add_conditional_edges(
             "recuperer",
             route_after_recuperer,

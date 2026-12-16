@@ -122,7 +122,7 @@ def test_workflow_agent_run_politique() -> None:
 
     assert p_input["type"] == "choice"
     assert p_input["default"] == "aucune"
-    assert p_input["options"] == ["aucune", "evaluer-m5", "fusion"]
+    assert p_input["options"] == ["aucune", "evaluer-m5", "fusion", "fusion-2"]
 
     steps = _steps_by_name(wf)
     step = steps["Lancer l'agent LangGraph"]
@@ -131,6 +131,7 @@ def test_workflow_agent_run_politique() -> None:
     assert "inputs.politique" not in step["run"]
 
     upload = steps["Publier les résultats et traces"]
+    assert "agent-run-results-m3-fusion-2" in upload["with"]["name"]
     assert "agent-run-results-m3-fusion" in upload["with"]["name"]
     assert "agent-run-results-m3-evaluer-m5" in upload["with"]["name"]
 
