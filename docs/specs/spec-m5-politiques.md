@@ -1,6 +1,6 @@
 # Spécification M5 — Politiques de contexte (`repondre` & `evaluer`)
 
-Statut : **M5a terminé**, **M5b1 & M5b2 mesurés dans Actions** (`643a57d`, `d86e657`), **M5c1 & M5c2 terminés** (`31aff27`), **M5d1–M5d3 validés et fusionnés** (`1dd3fc5`, PR #17 : `−14,0 %` de tokens, 28/30 notes identiques), **M5e1–M5e3 implémentés en local** (0 appel API) sur la branche `m5e-fusion`.
+Statut : **M5a terminé**, **M5b1 & M5b2 mesurés dans Actions** (`643a57d`, `d86e657`), **M5c1 & M5c2 terminés** (`31aff27`), **M5d1–M5d3 validés et fusionnés** (`1dd3fc5`, PR #17 : `−14,0 %` de tokens, 28/30 notes identiques), **M5e1–M5e4 implémentés en local** (0 appel API) sur la branche `m5e-fusion`.
 
 ## 1. But
 
@@ -180,3 +180,15 @@ L'ordre des chunks est celui des segments `type == "chunk"` du contexte figé (`
   - **H4 :** gain attendu d'environ −25,7 % (estimé sur les traces du run de référence : 12 questions finissent leur 2e `evaluer` sur `assez` sans `repondre`, les questions à 3 `evaluer` perdent le 3e par R1, +40 tokens par 2e `evaluer` fusionné ; mesure réelle attendue au run).
   - **H5 :** au plus 4 appels par question (`planifier`, 2 `evaluer`, 1 `repondre`), sous `MAX_CALLS_PER_QUESTION = 5` (`test_fusion2_chemins`).
 - **Tests (`tests/test_agent_graph.py`, `tests/test_workflows.py`, `tests/test_workflow_judge_probe.py`) :** `test_m5e_notes_figees`, `test_fusion2_premier_evaluer_identique_aucune`, `test_fusion2_chemins`, `test_fusion2_repli_vers_repondre`, `test_workflow_agent_run_politique`.
+
+### M5e4 — Snapshot `fusion-2` et ajout de `m5e2` dans `judge-probe` (local, 0 appel API)
+
+- **Run `agent-run.yml` `49840083262` (16/12, `m5e-fusion`, `politique=fusion-2`, `questions=data/questions-m3.json`) :** 30/30 questions, 28 appels réels, 76 lectures du cache, 0 erreur.
+- **Mesures appariées vs référence `49628970257` (`aucune`) :**
+  - les 30 `planifier` et les 30 premiers `evaluer` viennent du cache du run de référence (`from_cache`, 30/30 chacun) ; tokens de référence repris par empreinte de prompt, 0 trace sans origine ;
+  - total : **208 083** tokens de prompt (`planifier` 2 413, `evaluer` 146 097 en 47 appels, `repondre` 59 573 en 19 appels) contre 274 025 en référence, soit **−24,1 %** (estimation H4 : −25,7 %) ;
+  - chemins : 13 `planifier, evaluer, repondre`, 11 réponses fusionnées au 2e `evaluer`, 6 `planifier, evaluer, evaluer, repondre` ; 0 `repli_fusion`, 0 `parse_error`, 0 source invalide ;
+  - ancres couvertes : 14/30 contre 15/30 en référence (perdue : `m25` ; aucune gagnée) ; 13 réponses identiques au texte de référence (~17 nouveaux appels attendus au juge).
+- **Snapshot figé :** `data/eval/m5e2-answers.jsonl` (30 lignes, sha256 `ead5e11063a1ba4e2d419194345808399f46f011ec7ff46983feeb268153ae04`).
+- **`.github/workflows/judge-probe.yml` :** ajout du choix `m5e2` dans `inputs.jeu` (`options: [m2, m3, m5d, m5d-ref, m5e, m5e-ref, m5e2]`, défaut `m2` inchangé), sans autre modification. Couvert par `test_workflow_judge_probe_entree_jeu` et `test_m5e2_answers_fige` (`tests/test_workflow_judge_probe.py`).
+- **Prochaine étape :** run du juge `judge-probe.yml` (`jeu=m5e2`) lancé par Opus après accord de Mathis.
