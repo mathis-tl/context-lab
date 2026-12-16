@@ -153,3 +153,16 @@ L'ordre des chunks est celui des segments `type == "chunk"` du contexte figé (`
   - Dans tout autre cas (JSON illisible après réessai ou `assez` vrai sans réponse) : `assez = True`, `repondu = False`, consigne `repli_fusion: true` dans la dernière trace `evaluer` (sans modifier `history`), passage par `repondre`.
 - **Workflow (`.github/workflows/agent-run.yml`) :** option `fusion` ajoutée à `inputs.politique` et nom d'artefact `agent-run-results-m3-fusion` prioritaire si `questions == 'data/questions-m3.json'` et `politique == 'fusion'`.
 - **Tests (`tests/test_agent_graph.py`, `tests/test_workflows.py`) :** `test_aucune_prompts_inchanges`, `test_fusion_repond_des_premier_evaluer`, `test_fusion_cherche_puis_repond`, `test_fusion_tours_max_repondre`, `test_fusion_repli_vers_repondre`, `test_fusion_sources_invalides_retirees`, `test_fusion_prompt_systeme_exact`, `test_workflow_agent_run_politique`, `test_workflow_agent_run_cache_llm_repli`.
+
+### M5e2 — Runs appariés `fusion` / `aucune` et ajout dans `judge-probe` (local, 0 appel API)
+
+- **Runs `agent-run.yml` sur `m5e-fusion` (15/12) :**
+  - `49625494974` (`politique=fusion`) : 30/30 questions, 80 appels, 0 erreur ;
+  - `49628970257` (`politique=aucune`, référence appariée) : 30/30 questions, 90 appels réels + 30 `planifier` lus dans le cache du run `fusion`, 0 erreur.
+- **Mesures appariées (recalculées depuis les traces, la trace en cache reprend les `prompt_tokens` de la trace `fusion` de même empreinte, 0 trace sans origine) :**
+  - **référence `aucune`** : 274 025 tokens de prompt (`planifier` 2 413, `evaluer` 167 636 en 52 appels, `repondre` 103 976 en 30 appels) ;
+  - **`fusion`** : 154 202 tokens (`planifier` 2 413, `evaluer` 134 149 en 44 appels, `repondre` 17 640 en 4 appels), soit **−43,7 %** ;
+  - 26 questions sur 30 répondues directement par `evaluer`, 0 `repli_fusion`, 0 `parse_error`, 0 source invalide ;
+  - ancres couvertes par le contexte final : 15/30 en référence, 12/30 en `fusion` (perdues : `m16`, `m19`, `m20`, `m25` ; gagnée : `m07`).
+- **Snapshots figés :** `data/eval/m5e-answers.jsonl` (sha256 `68b6c1bd36732643044bb063d147e7587da9c1f1c09046a39873f5f70c3a9cdf`, 30 lignes) et `data/eval/m5e-ref-answers.jsonl` (sha256 `a92590e51f5fadcff5b567f2153443476480fb8c2d16e1082b3465c82cc235ca`, 30 lignes).
+- **`.github/workflows/judge-probe.yml` :** ajout des choix `m5e` et `m5e-ref` dans `inputs.jeu` (`options: [m2, m3, m5d, m5d-ref, m5e, m5e-ref]`, défaut `m2` inchangé), sans autre modification. Couvert par `tests/test_workflow_judge_probe.py`.

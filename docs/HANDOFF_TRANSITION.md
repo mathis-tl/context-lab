@@ -1,20 +1,18 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-15 (M5e1 implémenté en local sur `m5e-fusion`, 0 appel API).
+Mis à jour : 2026-12-16 (M5e2 implémenté en local sur `m5e-fusion`, 0 appel API).
 
 
 
 ## 1. Ce qui s'est passé
 
-• **Politique `fusion` (`agent/config.py`, `agent/graph.py`) :** ajout de `"fusion"` à `POLITIQUES_CONTEXTE`, champ `repondu: bool` dans `AgentState`, factorisation de `_valider_sources` (utilisée par `repondre` et `evaluer` sous `fusion`), prompt `sys-eval-fusion` / `prompt_evaluer_fusion` sans élagage `pert-08`, sortie directe `evaluer` → `END` si `repondu`, repli `"repli_fusion"` vers `repondre` si réponse vide ou JSON illisible, R1 conservée après `recuperer`.
+• **Snapshots figés (`data/eval/m5e-answers.jsonl`, `data/eval/m5e-ref-answers.jsonl`) :** copies octet pour octet des réponses des runs appariés `49625494974` (`fusion`, 154 202 tokens de prompt, −43,7 %) et `49628970257` (`aucune`, 274 025 tokens de prompt, 30/30 `planifier` lus dans le cache `fusion`).
 
-• **Correctif M5e1-fix (`agent/graph.py`, `tests/test_agent_graph.py`) :** repli `fusion` tracé hors du prompt (`repli_fusion: true` dans la dernière trace `evaluer`, retiré de `history` pour ne plus polluer `repondre`).
+• **Workflow (`.github/workflows/judge-probe.yml`) :** ajout des choix `m5e` et `m5e-ref` dans `inputs.jeu` (`options: [m2, m3, m5d, m5d-ref, m5e, m5e-ref]`, défaut `m2` inchangé), sans toucher aux caches, secret, plafonds ni expressions.
 
-• **Workflow (`.github/workflows/agent-run.yml`) :** option `fusion` dans `inputs.politique` et nom d'artefact `agent-run-results-m3-fusion` ; `restore-keys` du cache LLM conservé avec le repli `llm-${{ runner.os }}-`.
+• **Tests (`tests/test_workflow_judge_probe.py`) :** `test_workflow_judge_probe_entree_jeu` mis à jour, `test_m5e_answers_fige` et `test_m5e_ref_answers_fige` ajoutés (10/10 tests verts).
 
-• **Non-régression & tests (`tests/test_agent_graph.py`, `tests/test_workflows.py`, `tests/fixtures/prompts-politiques-m5e.json`) :** fixture générée avant modification de `agent/`, 9 tests exigés verts.
-
-• **Docs mis à jour sur place :** `docs/specs/spec-m5-politiques.md` (§11), `docs/specs/spec-m2-agent.md`, `docs/STATE.md`, `docs/HANDOFF_TRANSITION.md`.
+• **Docs mis à jour sur place :** `docs/specs/spec-m5-politiques.md` (§11 M5e2), `docs/specs/spec-m3-evals.md`, `docs/STATE.md`, `docs/HANDOFF_TRANSITION.md`.
 
 
 
@@ -28,7 +26,7 @@ Mis à jour : 2026-12-15 (M5e1 implémenté en local sur `m5e-fusion`, 0 appel A
 
 ## 3. Points en suspens
 
-• **Revue M5e1 et M5e2 :** relire le diff sur `m5e-fusion` (`.github/workflows/agent-run.yml`), puis décider du lancement Actions `politique=fusion` (M5e2) et du juge pour mesurer H2 et H5.
+• **Prochaine étape M5e2 :** 2 runs du juge (`jeu=m5e`, `jeu=m5e-ref`) via `judge-probe.yml`, lancés par Opus après accord de Mathis.
 
 • **M6a en attente :** `.agent-work/TICKET-M6a-en-attente.md`.
 

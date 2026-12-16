@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-15 (M5e1 implémenté en local sur `m5e-fusion`, 0 appel API). Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-16 (M5e2 implémenté en local sur `m5e-fusion`, 0 appel API). Ce fichier est écrasé sur place à chaque fin de tâche.
 
 
 
@@ -8,7 +8,7 @@ Mis à jour : 2026-12-15 (M5e1 implémenté en local sur `m5e-fusion`, 0 appel A
 
 • **`origin/main` (`1dd3fc5`, PR #17) :** M0 (`b7eb3f4`), M1 (PR #4, `cc805f7`), M2 (PR #9, `6520b63`), M3 (PR #11, `ee31f16`), M4a+M4b (PR #13, `8ebcc7d`), M4c1 (PR #14, `03f1d4f`), M4c2 (PR #15, `0395504`), M5a + sonde M5b1 (PR #16, `65a141f`) et M5b2 + M5c + M5d (PR #17, `1dd3fc5`) fusionnés ; PR #12 : règles de style de la session Architecture.
 
-• **Jalon courant : M5e1 sur `m5e-fusion` (0 appel API).** Politique `fusion` ajoutée dans `agent/config.py`, `agent/graph.py` et `.github/workflows/agent-run.yml` : quand le contexte suffit, `evaluer` répond et cite ses sources directement (`sys-eval-fusion`, sortie vers `END`), avec repli vers `repondre` si la réponse manque ou si le JSON est illisible. `aucune` et `evaluer-m5` strictement inchangées (prouvé par `tests/fixtures/prompts-politiques-m5e.json`). M6a en attente (`.agent-work/TICKET-M6a-en-attente.md`).
+• **Jalon courant : M5e2 sur `m5e-fusion` (0 appel API).** Réponses des runs appariés `fusion` (`49625494974`, 154 202 tokens de prompt, 26/30 réponses directes par `evaluer`, −43,7 %) et `aucune` (`49628970257`, 274 025 tokens) figées dans `data/eval/m5e-answers.jsonl` et `data/eval/m5e-ref-answers.jsonl`, et ajoutées à `.github/workflows/judge-probe.yml` (`jeu=m5e`, `jeu=m5e-ref`). M6a en attente (`.agent-work/TICKET-M6a-en-attente.md`).
 
 • **Résultat apparié M5d (référence avant M5e) :** `evaluer-m5` = `−14,0 %` de tokens de prompt vs `aucune` (runs `48514512376` vs `48791250354`), 28/30 notes du juge identiques (juges `48781563816` et `48801775474`, `data/eval/judge-m5d-notes.jsonl` et `judge-m5d-ref-notes.jsonl`).
 
@@ -40,7 +40,7 @@ Mis à jour : 2026-12-15 (M5e1 implémenté en local sur `m5e-fusion`, 0 appel A
 
 ## 3. Prochaine étape
 
-**1.** **Revue M5e1 puis ticket M5e2 (sur accord de Mathis) :** relire le diff sur `m5e-fusion` (notamment `.github/workflows/agent-run.yml`), lancer `agent-run.yml` (`politique=fusion`, `questions=data/questions-m3.json`) puis noter les réponses via `judge-probe.yml` (vérifier H2 et H5 : `planifier` servi du cache sur 30/30).
+**1.** **2 runs du juge (`jeu=m5e`, `jeu=m5e-ref`) :** lancés par Opus via `judge-probe.yml` après accord de Mathis (~58 nouveaux appels au juge).
 
 **2.** **M6a en attente :** site statique Astro sur Vercel (`.agent-work/TICKET-M6a-en-attente.md`).
 
