@@ -1,14 +1,14 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-18 (M6-LF1 exportateur Langfuse des 5 runs appariés prêt sur `m6-langfuse`, 0 appel API). Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-18 (Langfuse LF0 + LF1 terminés : 150 traces publiques exportées ; prochaine étape : conception du site M6 avec Mathis). Ce fichier est écrasé sur place à chaque fin de tâche.
 
 
 
 ## 1. Jalon & État actuel
 
-• **`origin/main` (`1dd3fc5`, PR #17) :** M0 (`b7eb3f4`), M1 (PR #4, `cc805f7`), M2 (PR #9, `6520b63`), M3 (PR #11, `ee31f16`), M4a+M4b (PR #13, `8ebcc7d`), M4c1 (PR #14, `03f1d4f`), M4c2 (PR #15, `0395504`), M5a + sonde M5b1 (PR #16, `65a141f`) et M5b2 + M5c + M5d (PR #17, `1dd3fc5`) fusionnés ; PR #12 : règles de style de la session Architecture.
+• **`origin/main` (`2ea17f9`, PR #20) :** M0 (`b7eb3f4`), M1 (PR #4, `cc805f7`), M2 (PR #9, `6520b63`), M3 (PR #11, `ee31f16`), M4a+M4b (PR #13, `8ebcc7d`), M4c1 (PR #14, `03f1d4f`), M4c2 (PR #15, `0395504`), M5a + sonde M5b1 (PR #16, `65a141f`) M5b2 + M5c + M5d (PR #17, `1dd3fc5`), M5e (PR #18, `36d5734`), sonde Langfuse LF0 (PR #19, `c37b237`) et exporteur LF1 (PR #20, `2ea17f9`) fusionnés ; PR #12 : règles de style de la session Architecture.
 
-• **Jalon courant : M6 (Observabilité & Site) — M6-LF1 prêt sur `m6-langfuse` (0 appel API) :** sonde LF0 validée par le run `50293678494` (`usageDetails` et score confirmés sur trace téléchargée). Exportateur `lab/langfuse_export.py` et workflow `.github/workflows/langfuse-export.yml` prêts pour envoyer les 150 traces des 5 runs appariés M5 (957 unités, `.venv` local inchangé). M5 clos à égalité sur 3 politiques (`evaluer-m5`, `fusion`, `fusion-2` ; notes `fusion-2` dans `data/eval/judge-m5e2-notes.jsonl`, réf. `49847272494`). M6a en attente (`.agent-work/TICKET-M6a-en-attente.md`).
+• **Jalon courant : M6 (Observabilité & Site). Langfuse terminé :** sonde LF0 (run `50293678494`) puis export LF1 (à blanc `50300512918`, envoi unique `50300681723`) : 150 traces publiques (5 runs appariés × 30 questions) dans Langfuse Cloud EU, avec appels, tokens, note du juge et étiquettes par politique (spec M6 §1). **M5 clos sur 3 résultats présentés à égalité** (décision de Mathis du 16/12) : `evaluer-m5` −14,0 % (28/30 notes identiques), `fusion` −43,7 % (25/30), `fusion-2` −24,1 % (28/30, même note moyenne que la référence).
 
 • **Résultat apparié M5d (référence avant M5e) :** `evaluer-m5` = `−14,0 %` de tokens de prompt vs `aucune` (runs `48514512376` vs `48791250354`), 28/30 notes du juge identiques (juges `48781563816` et `48801775474`, `data/eval/judge-m5d-notes.jsonl` et `judge-m5d-ref-notes.jsonl`).
 
@@ -42,13 +42,13 @@ Mis à jour : 2026-12-18 (M6-LF1 exportateur Langfuse des 5 runs appariés prêt
 
 ## 3. Prochaine étape
 
-**1.** **Revue M6-LF1 et lancement dans Actions (`langfuse-export.yml`)** : à blanc (`envoyer=false`) puis **une seule fois** avec `envoyer=true` après accord de Mathis (vérifier le statut public sur une trace exportée), puis conception du site M6.
+**1.** **Conception du site M6 avec Mathis, dans une nouvelle session (aucun ticket M6 avant d'avoir fixé le concept) :** projet présenté comme une recherche, 3 résultats côte à côte, très visuel. Titre retenu : « Moins de contexte, même qualité : trois façons mesurées d'alléger un agent RAG, et ce qu'elles coûtent. » Public : recruteurs (haut de page court, 2-3 définitions pour non-tech) et ingénieurs (méthode, traces). Preuves : captures Langfuse et liens publics de traces. L'ancien ticket M6a (`.agent-work/TICKET-M6a-en-attente.md`) ne connaît que `evaluer-m5` : à revoir après la conception.
 
-**2.** **M6a en attente :** site statique Astro sur Vercel (`.agent-work/TICKET-M6a-en-attente.md`).
+**2.** **Captures Langfuse avant le 17/01/2027** (l'offre gratuite n'affiche que 30 jours). Coût affiché par Langfuse = coût théorique au tarif payant.
 
 **3.** **Ticket optionnel M2 (dette mineure) :** tracer réessais et durées dans `agent/trace.py`, restaurer `answers.jsonl` entre runs, écrire les traces de `tests/test_real_agent.py` dans l'artefact.
 
-**4.** **Choix de la taille de chunk :** M5. **Avant de rendre le dépôt public :** relire les conditions Gemma.
+**4.** **Avant de rendre le dépôt public :** relire les conditions Gemma. Renommer éventuellement le projet (à décider pendant la conception du site).
 
 
 

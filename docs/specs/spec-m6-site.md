@@ -67,3 +67,13 @@
 • `.github/workflows/langfuse-export.yml` : `workflow_dispatch` avec booléen `envoyer` (défaut `false`), `permissions: contents: read, actions: read`, `timeout-minutes: 15`, `uv sync --group dev --group obs`, téléchargement des 5 artefacts via `GH_TOKEN`, vérification `LANGFUSE_EXPORT_DIR=artefacts`, export conditionnel avec secrets bornés au seul pas d'export, artefact `langfuse-export` (`if: always()`), aucun cache.
 
 • Tests (`tests/test_langfuse_export.py`, `tests/test_workflow_langfuse_export.py`) : `test_export_prepare_fixture`, `test_export_refuse_origine_absente`, `test_export_refuse_conflit_tokens`, `test_export_meme_prompt_reponses_differentes`, `test_export_question_fakeclient`, `test_export_plan_unites`, `test_export_sans_envoyer_aucun_import`, `test_export_totaux_reels` (interrupteur strict sur `LANGFUSE_EXPORT_DIR`) et `test_workflow_langfuse_export`.
+
+### Résultat de l'export (18/12)
+
+• **Run à blanc `50300512918` (`envoyer=false`) :** vert. Les 8 tests de `tests/test_langfuse_export.py` passent dans Actions, dont `test_export_totaux_reels` sur les 5 artefacts téléchargés. Plan : 957 unités, totaux de `prompt_tokens` égaux à H2.
+
+• **Envoi réel `50300681723` (`envoyer=true`, une seule fois) :** vert. 150 traces envoyées (5 runs × 30 questions), 0 appel LLM. Les `trace_id` et URL sont dans l'artefact `langfuse-export` (`summary.json`, clé `traces[run][qid]`).
+
+• **Partage public (H5 vérifiée) :** `set_trace_as_public()` suffit. Mathis a ouvert la trace `fusion-2` / `m16` (`dcbc336a9d2904f87e906b98a5d4074d`) en navigation privée, sans compte. Toutes les traces exportées sont donc consultables par lien public.
+
+• **Points d'attention pour le site :** Langfuse affiche un coût théorique (tarif payant de Gemini), alors que le projet tourne sur l'offre gratuite. L'offre Hobby ne montre que les 30 derniers jours de données, d'où les captures d'écran à prendre avant le 17/01/2027. Ne pas relancer l'envoi (doublons d'observations).
