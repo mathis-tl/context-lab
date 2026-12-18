@@ -29,6 +29,7 @@ class AgentState(TypedDict):
     action: str | None
     tool_page: int | None
     assez: bool
+    repondu: bool
     tours: int
     reponse: str
     sources: list[str]
@@ -293,7 +294,12 @@ def build_agent_graph(
     Comment : définit les 5 nœuds (planifier, recuperer, evaluer, outil, repondre) et
     leurs arêtes conditionnelles bornées par max_tours. Avec 'evaluer-m5', saute evaluer
     si tours >= max_tours après recuperer (R1) et applique filtre_pertinence au 1er
-    appel evaluer (tours == 0, R2) sans modifier state['chunks'].
+    appel evaluer (tours == 0, R2) sans modifier state['chunks']. Avec 'fusion', applique
+    R1 et fusionne réponse et sources dans evaluer si le contexte suffit (sortie directe
+    vers END ; en cas de repli vers repondre si la réponse manque ou si le JSON est illisible,
+    consigne repli_fusion=True dans la dernière trace sans modifier history). Avec 'fusion-2',
+    applique R1, garde le 1er evaluer (tours == 0) identique à 'aucune' et n'active la fusion
+    qu'à partir du 2e appel evaluer (tours >= 1).
     Sortie : graphe LangGraph compilé prêt pour invoke().
     Piège : lève ValueError si politique est hors de POLITIQUES_CONTEXTE.
     """
@@ -301,6 +307,51 @@ def build_agent_graph(
         raise ValueError(
             f"Politique de contexte inconnue : {politique!r} (attendue dans {POLITIQUES_CONTEXTE})."
         )
+
+    def _marquer_derniere_trace(trace_ids: list[str], cle: str, valeur: Any) -> None:
+        """Consigne un champ dans la dernière trace JSON enregistrée.
+
+        Entrée : trace_ids (list[str]) ; cle (str, nom du champ) ; valeur (Any, sérialisable JSON).
+        Comment : si trace_ids est non vide, lit traces_dir/<dernier_id>.json, ajoute cle=valeur
+        et réécrit le fichier JSON ; ne fait rien si trace_ids est vide.
+        Sortie : None.
+        """
+        if not trace_ids:
+            return
+        last_path = traces_dir / f"{trace_ids[-1]}.json"
+        tr_data = json.loads(last_path.read_text(encoding="utf-8"))
+        tr_data[cle] = valeur
+        last_path.write_text(
+            json.dumps(tr_data, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+
+    def _valider_sources(
+        state: AgentState, raw_sources: Any, trace_ids: list[str]
+    ) -> list[str]:
+        """Filtre les sources citées contre le contexte et consigne les invalides.
+
+        Entrée : state (AgentState) ; raw_sources (Any, liste brute extraite du JSON) ;
+        trace_ids (list[str]) des appels déjà enregistrés.
+        Comment : vérifie chaque source contre les id de chunks et page:<n> de outils,
+        puis écrit sources_invalides dans la dernière trace si des sources manquent.
+        Sortie : list[str] des sources valides conservées dans l'ordre d'origine.
+        """
+        valid_sources = {str(c["id"]) for c in state["chunks"]} | {
+            f"page:{o['page']}" for o in state["outils"]
+        }
+        source_list = raw_sources if isinstance(raw_sources, list) else []
+        kept: list[str] = []
+        invalides: list[str] = []
+        for src in source_list:
+            s = str(src)
+            if s in valid_sources:
+                kept.append(s)
+            else:
+                invalides.append(s)
+
+        if invalides:
+            _marquer_derniere_trace(trace_ids, "sources_invalides", invalides)
+        return kept
 
     def planifier(state: AgentState) -> dict[str, Any]:
         segs = [
@@ -384,8 +435,22 @@ def build_agent_graph(
             kept_chunks = [c for c in state["chunks"] if str(c["id"]) in kept_ids]
             eval_state = {**state, "chunks": kept_chunks}
 
-        segs = [
-            make_segment(
+        fusionne = politique == "fusion" or (politique == "fusion-2" and state["tours"] >= 1)
+        if fusionne:
+            sys_seg = make_segment(
+                "sys-eval-fusion",
+                "system",
+                "prompt_evaluer_fusion",
+                (
+                    "Tu dois évaluer si le contexte suffit pour répondre à la question. "
+                    "S'il suffit, réponds à la question en t'appuyant uniquement sur le contexte fourni. "
+                    'Réponds en JSON : {"assez": true, "reponse": "...", "sources": ["id_chunk", ...]} '
+                    'si le contexte suffit, sinon {"assez": false, "action": "lire_page"|"chercher", '
+                    '"requete": string|null, "page": int|null}.\n\n'
+                ),
+            )
+        else:
+            sys_seg = make_segment(
                 "sys-eval",
                 "system",
                 "prompt_evaluer",
@@ -394,13 +459,65 @@ def build_agent_graph(
                     'Réponds en JSON : {"assez": true|false, "action": "lire_page"|"chercher"|null, '
                     '"requete": string|null, "page": int|null}.\n\n'
                 ),
-            ),
+            )
+
+        segs = [
+            sys_seg,
             make_segment("q-1", "question", state["qid"], f"Question : {state['question']}\n\n"),
             *_context_segments(eval_state),
         ]
         parsed, _, call_idx, trace_ids, usage_total = _call_json_with_retry(
             llm, traces_dir, state, "evaluer", segs
         )
+
+        if fusionne:
+            if parsed is not None:
+                assez_val = bool(parsed.get("assez", True))
+                if not assez_val:
+                    req_val = parsed.get("requete")
+                    requete = (
+                        str(req_val).strip()
+                        if isinstance(req_val, str) and req_val.strip()
+                        else state["requete"]
+                    )
+                    raw_page = parsed.get("page")
+                    return {
+                        "assez": False,
+                        "repondu": False,
+                        "action": parsed.get("action"),
+                        "requete": requete,
+                        "tool_page": int(raw_page) if isinstance(raw_page, int) else None,
+                        "call_index": call_idx,
+                        "trace_ids": trace_ids,
+                        "usage_total": usage_total,
+                    }
+                raw_rep = parsed.get("reponse")
+                if isinstance(raw_rep, str) and raw_rep.strip():
+                    kept = _valider_sources(state, parsed.get("sources"), trace_ids)
+                    return {
+                        "assez": True,
+                        "repondu": True,
+                        "reponse": raw_rep.strip(),
+                        "sources": kept,
+                        "action": None,
+                        "requete": state["requete"],
+                        "tool_page": None,
+                        "call_index": call_idx,
+                        "trace_ids": trace_ids,
+                        "usage_total": usage_total,
+                    }
+            _marquer_derniere_trace(trace_ids, "repli_fusion", True)
+            return {
+                "assez": True,
+                "repondu": False,
+                "action": None,
+                "requete": state["requete"],
+                "tool_page": None,
+                "call_index": call_idx,
+                "trace_ids": trace_ids,
+                "usage_total": usage_total,
+            }
+
         if parsed is None:
             assez = True
             action = None
@@ -460,9 +577,6 @@ def build_agent_graph(
             llm, traces_dir, state, "repondre", segs
         )
 
-        valid_sources = {str(c["id"]) for c in state["chunks"]} | {
-            f"page:{o['page']}" for o in state["outils"]
-        }
         if parsed is None:
             return {
                 "reponse": raw_text,
@@ -473,21 +587,7 @@ def build_agent_graph(
             }
 
         reponse_txt = str(parsed.get("reponse", "")).strip() or raw_text
-        raw_sources = parsed.get("sources") if isinstance(parsed.get("sources"), list) else []
-        kept: list[str] = []
-        invalides: list[str] = []
-        for src in raw_sources:
-            s = str(src)
-            if s in valid_sources:
-                kept.append(s)
-            else:
-                invalides.append(s)
-
-        if invalides and trace_ids:
-            last_path = traces_dir / f"{trace_ids[-1]}.json"
-            tr_data = json.loads(last_path.read_text(encoding="utf-8"))
-            tr_data["sources_invalides"] = invalides
-            last_path.write_text(json.dumps(tr_data, ensure_ascii=False, indent=2), encoding="utf-8")
+        kept = _valider_sources(state, parsed.get("sources"), trace_ids)
 
         return {
             "reponse": reponse_txt,
@@ -503,6 +603,8 @@ def build_agent_graph(
         return "evaluer"
 
     def route_after_evaluer(state: AgentState) -> str:
+        if state["repondu"]:
+            return END
         if state["assez"] or state["tours"] >= max_tours:
             return "repondre"
         return "outil"
@@ -516,7 +618,7 @@ def build_agent_graph(
 
     builder.add_edge(START, "planifier")
     builder.add_edge("planifier", "recuperer")
-    if politique == "evaluer-m5":
+    if politique in ("evaluer-m5", "fusion", "fusion-2"):
         builder.add_conditional_edges(
             "recuperer",
             route_after_recuperer,
@@ -527,7 +629,7 @@ def build_agent_graph(
     builder.add_conditional_edges(
         "evaluer",
         route_after_evaluer,
-        {"repondre": "repondre", "outil": "outil"},
+        {"repondre": "repondre", "outil": "outil", END: END},
     )
     builder.add_edge("outil", "recuperer")
     builder.add_edge("repondre", END)
@@ -544,8 +646,8 @@ def run_question(
 
     Entrée : graph (compilé par build_agent_graph) ; qid (str) ; question (str) ;
     distractor (dict optionnel représentant le chunk distracteur fixed-1600, ou None).
-    Comment : initialise AgentState avec des listes vides, tours=0 et les drapeaux
-    distracteur_traite/distracteur_deja_recupere à False, puis appelle graph.invoke.
+    Comment : initialise AgentState avec des listes vides, tours=0, repondu=False et les
+    drapeaux distracteur_traite/distracteur_deja_recupere à False, puis appelle graph.invoke.
     Sortie : AgentState final contenant reponse, sources, chunks, trace_ids, usage_total
     et l'état du distracteur.
     """
@@ -558,6 +660,7 @@ def run_question(
         "action": None,
         "tool_page": None,
         "assez": False,
+        "repondu": False,
         "tours": 0,
         "reponse": "",
         "sources": [],

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -406,3 +407,401 @@ def test_politique_inconnue_refusee(tmp_path: Path) -> None:
         build_agent_graph(
             client, emb, db_path, pages_by_num, tmp_path / "traces", politique="politique-inconnue"
         )
+
+
+FIXTURE_PROMPTS_PATH = Path("tests/fixtures/prompts-politiques-m5e.json")
+
+
+def _prompts_scenarios(tmp_path: Path, politique: str) -> list[str]:
+    """Exécute les 3 scénarios de référence sous une politique et renvoie les prompts tracés."""
+    work_dir = tmp_path / politique
+    work_dir.mkdir(parents=True, exist_ok=True)
+    db_path, pages_by_num, emb = _build_test_index(work_dir)
+    first_page = min(pages_by_num)
+
+    def responder(prompt: str) -> str:
+        if "Tu dois formuler une requête de recherche" in prompt:
+            return '{"requete": "hors-jeu"}'
+        if "Tu dois évaluer si le contexte suffit" in prompt:
+            if "Question : Scénario A ?" in prompt:
+                return '{"assez": true, "action": null, "requete": null, "page": null}'
+            if "Question : Scénario B ?" in prompt:
+                return '{"assez": false, "action": "chercher", "requete": "penalty surface", "page": null}'
+            if f"outil: lire_page({first_page})" in prompt:
+                return '{"assez": true, "action": null, "requete": null, "page": null}'
+            return json.dumps(
+                {"assez": False, "action": "lire_page", "requete": None, "page": first_page}
+            )
+        return '{"reponse": "Réponse finale.", "sources": []}'
+
+    client = CachedLLMClient(
+        cache_path=work_dir / "llm.json",
+        max_calls=30,
+        sleep=lambda _: None,
+        fake_llm=FakeLLM(responder),
+    )
+    traces_dir = work_dir / "traces"
+    graph = build_agent_graph(client, emb, db_path, pages_by_num, traces_dir, politique=politique)
+
+    scenarios = [
+        ("s_a", "Scénario A ?"),
+        ("s_b", "Scénario B ?"),
+        ("s_c", "Scénario C ?"),
+    ]
+    prompts: list[str] = []
+    for qid, question in scenarios:
+        state = run_question(graph, qid, question)
+        for tid in state["trace_ids"]:
+            tr = json.loads((traces_dir / f"{tid}.json").read_text(encoding="utf-8"))
+            prompts.append(str(tr["prompt"]))
+    return prompts
+
+
+def test_aucune_prompts_inchanges(tmp_path: Path) -> None:
+    """H3 : les prompts sous aucune et evaluer-m5 sont identiques à la fixture pré-M5e."""
+    expected = json.loads(FIXTURE_PROMPTS_PATH.read_text(encoding="utf-8"))
+    for politique in ("aucune", "evaluer-m5"):
+        actual_hashes = [
+            hashlib.sha256(p.encode("utf-8")).hexdigest()
+            for p in _prompts_scenarios(tmp_path, politique)
+        ]
+        assert actual_hashes == expected[politique]
+
+
+PROMPT_EVALUER_FUSION_EXACT = (
+    "Tu dois évaluer si le contexte suffit pour répondre à la question. "
+    "S'il suffit, réponds à la question en t'appuyant uniquement sur le contexte fourni. "
+    'Réponds en JSON : {"assez": true, "reponse": "...", "sources": ["id_chunk", ...]} '
+    'si le contexte suffit, sinon {"assez": false, "action": "lire_page"|"chercher", '
+    '"requete": string|null, "page": int|null}.\n\n'
+)
+
+
+def _load_traces(traces_dir: Path, trace_ids: list[str]) -> list[dict]:
+    return [json.loads((traces_dir / f"{tid}.json").read_text(encoding="utf-8")) for tid in trace_ids]
+
+
+def test_fusion_repond_des_premier_evaluer(tmp_path: Path) -> None:
+    """Scénario (a) sous fusion : 2 appels (planifier + evaluer), aucun repondre, repondu=True."""
+    db_path, pages_by_num, emb = _build_test_index(tmp_path)
+    responses = [
+        '{"requete": "hors-jeu"}',
+        json.dumps({"assez": True, "reponse": "Réponse directe fusionnée.", "sources": []}),
+    ]
+    client = CachedLLMClient(
+        cache_path=tmp_path / "llm.json",
+        max_calls=20,
+        sleep=lambda _: None,
+        fake_llm=FakeLLM(responses),
+    )
+    traces_dir = tmp_path / "traces"
+    graph = build_agent_graph(client, emb, db_path, pages_by_num, traces_dir, politique="fusion")
+    state = run_question(graph, "f_a", "Question fusion directe ?")
+
+    traces = _load_traces(traces_dir, state["trace_ids"])
+    assert [tr["node"] for tr in traces] == ["planifier", "evaluer"]
+    assert state["reponse"] == "Réponse directe fusionnée."
+    assert state["repondu"] is True
+
+
+def test_fusion_cherche_puis_repond(tmp_path: Path) -> None:
+    """Sous fusion : chercher puis assez=true -> 3 appels (planifier, evaluer x2), aucun repondre."""
+    db_path, pages_by_num, emb = _build_test_index(tmp_path)
+    responses = [
+        '{"requete": "hors-jeu"}',
+        json.dumps({"assez": False, "action": "chercher", "requete": "penalty surface", "page": None}),
+        json.dumps({"assez": True, "reponse": "Réponse après recherche.", "sources": []}),
+    ]
+    client = CachedLLMClient(
+        cache_path=tmp_path / "llm.json",
+        max_calls=20,
+        sleep=lambda _: None,
+        fake_llm=FakeLLM(responses),
+    )
+    traces_dir = tmp_path / "traces"
+    graph = build_agent_graph(client, emb, db_path, pages_by_num, traces_dir, politique="fusion")
+    state = run_question(graph, "f_b1", "Question fusion cherche ?")
+
+    traces = _load_traces(traces_dir, state["trace_ids"])
+    assert [tr["node"] for tr in traces] == ["planifier", "evaluer", "evaluer"]
+    assert state["reponse"] == "Réponse après recherche."
+    assert state["repondu"] is True
+
+
+def test_fusion_tours_max_repondre(tmp_path: Path) -> None:
+    """H4 : scénario (b) sous fusion -> 4 appels exacts et prompt repondre identique à aucune."""
+
+    def _run_scenario_b(politique: str) -> tuple[list[dict], str]:
+        work_dir = tmp_path / politique
+        work_dir.mkdir(parents=True, exist_ok=True)
+        db_path, pages_by_num, emb = _build_test_index(work_dir)
+
+        def responder(prompt: str) -> str:
+            if "Tu dois formuler une requête de recherche" in prompt:
+                return '{"requete": "hors-jeu"}'
+            if "Tu dois évaluer si le contexte suffit" in prompt:
+                return '{"assez": false, "action": "chercher", "requete": "penalty surface", "page": null}'
+            return '{"reponse": "Réponse finale.", "sources": []}'
+
+        client = CachedLLMClient(
+            cache_path=work_dir / "llm.json",
+            max_calls=20,
+            sleep=lambda _: None,
+            fake_llm=FakeLLM(responder),
+        )
+        traces_dir = work_dir / "traces"
+        graph = build_agent_graph(
+            client, emb, db_path, pages_by_num, traces_dir, politique=politique
+        )
+        state = run_question(graph, "q_max", "Question tours max ?")
+        traces = _load_traces(traces_dir, state["trace_ids"])
+        rep_trace = next(tr for tr in traces if tr["node"] == "repondre")
+        return traces, str(rep_trace["prompt"])
+
+    traces_aucune, prompt_rep_aucune = _run_scenario_b("aucune")
+    traces_fusion, prompt_rep_fusion = _run_scenario_b("fusion")
+
+    assert [tr["node"] for tr in traces_fusion] == ["planifier", "evaluer", "evaluer", "repondre"]
+    assert len(traces_aucune) == 5
+    assert prompt_rep_fusion == prompt_rep_aucune
+
+
+def test_fusion_repli_vers_repondre(tmp_path: Path) -> None:
+    """Sous fusion : assez=true sans réponse ou JSON illisible 2 fois -> repli vers repondre."""
+
+    def _run_case(name: str, qid: str, question: str, responses: list[str], politique: str) -> tuple[dict, list[dict]]:
+        sub = tmp_path / f"{name}_{politique}"
+        sub.mkdir(parents=True, exist_ok=True)
+        db, pages, emb = _build_test_index(sub)
+        client = CachedLLMClient(
+            cache_path=sub / "llm.json",
+            max_calls=20,
+            sleep=lambda _: None,
+            fake_llm=FakeLLM(responses),
+        )
+        traces_dir = sub / "traces"
+        graph = build_agent_graph(client, emb, db, pages, traces_dir, politique=politique)
+        state = run_question(graph, qid, question)
+        return state, _load_traces(traces_dir, state["trace_ids"])
+
+    # Sous-cas 1 : {"assez": true} sans réponse
+    responses1 = [
+        '{"requete": "hors-jeu"}',
+        '{"assez": true}',
+        '{"reponse": "Réponse de repli 1.", "sources": []}',
+    ]
+    state1, traces1 = _run_case("sans_reponse", "f_rep1", "Question sans réponse ?", responses1, "fusion")
+    _, traces_ref1 = _run_case("sans_reponse", "f_rep1", "Question sans réponse ?", responses1, "aucune")
+    assert [tr["node"] for tr in traces1] == ["planifier", "evaluer", "repondre"]
+    assert "repli_fusion" not in state1["history"]
+    assert traces1[1].get("repli_fusion") is True
+    assert traces1[-1]["prompt"] == traces_ref1[-1]["prompt"]
+    assert state1["repondu"] is False
+    assert state1["reponse"] == "Réponse de repli 1."
+
+    # Sous-cas 2 : texte illisible deux fois dans evaluer
+    responses2 = [
+        '{"requete": "hors-jeu"}',
+        "texte non json 1",
+        "texte non json 2",
+        '{"reponse": "Réponse de repli 2.", "sources": []}',
+    ]
+    state2, traces2 = _run_case("illisible", "f_rep2", "Question JSON illisible ?", responses2, "fusion")
+    _, traces_ref2 = _run_case("illisible", "f_rep2", "Question JSON illisible ?", responses2, "aucune")
+    assert [tr["node"] for tr in traces2] == ["planifier", "evaluer", "evaluer", "repondre"]
+    assert traces2[1]["parse_error"] is True
+    assert traces2[2]["parse_error"] is True
+    assert "repli_fusion" not in state2["history"]
+    assert traces2[2].get("repli_fusion") is True
+    assert traces2[-1]["prompt"] == traces_ref2[-1]["prompt"]
+    assert state2["repondu"] is False
+    assert state2["reponse"] == "Réponse de repli 2."
+
+
+def test_fusion_sources_invalides_retirees(tmp_path: Path) -> None:
+    """Sous fusion : sources invalides retirées et consignées dans la dernière trace evaluer."""
+    db_path, pages_by_num, emb = _build_test_index(tmp_path)
+    found = _search_expected(db_path, emb, "hors-jeu")
+    real_id = str(found[0]["id"])
+
+    responses = [
+        '{"requete": "hors-jeu"}',
+        json.dumps(
+            {
+                "assez": True,
+                "reponse": "Réponse avec source invalide.",
+                "sources": [real_id, "inconnu-9999"],
+            }
+        ),
+    ]
+    client = CachedLLMClient(
+        cache_path=tmp_path / "llm.json",
+        max_calls=20,
+        sleep=lambda _: None,
+        fake_llm=FakeLLM(responses),
+    )
+    traces_dir = tmp_path / "traces"
+    graph = build_agent_graph(client, emb, db_path, pages_by_num, traces_dir, politique="fusion")
+    state = run_question(graph, "f_src", "Question sources ?")
+
+    traces = _load_traces(traces_dir, state["trace_ids"])
+    eval_traces = [tr for tr in traces if tr["node"] == "evaluer"]
+    assert len(eval_traces) == 1
+    assert state["sources"] == [real_id]
+    assert state["repondu"] is True
+    assert eval_traces[-1]["sources_invalides"] == ["inconnu-9999"]
+
+
+def test_fusion_prompt_systeme_exact(tmp_path: Path) -> None:
+    """Sous fusion : 1er segment sys-eval-fusion exact et reste identique à aucune."""
+
+    def _first_eval_segments(politique: str) -> list[dict]:
+        work_dir = tmp_path / politique
+        work_dir.mkdir(parents=True, exist_ok=True)
+        db_path, pages_by_num, emb = _build_test_index(work_dir)
+        responses = [
+            '{"requete": "hors-jeu"}',
+            '{"assez": true, "reponse": "OK.", "sources": []}',
+            '{"reponse": "OK.", "sources": []}',
+        ]
+        client = CachedLLMClient(
+            cache_path=work_dir / "llm.json",
+            max_calls=20,
+            sleep=lambda _: None,
+            fake_llm=FakeLLM(responses),
+        )
+        traces_dir = work_dir / "traces"
+        graph = build_agent_graph(
+            client, emb, db_path, pages_by_num, traces_dir, politique=politique
+        )
+        state = run_question(graph, "f_seg", "Question segments ?")
+        traces = _load_traces(traces_dir, state["trace_ids"])
+        eval_trace = next(tr for tr in traces if tr["node"] == "evaluer")
+        return eval_trace["segments"]
+
+    segs_aucune = _first_eval_segments("aucune")
+    segs_fusion = _first_eval_segments("fusion")
+
+    assert segs_fusion[0]["id"] == "sys-eval-fusion"
+    assert segs_fusion[0]["type"] == "system"
+    assert segs_fusion[0]["source"] == "prompt_evaluer_fusion"
+    assert segs_fusion[0]["text"] == PROMPT_EVALUER_FUSION_EXACT
+    assert segs_fusion[1:] == segs_aucune[1:]
+
+
+def _run_politique_case(
+    tmp_path: Path,
+    name: str,
+    politique: str,
+    qid: str,
+    question: str,
+    responses: list[str],
+) -> tuple[dict, list[dict]]:
+    """Exécute une question avec FakeLLM sous une politique et retourne état et traces.
+
+    Entrée : tmp_path (Path) ; name (str, sous-dossier) ; politique (str) ;
+    qid (str) ; question (str) ; responses (list[str] pour FakeLLM).
+    Comment : construit un index de test isolé, compile le graphe avec politique,
+    exécute run_question puis charge toutes les traces dans l'ordre d'appel.
+    Sortie : tuple (état final du graphe, liste des dicts de traces).
+    """
+    sub = tmp_path / f"{name}_{politique}"
+    sub.mkdir(parents=True, exist_ok=True)
+    db_path, pages_by_num, emb = _build_test_index(sub)
+    client = CachedLLMClient(
+        cache_path=sub / "llm.json",
+        max_calls=20,
+        sleep=lambda _: None,
+        fake_llm=FakeLLM(responses),
+    )
+    traces_dir = sub / "traces"
+    graph = build_agent_graph(client, emb, db_path, pages_by_num, traces_dir, politique=politique)
+    state = run_question(graph, qid, question)
+    return state, _load_traces(traces_dir, state["trace_ids"])
+
+
+def test_fusion2_premier_evaluer_identique_aucune(tmp_path: Path) -> None:
+    """H3 : sous fusion-2, le 1er prompt evaluer et son segment sys-eval égalent aucune."""
+    responses = [
+        '{"requete": "hors-jeu"}',
+        '{"assez": true, "action": null, "requete": null, "page": null}',
+        '{"reponse": "OK.", "sources": []}',
+    ]
+    _, traces_aucune = _run_politique_case(
+        tmp_path, "premier_eval", "aucune", "f2_p1", "Question 1er evaluer ?", responses
+    )
+    _, traces_f2 = _run_politique_case(
+        tmp_path, "premier_eval", "fusion-2", "f2_p1", "Question 1er evaluer ?", responses
+    )
+    eval_aucune = next(tr for tr in traces_aucune if tr["node"] == "evaluer")
+    eval_f2 = next(tr for tr in traces_f2 if tr["node"] == "evaluer")
+
+    assert eval_f2["prompt"] == eval_aucune["prompt"]
+    assert eval_f2["segments"][0]["id"] == "sys-eval"
+
+
+def test_fusion2_chemins(tmp_path: Path) -> None:
+    """H5 : les 3 chemins sous fusion-2 (assez au 1er, fusion au 2e, chercher aux 2)."""
+    # Sous-cas (a) : assez: true au 1er evaluer -> planifier, evaluer, repondre (3 appels)
+    responses_a = [
+        '{"requete": "hors-jeu"}',
+        '{"assez": true, "action": null, "requete": null, "page": null}',
+        '{"reponse": "Réponse cas A.", "sources": []}',
+    ]
+    _, traces_a_ref = _run_politique_case(
+        tmp_path, "cas_a", "aucune", "f2_a", "Question cas A ?", responses_a
+    )
+    state_a, traces_a = _run_politique_case(
+        tmp_path, "cas_a", "fusion-2", "f2_a", "Question cas A ?", responses_a
+    )
+    assert [tr["node"] for tr in traces_a] == ["planifier", "evaluer", "repondre"]
+    assert traces_a[-1]["prompt"] == traces_a_ref[-1]["prompt"]
+    assert state_a["reponse"] == "Réponse cas A."
+
+    # Sous-cas (b) : chercher, puis réponse fusionnée au 2e evaluer -> 3 appels, repondu=True
+    responses_b = [
+        '{"requete": "hors-jeu"}',
+        '{"assez": false, "action": "chercher", "requete": "penalty surface", "page": null}',
+        json.dumps({"assez": True, "reponse": "Réponse cas B.", "sources": []}),
+    ]
+    state_b, traces_b = _run_politique_case(
+        tmp_path, "cas_b", "fusion-2", "f2_b", "Question cas B ?", responses_b
+    )
+    assert [tr["node"] for tr in traces_b] == ["planifier", "evaluer", "evaluer"]
+    assert traces_b[1]["segments"][0]["id"] == "sys-eval"
+    assert traces_b[2]["segments"][0]["id"] == "sys-eval-fusion"
+    assert state_b["repondu"] is True
+    assert state_b["reponse"] == "Réponse cas B."
+
+    # Sous-cas (c) : chercher aux 2 evaluer -> planifier, evaluer, evaluer, repondre (4 appels)
+    responses_c = [
+        '{"requete": "hors-jeu"}',
+        '{"assez": false, "action": "chercher", "requete": "penalty surface", "page": null}',
+        '{"assez": false, "action": "chercher", "requete": "surface réparation", "page": null}',
+        '{"reponse": "Réponse cas C.", "sources": []}',
+    ]
+    state_c, traces_c = _run_politique_case(
+        tmp_path, "cas_c", "fusion-2", "f2_c", "Question cas C ?", responses_c
+    )
+    assert [tr["node"] for tr in traces_c] == ["planifier", "evaluer", "evaluer", "repondre"]
+    assert state_c["tours"] == MAX_TOURS
+    assert state_c["reponse"] == "Réponse cas C."
+
+
+def test_fusion2_repli_vers_repondre(tmp_path: Path) -> None:
+    """Sous fusion-2 : au 2e evaluer, assez=true sans réponse -> repli vers repondre."""
+    responses = [
+        '{"requete": "hors-jeu"}',
+        '{"assez": false, "action": "chercher", "requete": "penalty surface", "page": null}',
+        '{"assez": true}',
+        '{"reponse": "Réponse de repli fusion-2.", "sources": []}',
+    ]
+    state, traces = _run_politique_case(
+        tmp_path, "repli", "fusion-2", "f2_rep", "Question repli fusion-2 ?", responses
+    )
+    assert [tr["node"] for tr in traces] == ["planifier", "evaluer", "evaluer", "repondre"]
+    assert traces[1].get("repli_fusion") is None
+    assert traces[2].get("repli_fusion") is True
+    assert "repli_fusion" not in state["history"]
+    assert state["repondu"] is False
+    assert state["reponse"] == "Réponse de repli fusion-2."

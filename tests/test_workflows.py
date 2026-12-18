@@ -122,7 +122,7 @@ def test_workflow_agent_run_politique() -> None:
 
     assert p_input["type"] == "choice"
     assert p_input["default"] == "aucune"
-    assert p_input["options"] == ["aucune", "evaluer-m5"]
+    assert p_input["options"] == ["aucune", "evaluer-m5", "fusion", "fusion-2"]
 
     steps = _steps_by_name(wf)
     step = steps["Lancer l'agent LangGraph"]
@@ -131,4 +131,25 @@ def test_workflow_agent_run_politique() -> None:
     assert "inputs.politique" not in step["run"]
 
     upload = steps["Publier les résultats et traces"]
+    assert "agent-run-results-m3-fusion-2" in upload["with"]["name"]
+    assert "agent-run-results-m3-fusion" in upload["with"]["name"]
     assert "agent-run-results-m3-evaluer-m5" in upload["with"]["name"]
+
+
+def test_workflow_agent_run_cache_llm_repli() -> None:
+    """H5 : restore-keys du cache LLM contient le préfixe exact puis le repli llm-<os>-."""
+    wf = _load_workflow()
+    step = _steps_by_name(wf)["Restaurer le cache LLM"]
+    restore_lines = [
+        line.strip()
+        for line in step["with"]["restore-keys"].splitlines()
+        if line.strip()
+    ]
+    assert restore_lines == [
+        f"llm-${{{{ runner.os }}}}-${{{{ {LLM_HASH_FILES} }}}}-",
+        "llm-${{ runner.os }}-",
+    ]
+    assert (
+        step["with"]["key"]
+        == f"llm-${{{{ runner.os }}}}-${{{{ {LLM_HASH_FILES} }}}}-${{{{ github.run_id }}}}"
+    )
