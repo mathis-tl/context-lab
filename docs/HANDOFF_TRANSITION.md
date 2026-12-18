@@ -1,31 +1,31 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-18 (M6-LF1 exportateur Langfuse des 5 runs appariés prêt sur `m6-langfuse`, 0 appel API).
+Mis à jour : 2026-12-18 (M5e clos, Langfuse LF0 + LF1 terminés ; passage à la conception du site M6).
 
 
 
 ## 1. Ce qui s'est passé
 
-• **Sonde M6-LF0 vérifiée (run `50293678494`) :** l'envoi vers Langfuse Cloud EU a réussi (`usageDetails` `{"input": 4677, "output": 66}` et score `juge = faux` présents dans la trace téléchargée) ; seule la relecture API du script de sonde était fausse.
+• **M5e (PR #18, `36d5734`) :** politiques `fusion` et `fusion-2` ajoutées à l'agent ; résultats appariés notés par le juge. 3 résultats à égalité : `evaluer-m5` −14,0 %, `fusion` −43,7 % (4 baisses dues à 3 arrêts trop précoces au 1er `evaluer`), `fusion-2` −24,1 % (même note moyenne que la référence, 28/30 identiques).
 
-• **M6-LF1 (exportateur Langfuse) implémenté sans appel réseau :** création de `lab/langfuse_export.py` (`RUNS`, `indexer_tokens`, `preparer_run`, `preparer_tous_runs`, `plan_unites`, `exporter_question`, `main`), du workflow `.github/workflows/langfuse-export.yml` et de 8 tests (`tests/test_langfuse_export.py`, `tests/test_workflow_langfuse_export.py`).
-
-• **Documentation :** `docs/specs/spec-m6-site.md` complétée (§0 noté, §1 LF1 ajouté avec H1–H6 et règle d'envoi unique), `docs/STATE.md` et `docs/HANDOFF_TRANSITION.md` mis à jour.
+• **Langfuse (PR #19 `c37b237`, PR #20 `2ea17f9`) :** groupe de dépendances `obs` (installé seulement dans Actions, `.venv` local inchangé à 75 Mo), sonde LF0, exporteur LF1. 150 traces publiques envoyées une seule fois (run `50300681723`), 0 appel LLM, 957 unités sur 50 000.
 
 
 
 ## 2. Découvertes
 
-• **Résolution des artefacts `gh run download` :** `gh run download <id> -n <nom> -D artefacts/<id>` extrait directement `answers.jsonl` et `traces/` dans `artefacts/<id>/` ; `_resoudre_dossier_run` accepte `<run>/<artefact>/` et `<run>/` en repli.
+• **Caches Actions isolés par branche :** une comparaison appariée doit faire ses 2 runs sur la même branche (politique d'abord, puis référence).
 
-• **Reprise de tokens et budget Langfuse :** l'indexation croisée par `sha256(prompt + "\x00" + response)` sur les 5 runs résout les appels en cache (`usage: null`) sans conflit (26 conflits avec le prompt seul) vers les totaux attendus (`272 813` / `234 699` / `274 025` / `154 202` / `208 083`, `507` appels, `957` unités).
+• **Empreinte des appels en cache :** il faut `sha256(prompt + réponse)` et non le prompt seul (26 conflits de `output_tokens` entre runs avec le prompt seul).
+
+• **Langfuse :** `set_trace_as_public()` suffit (vérifié en navigation privée) ; les dates affichées sont celles de l'export ; le coût affiché est théorique.
 
 
 
 ## 3. Points en suspens
 
-• **Prochaine étape :** revue M6-LF1 par Opus, puis lancement de `langfuse-export.yml` dans Actions après accord de Mathis (**une seule fois** avec `envoyer=true`, car relancer crée des doublons d'observations) et contrôle du statut public d'une trace.
+• **Conception du site M6 avec Mathis** (nouvelle session) : voir `docs/STATE.md` §3. Aucun ticket M6 avant d'avoir fixé le concept.
 
-• **M6a en attente :** `.agent-work/TICKET-M6a-en-attente.md`.
+• **Captures Langfuse avant le 17/01/2027.**
 
 • **Tâches manuelles :** voir `docs/STATE.md` §4.
