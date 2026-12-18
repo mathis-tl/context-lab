@@ -212,6 +212,39 @@ def test_m5e_notes_figees() -> None:
     assert hausses == ["m07"]
 
 
+def test_m5e2_notes_figees() -> None:
+    """H1 : vérifie l'intégrité des 30 notes figées M5e2 et les écarts appariés vs aucune."""
+    questions_m3 = json.loads(Path("data/questions-m3.json").read_text(encoding="utf-8"))
+    qids_ordered = [str(q["id"]) for q in questions_m3]
+    expected_qids = set(qids_ordered)
+
+    notes_fusion2 = _charger_notes_figees(
+        Path("data/eval/judge-m5e2-notes.jsonl"),
+        "960b13f044d3ea35331f55ab7d7e521643a1d5496265330bef6e014008d7220c",
+        expected_qids,
+    )
+    notes_ref = _charger_notes_figees(
+        Path("data/eval/judge-m5e-ref-notes.jsonl"),
+        "94c77c693cbf66bee8e82688271bec3ceef90d295ec5bbbb095206a1e245f284",
+        expected_qids,
+    )
+
+    bareme = {"faux": 0, "partiel": 1, "juste": 2}
+    identiques = [qid for qid in qids_ordered if notes_fusion2[qid] == notes_ref[qid]]
+    baisses = [qid for qid in qids_ordered if bareme[notes_fusion2[qid]] < bareme[notes_ref[qid]]]
+    hausses = [qid for qid in qids_ordered if bareme[notes_fusion2[qid]] > bareme[notes_ref[qid]]]
+
+    assert len(identiques) == 28
+    assert baisses == ["m25"]
+    assert hausses == ["m07"]
+
+    moyenne_fusion2 = sum(bareme[notes_fusion2[qid]] for qid in qids_ordered) / len(qids_ordered)
+    moyenne_ref = sum(bareme[notes_ref[qid]] for qid in qids_ordered) / len(qids_ordered)
+    assert abs(moyenne_fusion2 - 1.4) < 1e-9
+    assert abs(moyenne_ref - 1.4) < 1e-9
+    assert abs(moyenne_fusion2 - moyenne_ref) < 1e-9
+
+
 def test_workflow_judge_probe_secret_limite() -> None:
     """Vérifie que secrets.GEMINI_API_KEY reste limité à l'env du pas d'exécution."""
     wf = _load_workflow()
