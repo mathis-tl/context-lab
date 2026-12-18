@@ -191,4 +191,19 @@ L'ordre des chunks est celui des segments `type == "chunk"` du contexte figé (`
   - ancres couvertes : 14/30 contre 15/30 en référence (perdue : `m25` ; aucune gagnée) ; 13 réponses identiques au texte de référence (~17 nouveaux appels attendus au juge).
 - **Snapshot figé :** `data/eval/m5e2-answers.jsonl` (30 lignes, sha256 `ead5e11063a1ba4e2d419194345808399f46f011ec7ff46983feeb268153ae04`).
 - **`.github/workflows/judge-probe.yml` :** ajout du choix `m5e2` dans `inputs.jeu` (`options: [m2, m3, m5d, m5d-ref, m5e, m5e-ref, m5e2]`, défaut `m2` inchangé), sans autre modification. Couvert par `test_workflow_judge_probe_entree_jeu` et `test_m5e2_answers_fige` (`tests/test_workflow_judge_probe.py`).
-- **Prochaine étape :** run du juge `judge-probe.yml` (`jeu=m5e2`) lancé par Opus après accord de Mathis.
+
+### M5e5 — Clôture (local, 0 appel API)
+
+- **Notes `fusion-2` figées (H1) :** run `judge-probe.yml` `49847272494` (`jeu=m5e2`), figé dans `data/eval/judge-m5e2-notes.jsonl` (sha256 `960b13f044d3ea35331f55ab7d7e521643a1d5496265330bef6e014008d7220c`, 30 lignes, 30 notes non nulles, 15 lues dans le cache du juge : 16 `juste`, 10 `partiel`, 4 `faux`, moyenne `1,400`). Comparaison appariée contre `data/eval/judge-m5e-ref-notes.jsonl` (`49761904471`, 16 `juste`, 10 `partiel`, 4 `faux`, moyenne `1,400`) : 28 notes identiques sur 30, 1 baisse (`m25` : `partiel` → `faux`), 1 hausse (`m07` : `faux` → `partiel`). Couvert par `test_m5e2_notes_figees` (`tests/test_workflow_judge_probe.py`).
+- **Clôture de M5 — 3 résultats à égalité (décision de Mathis du 16/12) :**
+
+```
+politique    mécanisme                                         tokens de prompt   notes identiques   baisses / hausses   note moyenne (référence)
+evaluer-m5   pert-08 au 1er evaluer + suppression du 3e evaluer     −14,0 %          28 / 30              2 / 0              1,333 (1,400)
+fusion       evaluer rédige la réponse dès qu'il dit « assez »      −43,7 %          25 / 30              4 / 1              1,333 (1,400)
+fusion-2     idem, mais seulement au 2e evaluer                     −24,1 %          28 / 30              1 / 1              1,400 (1,400)
+```
+
+- **Références appariées :** `evaluer-m5` contre le run `48791250354` (`data/eval/judge-m5d-ref-notes.jsonl`) ; `fusion` et `fusion-2` contre le run `49628970257` (`data/eval/judge-m5e-ref-notes.jsonl`).
+- **Lecture :** `fusion-2` garde la qualité, `fusion` montre le coût d'une réponse trop précoce au 1er `evaluer`, et la question `m25` baisse dans les 3 politiques (question la plus fragile du jeu).
+- **Prochaine étape :** PR `m5e-fusion` → `main`, puis conception du site M6 avec Mathis.

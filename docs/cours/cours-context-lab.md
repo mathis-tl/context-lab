@@ -468,7 +468,24 @@ Notes du juge : sans politique, 17 `juste`, 8 `partiel`, 5 `faux`, note moyenne 
 
 Les deux baisses passent de `partiel` à `faux`. `m25` est la bascule risquée : sans les chunks filtrés, l'agent a cru en savoir assez, n'a pas cherché, et les passages nécessaires à la réponse n'étaient pas dans son contexte. C'est un vrai coût de la politique. `m13` fait partie des 5 questions instables de M4, dont la note change même sans retirer de chunk. Son changement passe aussi par une recherche supplémentaire, pas par une information perdue. Elle est probablement du bruit, sans qu'on puisse le prouver sur un seul run.
 
-### 9.9 Les pistes écartées en M5 et pourquoi
+### 9.9 M5e : fusionner évaluer et répondre
+
+**L'idée : éviter la double lecture du même contexte.** Après une recherche, l'agent lit tous ses chunks dans l'étape `evaluer` pour décider s'il en sait assez. Quand il répond « assez », l'étape suivante `repondre` relit exactement les mêmes chunks pour rédiger la réponse. Dans la référence sans politique, cette double lecture se produit sur les 30 questions sur 30. En demandant à `evaluer` de rédiger directement la réponse dès qu'il juge le contexte suffisant, on économise un appel complet de rédaction sur le même contexte. Une sonde sur les traces de référence estimait ce gain à **−37,6 %** des tokens de prompt.
+
+**Le run `fusion` (−43,7 % de tokens, 4 baisses).** Sur 30 questions multi-étapes (run `49625494974` contre la référence appariée `49628970257`), `fusion` passe de 274 025 à 154 202 tokens de prompt (**−43,7 %**). Le juge donne 25 notes identiques sur 30, 4 baisses (`m16`, `m19`, `m20` passent de `juste` à `partiel` ; `m25` passe de `partiel` à `faux`) et 1 hausse (`m07` : `faux` → `juste`), soit une note moyenne de 1,333 contre 1,400. L'analyse des traces montre pourquoi 3 questions perdent un point : en fusionnant dès le 1er `evaluer`, 3 questions (`m16`, `m19`, `m20`) basculent de `chercher` à `assez` dès le 1er appel et s'arrêtent trop tôt, avant d'avoir trouvé tous les passages utiles.
+
+**La variante `fusion-2` (−24,1 % de tokens, qualité conservée).** Pour éviter cet arrêt trop précoce, `fusion-2` garde le 1er appel `evaluer` strictement identique à la référence et n'active la fusion qu'au 2e `evaluer`. Sur les mêmes 30 questions (run `49840083262` contre `49628970257`), `fusion-2` passe de 274 025 à 208 083 tokens de prompt (**−24,1 %**). Le juge donne **28 notes identiques sur 30**, 1 baisse (`m25` : `partiel` → `faux`) et 1 hausse (`m07` : `faux` → `partiel`), avec une note moyenne inchangée à **1,400** (16 `juste`, 10 `partiel`, 4 `faux` dans les deux cas).
+
+**Tableau comparatif des 3 résultats appariés :**
+
+```
+politique    mécanisme                                         tokens de prompt   notes identiques   baisses / hausses   note moyenne (référence)
+evaluer-m5   pert-08 au 1er evaluer + suppression du 3e evaluer     −14,0 %          28 / 30              2 / 0              1,333 (1,400)
+fusion       evaluer rédige la réponse dès qu'il dit « assez »      −43,7 %          25 / 30              4 / 1              1,333 (1,400)
+fusion-2     idem, mais seulement au 2e evaluer                     −24,1 %          28 / 30              1 / 1              1,400 (1,400)
+```
+
+### 9.10 Les pistes écartées en M5 et pourquoi
 
 **Réordonner les chunks** : 0 token gagné, seule la qualité peut bouger. Hors du but principal.
 
@@ -484,9 +501,16 @@ Les deux baisses passent de `partiel` à `faux`. `m25` est la bascule risquée :
 
 ### 10.1 La phrase-résultat
 
-**Sur 30 questions multi-étapes, la politique `evaluer-m5` réduit de 14 % les tokens de prompt de l'agent complet. 28 notes du juge sur 30 restent identiques, 2 baissent et aucune ne monte. Une seule baisse, `m25`, est clairement causée par la politique.**
+**Sur 30 questions multi-étapes, le projet établit trois compromis mesurés en comparaison appariée :**
 
-Le projet visait « à qualité égale, X % de tokens en moins ». La réponse honnête est : 14 % de tokens en moins, à qualité égale sur 28 questions sur 30, et avec un coût de qualité identifié sur une question. La mesure est appariée : mêmes requêtes, mêmes chunks de départ, seul le contexte de l'étape `evaluer` change.
+```
+politique    mécanisme                                         tokens de prompt   notes identiques   baisses / hausses   note moyenne (référence)
+evaluer-m5   pert-08 au 1er evaluer + suppression du 3e evaluer     −14,0 %          28 / 30              2 / 0              1,333 (1,400)
+fusion       evaluer rédige la réponse dès qu'il dit « assez »      −43,7 %          25 / 30              4 / 1              1,333 (1,400)
+fusion-2     idem, mais seulement au 2e evaluer                     −24,1 %          28 / 30              1 / 1              1,400 (1,400)
+```
+
+Le projet visait « à qualité égale, X % de tokens en moins ». La réponse honnête tient en trois points sur la courbe : `fusion-2` réduit les tokens de **24,1 %** à qualité moyenne égale (**1,400**, 28 notes sur 30 identiques) ; `evaluer-m5` réduit de **14,0 %** (28/30 identiques, 2 baisses) ; `fusion` pousse l'économie à **43,7 %** au prix de 4 baisses (dont 3 arrêts trop précoces au 1er `evaluer`). Chaque mesure est appariée grâce au cache : mêmes requêtes `planifier`, mêmes chunks de départ, seule la politique change.
 
 ### 10.2 Ce qui a marché
 
@@ -495,6 +519,8 @@ Le projet visait « à qualité égale, X % de tokens en moins ». La réponse h
 **Choisir la bonne mesure de qualité selon l'étape.** Pour `evaluer`, il suffit de comparer la décision, sans juge. C'est moins cher et sans bruit : 47 décisions sur 47 identiques en rejouant le contexte complet.
 
 **Supprimer le travail inutile avant de compresser.** Le 3e appel `evaluer`, ignoré par le graphe, représentait 8,8 % des tokens. Le retirer ne change aucune réponse.
+
+**Supprimer la double lecture du même contexte.** Quand `evaluer` répond « assez », `repondre` relisait exactement les mêmes chunks. Fusionner les deux au 2e `evaluer` (`fusion-2`) supprime cette double lecture sans perdre de qualité moyenne (28/30 notes identiques, −24,1 % de tokens).
 
 **Apparier les comparaisons grâce au cache.** Le cache servait à reprendre les runs interrompus. Il a aussi permis de supprimer le bruit de `planifier` et de rendre la comparaison finale propre, pour un coût réduit.
 
@@ -506,7 +532,7 @@ Le projet visait « à qualité égale, X % de tokens en moins ». La réponse h
 
 ### 10.4 Les limites
 
-L'échantillon est petit : 30 questions, un seul run apparié par politique. Sur 30 questions, une baisse pèse déjà 3,3 %.
+L'échantillon est petit : 30 questions, un seul run apparié par politique. Sur 30 questions, une baisse pèse déjà 3,3 %. La question `m25` baisse dans les 3 politiques (`evaluer-m5`, `fusion` et `fusion-2`) : c'est la question la plus fragile du jeu.
 
 Le juge est un modèle, calibré sur 49 notes humaines avec un kappa d'environ 0,8, donc bon mais pas parfait. Le bruit de répétition de l'agent et du juge est réel : 5 questions sur 30 ont une note instable.
 
@@ -558,7 +584,7 @@ Comparer un run réel à un ancien run mélange l'effet testé et le bruit. Ici,
 
 ## Chapitre 13. Chronologie résumée
 
-Le 26 novembre : présentation du projet. Du 27 au 28 novembre : M0, choix de la stack et sonde des quotas. Du 29 novembre au 2 décembre : M1, extraction du PDF, questions, chunking, choix du modèle d'embeddings. Du 3 au 4 décembre : M2, l'agent, 40 questions sur 40. Le 5 décembre : M3, choix et calibration du juge, 30 questions multi-étapes. Du 5 au 7 décembre : M4, 345 variantes d'ablation notées. Du 7 au 9 décembre : M5, politiques top-k, oracle, pertinence, puis découverte du poids de l'étape évaluer et mesure des 4 politiques M5c. Du 9 au 11 décembre : validation finale, avec l'implémentation de `evaluer-m5` dans l'agent, le run réel, le run de référence apparié et les notes du juge : 14 % de tokens en moins, 28 notes sur 30 identiques.
+Le 26 novembre : présentation du projet. Du 27 au 28 novembre : M0, choix de la stack et sonde des quotas. Du 29 novembre au 2 décembre : M1, extraction du PDF, questions, chunking, choix du modèle d'embeddings. Du 3 au 4 décembre : M2, l'agent, 40 questions sur 40. Le 5 décembre : M3, choix et calibration du juge, 30 questions multi-étapes. Du 5 au 7 décembre : M4, 345 variantes d'ablation notées. Du 7 au 9 décembre : M5, politiques top-k, oracle, pertinence, puis découverte du poids de l'étape évaluer et mesure des 4 politiques M5c. Du 9 au 11 décembre : validation finale, avec l'implémentation de `evaluer-m5` dans l'agent, le run réel, le run de référence apparié et les notes du juge : 14 % de tokens en moins, 28 notes sur 30 identiques. Du 15 au 16 décembre : M5e, politiques `fusion` (−43,7 % de tokens, 25/30 notes identiques, 4 baisses) et `fusion-2` (−24,1 % de tokens, 28/30 identiques, moyenne 1,400 conservée) mesurées en comparaison appariée, clôturant M5 sur 3 résultats à égalité.
 
 ---
 
