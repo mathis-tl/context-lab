@@ -16,6 +16,7 @@
 | Agent | LangGraph 1.2.24 | Imposé par `CLAUDE.md`. Python ≥ 3.10 (déclaré) | Sans objet | 31 (venv mesuré, 38 paquets) | https://pypi.org/pypi/langgraph/json ; https://pypi.org/project/langgraph/ | 2026-11-27 |
 | Site | Astro statique sur Vercel Hobby | Gratuit, aucun appel API à l'exécution (`results.json` seul) | Hobby : Fast Data Transfer 100 Go/mois ; Fast Origin Transfer 10 Go/mois ; 100 déploiements/jour ; 1 000 000 invocations de fonctions/mois. **Usage réservé « personal or non-commercial use »** (conditions Vercel, section 4) | n/a | https://vercel.com/docs/plans/hobby ; https://vercel.com/legal/terms | 2026-11-27 |
 | Exécution | GitHub Actions, dépôt public | Runners standard gratuits en dépôt public (formulation officielle : « remains free ») | Job : 6 h max ; workflow : 35 jours max ; cache : 10 Go par dépôt ; concurrence plan Free : 20 jobs ; rétention par défaut des artefacts : **non trouvée** | n/a | https://docs.github.com/en/actions/reference/limits ; https://docs.github.com/en/billing/concepts/product-billing/github-actions | 2026-11-27 |
+| Observabilité | Langfuse Cloud EU (`langfuse==5.3.0`, groupe `obs` Actions uniquement) | Visualisation de traces publiques sans appel LLM supplémentaire, licence MIT | Offre Hobby : 50 000 unités par mois, 30 jours de données visibles | 23 (venv mesuré, 13 paquets, hors `.venv` local) | https://langfuse.com/pricing | 2026-12-18 |
 
 ### Données envoyées à xAI (lu dans la FAQ sécurité de l'API)
 

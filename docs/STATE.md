@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-18 (M5e5 clos en local sur `m5e-fusion`, 0 appel API). Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-18 (M6-LF0 sonde Langfuse préparée en local sur `m6-langfuse`, 0 appel API). Ce fichier est écrasé sur place à chaque fin de tâche.
 
 
 
@@ -8,7 +8,7 @@ Mis à jour : 2026-12-18 (M5e5 clos en local sur `m5e-fusion`, 0 appel API). Ce 
 
 • **`origin/main` (`1dd3fc5`, PR #17) :** M0 (`b7eb3f4`), M1 (PR #4, `cc805f7`), M2 (PR #9, `6520b63`), M3 (PR #11, `ee31f16`), M4a+M4b (PR #13, `8ebcc7d`), M4c1 (PR #14, `03f1d4f`), M4c2 (PR #15, `0395504`), M5a + sonde M5b1 (PR #16, `65a141f`) et M5b2 + M5c + M5d (PR #17, `1dd3fc5`) fusionnés ; PR #12 : règles de style de la session Architecture.
 
-• **Jalon courant : M5 clos sur `m5e-fusion` (0 appel API) — 3 résultats à égalité :** `evaluer-m5` (−14,0 % de tokens de prompt, 28/30 notes identiques, 2 baisses / 0 hausse, moyenne 1,333 vs 1,400, réf. `48791250354`) ; `fusion` (−43,7 %, 25/30 identiques, 4 baisses / 1 hausse, moyenne 1,333 vs 1,400, réf. `49628970257`) ; `fusion-2` (−24,1 %, 28/30 identiques, 1 baisse `m25` / 1 hausse `m07`, moyenne 1,400 vs 1,400, réf. `49628970257`). Notes `fusion-2` figées dans `data/eval/judge-m5e2-notes.jsonl` (`49847272494`). M6a en attente (`.agent-work/TICKET-M6a-en-attente.md`).
+• **Jalon courant : M6 (Observabilité & Site) — sonde M6-LF0 prête sur `m6-langfuse` (0 appel API) :** `lab/langfuse_probe.py` et `.github/workflows/langfuse-probe.yml` prêts pour envoyer une trace d'agent (`m09-5.json` + note `judge-m3-notes.jsonl`) vers Langfuse Cloud EU (`langfuse==5.3.0` isolé dans le groupe `obs`, `.venv` local inchangé à 75 Mo). M5 clos à égalité sur 3 politiques (`evaluer-m5`, `fusion`, `fusion-2` ; notes `fusion-2` dans `data/eval/judge-m5e2-notes.jsonl`, réf. `49847272494`). M6a en attente (`.agent-work/TICKET-M6a-en-attente.md`).
 
 • **Résultat apparié M5d (référence avant M5e) :** `evaluer-m5` = `−14,0 %` de tokens de prompt vs `aucune` (runs `48514512376` vs `48791250354`), 28/30 notes du juge identiques (juges `48781563816` et `48801775474`, `data/eval/judge-m5d-notes.jsonl` et `judge-m5d-ref-notes.jsonl`).
 
@@ -36,11 +36,13 @@ Mis à jour : 2026-12-18 (M5e5 clos en local sur `m5e-fusion`, 0 appel API). Ce 
 
 **6.** **[docs/specs/spec-m5-politiques.md](docs/specs/spec-m5-politiques.md)** : politiques M5a–M5d3 et politiques `fusion` / `fusion-2` M5e (§11).
 
+**7.** **[docs/specs/spec-m6-site.md](docs/specs/spec-m6-site.md)** : sonde Langfuse LF0 (§0) et site statique M6.
+
 
 
 ## 3. Prochaine étape
 
-**1.** **PR `m5e-fusion` → `main`**, puis conception du site M6 avec Mathis (aucun ticket M6 avant).
+**1.** **Revue M6-LF0 et lancement dans Actions (`langfuse-probe.yml`)** après accord de Mathis, puis conception du site M6.
 
 **2.** **M6a en attente :** site statique Astro sur Vercel (`.agent-work/TICKET-M6a-en-attente.md`).
 
