@@ -1,0 +1,69 @@
+name: langfuse-export
+
+# Export M6-LF1 des 5 runs appariés de M5 vers Langfuse Cloud (EU), sans appel LLM.
+# Déclenchement manuel uniquement ; envoyer=false vérifie artefacts et plan à blanc.
+
+on:
+  workflow_dispatch:
+    inputs:
+      envoyer:
+        description: "Envoyer réellement les 150 traces vers Langfuse (défaut false : plan seul)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  langfuse-export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v7
+
+      - name: Installer uv
+        uses: astral-sh/setup-uv@v10.4.0
+
+      - name: Installer Python 3.12
+        run: uv python install 3.12
+
+      - name: Installer les dépendances (groupes dev et obs)
+        run: uv sync --group dev --group obs
+
+      - name: Télécharger les artefacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 48791250354 -n agent-run-results-m3 -D artefacts/48791250354
+          gh run download 48514512376 -n agent-run-results-m3-evaluer-m5 -D artefacts/48514512376
+          gh run download 49628970257 -n agent-run-results-m3 -D artefacts/49628970257
+          gh run download 49625494974 -n agent-run-results-m3-fusion -D artefacts/49625494974
+          gh run download 49840083262 -n agent-run-results-m3-fusion-2 -D artefacts/49840083262
+
+      - name: Vérifier les artefacts et totaux de tokens
+        env:
+          LANGFUSE_EXPORT_DIR: artefacts
+        run: uv run pytest tests/test_langfuse_export.py -q
+
+      - name: Exporter les traces vers Langfuse
+        env:
+          ENVOYER: ${{ inputs.envoyer }}
+          LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+          LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          LANGFUSE_BASE_URL: https://cloud.langfuse.com
+        run: |
+          if [ "$ENVOYER" = "true" ]; then
+            uv run python -m lab.langfuse_export --artefacts artefacts --envoyer
+          else
+            uv run python -m lab.langfuse_export --artefacts artefacts
+          fi
+
+      - name: Publier le résumé de l'export Langfuse
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: langfuse-export
+          path: results/langfuse-export/

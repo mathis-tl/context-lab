@@ -27,3 +27,43 @@
 • `.github/workflows/langfuse-probe.yml` : `workflow_dispatch` seul, `permissions: contents: read`, `timeout-minutes: 10`, `uv sync --group dev --group obs`, artefact `langfuse-probe` (`if: always()`), aucun cache.
 
 • Tests (`check.sh`, sans réseau ni paquet `langfuse`) : `test_langfuse_probe_construit_trace`, `test_langfuse_probe_relecture_reessaie`, `test_langfuse_probe_trace_invalide`, `test_obs_hors_sync_local` (`tests/test_langfuse_probe.py`) et `test_workflow_langfuse_probe` (`tests/test_workflow_langfuse_probe.py`).
+
+> **Note de clôture LF0 (run `50293678494`) :** la sonde a validé l'envoi vers Langfuse Cloud EU ; la relecture automatique par l'API du script était fausse (le téléchargement manuel de la trace a montré `usageDetails` `{"input": 4677, "output": 66}` et le score catégoriel `juge = faux`), aussi la boucle de relecture n'est pas reprise dans LF1.
+
+## 1. Export Langfuse (LF1)
+
+**But :** envoyer vers Langfuse Cloud (projet EU) les 150 traces des 5 runs appariés de M5 (30 questions × 5 runs), sans aucun appel au LLM ni modification de `data/` ou `agent/`, afin d'obtenir une trace publique par question et par run avec ses générations, tokens, étiquettes par politique et note du juge.
+
+**Règle d'exploitation — un seul envoi :** LF1 ne doit être lancé avec `envoyer=true` qu'**une seule fois** (après accord de Mathis). Bien que `trace_id` soit déterministe (`seed="context-lab-{run_id}-{qid}"`), relancer l'export crée des doublons d'observations sur la même trace.
+
+### Runs exportés
+
+| Run | Politique | Artefact | Notes du juge (`data/eval/`) |
+| --- | --- | --- | --- |
+| `48791250354` | `aucune` | `agent-run-results-m3` | `judge-m5d-ref-notes.jsonl` |
+| `48514512376` | `evaluer-m5` | `agent-run-results-m3-evaluer-m5` | `judge-m5d-notes.jsonl` |
+| `49628970257` | `aucune` | `agent-run-results-m3` | `judge-m5e-ref-notes.jsonl` |
+| `49625494974` | `fusion` | `agent-run-results-m3-fusion` | `judge-m5e-notes.jsonl` |
+| `49840083262` | `fusion-2` | `agent-run-results-m3-fusion-2` | `judge-m5e2-notes.jsonl` |
+
+### Hypothèses et preuves
+
+• **H1 (artefacts disponibles) :** mesuré via `gh api`, les 5 artefacts pèsent de 243 à 407 Ko et expirent entre le 2027-03-10 et le 2027-03-16. Téléchargés dans Actions par `gh run download <id> -n <nom> -D artefacts/<id>`.
+
+• **H2 (reprise des tokens en cache — empreinte `sha256(prompt + "\\x00" + response)`) :** un même prompt envoyé en direct dans plusieurs runs (caches séparés par branche) a produit des réponses différentes, donc des `output_tokens` différents (26 conflits sur les 5 artefacts avec la clé `sha256(prompt)` seule). Avec l'empreinte `sha256(prompt + "\\x00" + response)` sur les 5 runs (113, 108, 112, 78 et 96 traces ; dont 69, 0, 30, 0 et 76 appels avec `usage: null`) : 0 conflit et 0 trace en cache sans origine. Totaux de `prompt_tokens` attendus inchangés (`272 813` / `234 699` / `274 025` / `154 202` / `208 083`), car les `prompt_tokens` d'un même prompt ne diffèrent jamais. Couvert par `test_export_totaux_reels` (interrupteur strict dans Actions), `test_export_refuse_origine_absente`, `test_export_refuse_conflit_tokens` et `test_export_meme_prompt_reponses_differentes`.
+
+• **H3 (ordre des appels) :** `answers.jsonl` fournit `trace_ids` dans l'ordre exact d'exécution ; `preparer_run` suit cette liste sans trier les fichiers. Couvert par `test_export_prepare_fixture`.
+
+• **H4 (notes du juge) :** chaque fichier de notes contient 30 lignes toutes dotées d'une `note` non nulle (`qid, note, justification, texte_brut, from_cache`). `preparer_run` lève `ValueError` si une note manque.
+
+• **H5 (SDK `langfuse==5.3.0`) :** éprouvé par le run sonde `50293678494`. Utilise `create_trace_id(seed=...)`, `propagate_attributes(trace_name, session_id, tags, metadata)`, `start_as_current_observation(trace_context, name="agent", as_type="agent", ...)`, `racine.start_observation(..., as_type="generation", model=AGENT_LLM["model"], usage_details, metadata)` suivi de `.end()`, puis `score_trace(name="juge", value, data_type="CATEGORICAL", comment)` et `set_trace_as_public()`. Le fait que `set_trace_as_public()` suffise seul sera vérifié sur une trace après l'export. Couvert par `test_export_question_fakeclient` et `test_export_sans_envoyer_aucun_import`.
+
+• **H6 (coût) :** 1 trace + 1 racine + 1 score par question + 1 observation par appel = `150 + 150 + 507 + 150 = 957` unités sur les 50 000 du mois (offre Hobby). Affiché avant tout envoi. Couvert par `test_export_plan_unites`.
+
+### Fichiers et tests
+
+• `lab/langfuse_export.py` : `RUNS`, `indexer_tokens`, `preparer_run`, `preparer_tous_runs`, `plan_unites`, `exporter_question`, `main` (`--artefacts`, `--envoyer`, écrit `results/langfuse-export/summary.json`). `import langfuse` strictement limité à `main()`.
+
+• `.github/workflows/langfuse-export.yml` : `workflow_dispatch` avec booléen `envoyer` (défaut `false`), `permissions: contents: read, actions: read`, `timeout-minutes: 15`, `uv sync --group dev --group obs`, téléchargement des 5 artefacts via `GH_TOKEN`, vérification `LANGFUSE_EXPORT_DIR=artefacts`, export conditionnel avec secrets bornés au seul pas d'export, artefact `langfuse-export` (`if: always()`), aucun cache.
+
+• Tests (`tests/test_langfuse_export.py`, `tests/test_workflow_langfuse_export.py`) : `test_export_prepare_fixture`, `test_export_refuse_origine_absente`, `test_export_refuse_conflit_tokens`, `test_export_meme_prompt_reponses_differentes`, `test_export_question_fakeclient`, `test_export_plan_unites`, `test_export_sans_envoyer_aucun_import`, `test_export_totaux_reels` (interrupteur strict sur `LANGFUSE_EXPORT_DIR`) et `test_workflow_langfuse_export`.
