@@ -1,0 +1,42 @@
+name: langfuse-probe
+
+# Sonde M6-LF0 : envoi d'une trace d'agent vers Langfuse Cloud (EU) sans appel LLM.
+# Déclenchement manuel uniquement, sans entrée ni cache.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  langfuse-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v7
+
+      - name: Installer uv
+        uses: astral-sh/setup-uv@v10.4.0
+
+      - name: Installer Python 3.12
+        run: uv python install 3.12
+
+      - name: Installer les dépendances (groupes dev et obs)
+        run: uv sync --group dev --group obs
+
+      - name: Envoyer la trace sonde vers Langfuse
+        env:
+          LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+          LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          LANGFUSE_BASE_URL: https://cloud.langfuse.com
+        run: uv run python -m lab.langfuse_probe
+
+      - name: Publier le résumé de la sonde Langfuse
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: langfuse-probe
+          path: results/langfuse-probe/
+          if-no-files-found: error

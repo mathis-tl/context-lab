@@ -12,6 +12,7 @@ dev = [
 ]
 extract = ["pdfplumber"]
 embed = ["fastembed", "tokenizers"]
+obs = ["langfuse==5.3.0"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
