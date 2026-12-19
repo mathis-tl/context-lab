@@ -80,21 +80,21 @@
 
 ## 2. Concept du site (validé par Mathis le 19/12)
 
-**Forme :** une page unique (Astro statique, Vercel Hobby) qui lit `results.json` seul, sans appel API. Projet présenté comme une recherche. Titre : « Moins de contexte, même qualité : trois façons mesurées d'alléger un agent RAG, et ce qu'elles coûtent ». Public : recruteurs (haut de page court, 2 définitions : « agent RAG », « token ») et ingénieurs (méthode, traces).
+**Forme :** une page unique (Astro statique, Vercel Hobby) qui lit `results.json` seul, sans appel API. Projet présenté comme une recherche. Titre : « ContextLab : mesurer ce qui sert vraiment dans le contexte d'un agent RAG » (`<title>` « ContextLab — mesurer ce qui sert dans le contexte d'un agent RAG »). Public : recruteurs (haut de page court, 2 définitions : « agent RAG », « token ») et ingénieurs (méthode, traces).
 
 ### Les 6 écrans
 
-• **Écran 1, promesse :** 3 chiffres côte à côte, tokens de prompt vs référence `aucune` : `evaluer-m5` −14,0 % (28/30 notes identiques), `fusion` −43,7 % (25/30), `fusion-2` −24,1 % (28/30, même note moyenne).
+• **Écran 1, Le projet (« Le projet : un agent et son banc d'essai ») :** en-tête `ContextLab`, bloc `.texte-projet` (version technique par défaut et bouton `T` « Version non-tech » interpolant `results.projet` sans gras), 2 définitions (« Agent RAG », « Token ») et schéma animé `.schema-projet` en 4 pas sur une question démo réelle (`qidDemo` choisie au build comme celle ayant le plus de retraits).
 
-• **Écran 2, graphique central qualité / tokens :** 4 points (référence + 3 politiques), cliquables vers leur fiche.
+• **Écran 2, Résultats (« Trois façons d'alléger l'agent, comparées ») :** sous-titre « Moins de contexte, même qualité ? », grille `.grille-resultats` à 2 colonnes dès `1100 px` (3 cartes politiques empilées à gauche : `evaluer-m5` −14,0 % / 28/30, `fusion` −43,7 % / 25/30, `fusion-2` −24,1 % / 28/30 ; graphique qualité / tokens à droite) et pied `.pied-resultats` (« Voir la preuve ↓ » vers `#ecran-5`).
 
-• **Écran 3, pourquoi on peut alléger :** barre horizontale des 187 retraits de chunk testés en M4 (44 `chunk_id` distincts) groupés en 38 utiles (`15 141` tokens, 20,3 %), 144 neutres (`57 461` tokens, 77,0 %) et 5 gênants (`2 049` tokens, 2,7 %), avec bouton « Retirer les neutres » (touche `N`) ne laissant que 23,0 % des tokens testés et avertissement « Mesuré un chunk à la fois ».
+• **Écran 3, « Beaucoup de chunks ne changent rien » :** barre horizontale des 187 retraits de chunk testés en M4 (44 `chunk_id` distincts) groupés en 38 utiles (`15 141` tokens, 20,3 %), 144 neutres (`57 461` tokens, 77,0 %) et 5 gênants (`2 049` tokens, 2,7 %), avec bouton « Retirer les neutres » (touche `N`) ne laissant que 23,0 % des tokens testés et avertissement « Mesuré un chunk à la fois ».
 
-• **Écran 4, 3 fiches « ce que ça coûte » :** mécanisme en une phrase, gain, coût honnête (ex. `fusion` : 5 notes changées dont 3 arrêts trop précoces au 1er `evaluer`), capture Langfuse.
+• **Écran 4, « Ce que chaque méthode fait perdre » :** 3 fiches, mécanisme en une phrase, gain, coût honnête (ex. `fusion` : 5 notes changées dont 3 arrêts trop précoces au 1er `evaluer`), capture Langfuse.
 
-• **Écran 5, grille de preuves (pièce maîtresse) :** 30 questions × 5 runs, case colorée par la note du juge, clic vers la trace publique Langfuse (150 traces de LF1).
+• **Écran 5, « Les preuves, question par question » :** grille 30 questions × 5 runs, case colorée par la note du juge, clic vers la trace publique Langfuse (150 traces de LF1).
 
-• **Écran 6, méthode et limites :** juge calibré (accord `0,949`, kappa `0,809` en M2), bruit M4b, 30 questions seulement, coût Langfuse théorique vs coût réel nul, pistes écartées.
+• **Écran 6, « Méthode et limites » :** juge calibré (accord `0,949`, kappa `0,809` en M2), bruit M4b, 30 questions seulement, coût Langfuse théorique vs coût réel nul, pistes écartées.
 
 ### Décisions en suspens
 
@@ -158,9 +158,9 @@
 
 • `tests/test_build_results.py` (12 tests dans `check.sh`) : `test_results_paires_chiffres_figes`, `test_results_150_urls_traces`, `test_results_notes_egales_data_eval`, `test_results_chunks_m4`, `test_results_tokens_par_run`, `test_build_results_deterministe_fixture`, `test_build_results_sans_reseau`, `test_build_results_refuse_url_manquante`, `test_results_poids_borne`, `test_build_results_projet`, `test_build_results_projet_fichier_a_jour`, `test_build_results_projet_cles_existantes`.
 
-## 5. Maquette & écrans 2–3 du site (M6-M1 à M6-E3)
+## 5. Maquette & squelette du site (M6-M1 à M6-S1)
 
-**But :** valider la direction artistique néo-brutaliste minimaliste sur une page Astro statique réelle : 6 sections plein écran avec accroche au scroll, écran 1 complet alimenté par `data/site/results.json`, écran 2 (« Qualité contre tokens ») en SVG inline, écran 3 (« Pourquoi on peut alléger ») en barre proportionnelle interactive, mascotte surligneur jaune sur rail latéral, écrans 4 à 6 en cadres « À venir ».
+**But :** valider la direction artistique néo-brutaliste minimaliste sur une page Astro statique réelle : 6 sections plein écran avec accroche au scroll, écran 1 (« Le projet » : texte technique / bouton `T` non-tech interpolé depuis `results.projet` + définitions + cadre « Schéma animé du projet »), écran 2 (« Résultats » : 3 cartes politiques à gauche et graphique SVG à droite dans `.grille-resultats`, bouton « Voir la preuve ↓ » dans `.pied-resultats`), écran 3 (« Beaucoup de chunks ne changent rien ») en barre proportionnelle interactive, mascotte surligneur jaune sur rail latéral, écrans 4 à 6 en cadres « À venir ».
 
 ### Arborescence `site/`
 
@@ -168,13 +168,13 @@
 
 • `site/astro.config.mjs` (`output: "static"`, `integrations: []`).
 
-• `site/src/styles/global.css` : pile typographique système uniquement, `--rayon: 0` (zéro coin arrondi), famille `.carte` (contour 2 px, ombre dure) et famille `.cadre-coins` (`border: 1px solid`, `--coin: 18px`, `--coin-epais: 3px`, 8 `linear-gradient` en `background-image`, `background-repeat: no-repeat`, sans ombre), `scroll-snap-type: y mandatory` sur `html`, `min-height: 100svh` et `scroll-snap-align: start` sur `.ecran`, styles de l'écran 2 (`.point-lien:focus-visible`, transition `600 ms` sur `.point-methode`), styles de l'écran 3 (`.zone-barre`, `.libelle-barre`, `.barre-chunks` de hauteur `--hauteur-barre: 72px`, `.reste-barre`, `.groupe-chunks` et `.bloc-chunk` en `flex-basis: 0` avec `transition: flex-grow 700ms ease`, neutre en gris plein `var(--chunk-neutre)` sans hachure, `.barre-chunks[data-barre="sans-neutres"][data-rempli="false"]` à `flex-grow: 0 !important`, `.btn-retirer:focus-visible`), `@media (prefers-reduced-motion: reduce)` (`scroll-behavior: auto`, animations désactivées, mascotte, points de l'écran 2 et `.bloc-chunk` / `.groupe-chunks` de l'écran 3 figés).
+• `site/src/styles/global.css` : pile typographique système uniquement, `--rayon: 0` (zéro coin arrondi), famille `.carte` (contour 2 px, ombre dure) et famille `.cadre-coins` (`border: 1px solid`, `--coin: 18px`, `--coin-epais: 3px`, 8 `linear-gradient` en `background-image`, `background-repeat: no-repeat`, sans ombre), `scroll-snap-type: y mandatory` sur `html`, `min-height: 100svh` et `scroll-snap-align: start` sur `.ecran`, styles de l'écran 2 (`.sous-titre-ecran`, `.grille-resultats` en 2 colonnes dès `1100 px`, `.pied-resultats`, `.point-lien:focus-visible`, transition `600 ms` sur `.point-methode`), styles de l'écran 3 (`.zone-barre`, `.libelle-barre`, `.barre-chunks` de hauteur `--hauteur-barre: 72px`, `.reste-barre`, `.groupe-chunks` et `.bloc-chunk` en `flex-basis: 0` avec `transition: flex-grow 700ms ease`, neutre en gris plein `var(--chunk-neutre)` sans hachure, `.barre-chunks[data-barre="sans-neutres"][data-rempli="false"]` à `flex-grow: 0 !important`, `.btn-retirer:focus-visible`), `@media (prefers-reduced-motion: reduce)` (`scroll-behavior: auto`, animations désactivées, mascotte, points de l'écran 2 et `.bloc-chunk` / `.groupe-chunks` de l'écran 3 figés).
 
 • `site/src/components/Mascotte.astro` : surligneur jaune en `<svg aria-hidden="true" role="presentation">` fixé à droite dans `#mascotte-rail`, déplacé en `requestAnimationFrame` sur `scroll` (position verticale proportionnelle à la progression, décalage horizontal `sin(progression × 6π) × 14 px`, immobile sans JS ou sous `prefers-reduced-motion`).
 
-• `site/src/pages/index.astro` : importe `../../../data/site/results.json` à la construction, associe chaque `paires[].politique` via `NOMS_METHODES` (lève `Error` si absente) aux noms parlants (« Le tri », « Le raccourci », « Le raccourci prudent ») et à leur mécanisme (`.mecanisme`), formate `delta_tokens_pct` via `toLocaleString("fr-FR", {minimumFractionDigits: 1})` avec signe moins typographique `−` face à « l'agent de base », place le code technique en bas de carte (`.code-technique`), affiche les 2 cartes « En clair » (« Agent RAG », « Token ») en `.cadre-coins`, les 3 cartes politiques en `.carte`, le bouton « Voir la preuve ↓ » (`5` → `#ecran-5`), les écrans 2 et 3 complets et les sections `ecran-4` à `ecran-6` en `.cadre-coins.carte-a-venir`.
+• `site/src/pages/index.astro` : importe `../../../data/site/results.json` à la construction, associe chaque `paires[].politique` via `NOMS_METHODES` (lève `Error` si absente) aux noms parlants (« Le tri », « Le raccourci », « Le raccourci prudent ») et à leur mécanisme (`.mecanisme`), formate `delta_tokens_pct` via `toLocaleString("fr-FR", {minimumFractionDigits: 1})` avec signe moins typographique `−` face à « l'agent de base », place le code technique en bas de carte (`.code-technique`), affiche en écran 1 `.texte-projet` (bouton `.btn-version` `T` caché sans JS + `.version-technique` et `.version-simple` interpolées depuis `results.projet`, script inline `<= 20` lignes), les 2 cartes « En clair » (« Agent RAG », « Token ») en `.cadre-coins` et 1 `.cadre-coins.carte-a-venir` (« Schéma animé du projet »), en écran 2 `.grille-resultats` (3 `.carte-politique` empilées + `.cadre-graphique`) et `.pied-resultats` (« Voir la preuve ↓ », `5` → `#ecran-5`), l'écran 3 complet et les sections `ecran-4` à `ecran-6` en `.cadre-coins.carte-a-venir`.
 
-### Écran 2 — « Qualité contre tokens » (M6-E2)
+### Écran 2 — « Trois façons d'alléger l'agent, comparées » (M6-E2 / M6-S1)
 
 • **Graphique SVG inline (`viewBox="0 0 640 400"`, `role="img"`, `aria-label`, dans `.cadre-coins`) :** aucun script pour le dessiner ; généré au build depuis `results.paires` (`tokens_prompt`, `tokens_prompt_reference`, `note_moyenne`, `note_moyenne_reference`, `notes_identiques`, `delta_tokens_pct`).
 
@@ -184,7 +184,7 @@
 
 • **Animation :** script inline de moins de 20 lignes (`IntersectionObserver`) qui fait glisser les 3 points depuis l'abscisse de la référence vers leur place en `600 ms` au premier affichage de `#ecran-2` ; sans JS ou sous `prefers-reduced-motion: reduce`, les points restent directement à leur place.
 
-### Écran 3 — « Pourquoi on peut alléger » (M6-E3 / M6-E3c)
+### Écran 3 — « Beaucoup de chunks ne changent rien » (M6-E3 / M6-E3c / M6-S1)
 
 • **Deux barres proportionnelles à même échelle (`.cadre-coins.cadre-barre`) :**
   1) Barre du haut (`data-barre="complet"`, libellé « Tous les retraits testés ») : 3 groupes `.groupe-chunks` (`utile`, `neutre`, `genant`) contenant les 187 `<span class="bloc-chunk" data-statut="...">` lus dans `results.chunks.retraits`, avec `flex-grow` égal à `tokens` (`flex-basis: 0`), hauteur `--hauteur-barre` (`72 px`), séparation `1 px` de fond blanc et `title` « `<chunk_id>`, question `<qid>` : `<tokens>` tokens ». Elle reste intacte au clic.
@@ -202,7 +202,9 @@
 
 ### Tests et limites assumées
 
-• `tests/test_site.py` (23 tests dans `check.sh`) : `test_site_scroll_snap` (H1), `test_site_six_sections` (H2), `test_site_reduced_motion` (H3), `test_site_sans_appel_externe` (H4), `test_site_chiffres_depuis_results` (H5), `test_site_dependances` (H6), `test_site_mascotte` (H7), `test_site_sans_coins_arrondis` (M6-M2 H1), `test_site_cadre_coins_css` (M6-M2 H2), `test_site_cadre_coins_usage` (M6-M2 H3, mis à jour à 8 `.cadre-coins`), `test_site_noms_methodes` (M6-M3 H1), `test_site_noms_couvrent_results` (M6-M3 H2), `test_site_code_technique_secondaire` (M6-M3 H3), `test_site_reference_renommee` (M6-M3 H4), `test_site_couleurs_politiques` (M6-E2 H1), `test_site_ecran2_donnees` (M6-E2 H2), `test_site_ecran2_structure` (M6-E2 H3, écrans 4 à 6), `test_site_ecran2_mouvement` (M6-E2 H4), `test_site_ecran3_donnees` (M6-E3 H1), `test_site_ecran3_structure` (M6-E3/E3c H2), `test_site_ecran3_deux_barres` (M6-E3c H1-H3), `test_site_ecran3_couleurs` (M6-E3b H2), `test_site_ecran3_mouvement` (M6-E3/E3c H4, borne à 30 lignes).
+• **Écran 1, Le projet (« Le projet : un agent et son banc d'essai ») :** `site/src/pages/index.astro` choisit au build `qidDemo` (max de retraits dans `results.chunks.retraits`, première en cas d'égalité), `blocsDemo`, `questionDemo` et `noteRef` (run `politique === "aucune"`). Le cadre `article.cadre-coins.schema-projet` (`h3.sr-seulement`, `ol.pas-schema` 4 colonnes / 2×2 sous `800 px`, flèches `→` en CSS) affiche : 1) « Le règlement » (pile de feuilles → 12 barres représentatives), 2) « L'agent » (4 pastilles `planifier → récupérer (k chunks) → évaluer → répondre`), 3) « Le contexte reçu » (`blocsDemo` en `.bloc-schema`), 4) « Le banc d'essai » (retrait des `neutre` en `flex-grow` + `note du juge : {noteRef}`), puis `questionDemo` tronquée à 2 lignes (`title` complet). Script inline `<= 15` lignes (`IntersectionObserver`, seuil `0,5`, une fois) posant `data-lecture="true"` ; état final visible sans JS ou sous `prefers-reduced-motion: reduce`. Hauteur mesurée à `1440 x 900` : section `900 px`, schéma `140,8 px`.
+
+• `tests/test_site.py` (31 tests dans `check.sh`) : ajout de `test_site_ecran1_schema_donnees`, `test_site_ecran1_schema_structure`, `test_site_ecran1_schema_mouvement` et adaptation de `test_site_cadre_coins_usage` (3 `carte-a-venir` + 1 `schema-projet`), `test_site_ecran1_bouton` et `test_site_ecran2_resultats`.
 
 • **Limite H8 (build) :** non exécuté dans `check.sh` (`node_modules` de 173 Mo absent de l'environnement Python) ; vérifié localement par `cd site && npm run build` (1 page construite, `dist/index.html`, `230` `.bloc-chunk` = `187 + 43`). L'ajout du build dans Actions reste à décider dans un ticket dédié.
 

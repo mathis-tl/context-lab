@@ -31,6 +31,9 @@ const DECALAGES_ETIQUETTES: Record<string, number> = {
 };
 
 const totalQuestions = results.questions.length;
+const projet = results.projet;
+const pctAccord = (projet.juge.accord * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+const kappaFormate = projet.juge.kappa.toLocaleString("fr-FR", { minimumFractionDigits: 3 });
 
 const cartesPolitiques = results.paires.map((paire) => {
   const methode = NOMS_METHODES[paire.politique];
@@ -132,6 +135,34 @@ const groupesChunks = STATUTS_CHUNKS.map(({ statut, libelle }) => {
 
 const groupesSansNeutres = groupesChunks.filter((g) => g.statut !== "neutre");
 const totalRetraitsSansNeutres = groupesSansNeutres.reduce((acc, g) => acc + g.nombre, 0);
+
+const comptesRetraits = new Map<string, number>();
+for (const retrait of results.chunks.retraits) {
+  comptesRetraits.set(retrait.qid, (comptesRetraits.get(retrait.qid) ?? 0) + 1);
+}
+let qidDemo = "";
+let maxRetraits = -1;
+for (const [qid, nb] of comptesRetraits) {
+  if (nb > maxRetraits) {
+    maxRetraits = nb;
+    qidDemo = qid;
+  }
+}
+const blocsDemo = results.chunks.retraits.filter((r) => r.qid === qidDemo);
+const questionObjDemo = results.questions.find((q) => q.qid === qidDemo);
+if (!questionObjDemo) {
+  throw new Error(`Question démo introuvable : ${qidDemo}`);
+}
+const questionDemo = questionObjDemo.question;
+const runRef = results.runs.find((r) => r.politique === "aucune");
+if (!runRef) {
+  throw new Error('Run de référence ("aucune") introuvable dans results.runs');
+}
+const noteRef = questionObjDemo.runs[runRef.run]?.note;
+if (!noteRef) {
+  throw new Error(`Note de référence introuvable pour ${qidDemo}`);
+}
+const barresReglement = Array.from({ length: 12 });
 ---
 
 <!doctype html>
@@ -139,7 +170,7 @@ const totalRetraitsSansNeutres = groupesSansNeutres.reduce((acc, g) => acc + g.n
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>ContextLab — Moins de contexte, même qualité</title>
+    <title>ContextLab — mesurer ce qui sert dans le contexte d'un agent RAG</title>
   </head>
   <body>
     <Mascotte />
@@ -160,10 +191,43 @@ const totalRetraitsSansNeutres = groupesSansNeutres.reduce((acc, g) => acc + g.n
           </div>
 
           <h1 class="titre-principal">
-            <span class="surligne">Moins de contexte, même qualité :</span>
-            <span class="surligne">trois façons mesurées d'alléger</span>
-            <span class="surligne">un agent RAG, et ce qu'elles coûtent</span>
+            <span class="surligne">ContextLab : mesurer ce qui sert</span>
+            <span class="surligne">vraiment dans le contexte</span>
+            <span class="surligne">d'un agent RAG</span>
           </h1>
+
+          <h2 class="titre-ecran">
+            <span class="surligne">Le projet : un agent et son banc d'essai</span>
+          </h2>
+
+          <div class="texte-projet">
+            <button type="button" class="btn-version" aria-pressed="false" hidden>
+              <span class="btn-version-texte">Version non-tech</span>
+              <kbd class="touche">T</kbd>
+            </button>
+            <div class="version-technique">
+              <p>
+                Ce projet cherche ce qui sert vraiment dans le contexte d'un agent RAG, c'est-à-dire le paquet de texte envoyé au modèle à chaque étape.
+              </p>
+              <p>
+                L'agent est construit avec LangGraph sur un petit modèle ({projet.agent.modele}). Il répond à des questions sur le corpus « {projet.corpus.nom} » ({projet.corpus.demi_pages} demi-pages découpées en {projet.corpus.chunks} chunks, des extraits du règlement indexés avec {projet.embeddings.modele}) : il planifie, récupère {projet.agent.k} chunks, évalue s'il en sait assez, puis répond en citant ses sources.
+              </p>
+              <p>
+                Sur {projet.questions.total} questions multi-étapes, dont {projet.questions.distracteurs} contiennent un passage trompeur planté, un banc d'essai retire les chunks un par un et rejoue la réponse. Un juge LLM ({projet.juge.modele}) note chaque réponse ; il donne la même note que nous dans {pctAccord} % des {projet.juge.n_communes} cas comparés (kappa {kappaFormate}, un indice d'accord corrigé du hasard). On en déduit {results.paires.length} politiques de contexte, comparées à l'agent de base.
+              </p>
+            </div>
+            <div class="version-simple" hidden>
+              <p>
+                Imagine un assistant à qui l'on pose des questions sur le règlement du football.
+              </p>
+              <p>
+                Avant de répondre, il cherche {projet.agent.k} passages du règlement et les lit. Plus on lui en donne, plus c'est lent et cher.
+              </p>
+              <p>
+                Nous avons retiré les passages un par un pour voir lesquels changent sa réponse, puis testé {results.paires.length} façons de lui en donner moins. Un juge vérifie que ses réponses restent aussi bonnes.
+              </p>
+            </div>
+          </div>
 
           <div class="grille-definitions">
             <article class="cadre-coins carte-definition">
@@ -182,49 +246,170 @@ const totalRetraitsSansNeutres = groupesSansNeutres.reduce((acc, g) => acc + g.n
             </article>
           </div>
 
-          <div class="grille-politiques">
-            {
-              cartesPolitiques.map((carte) => (
-                <article class="carte carte-politique" data-politique={carte.politique}>
-                  <div class="nom-politique">
-                    <span class="pastille-couleur" data-politique={carte.politique} />
-                    <span>{carte.nom}</span>
-                  </div>
-                  <p class="mecanisme">{carte.mecanisme}</p>
-                  <p class="delta-tokens">{carte.deltaFormate}</p>
-                  <p class="sous-titre-delta">de tokens de prompt vs l'agent de base</p>
-                  <p class="ligne-identiques">
-                    {carte.notesIdentiques} notes du juge identiques sur {totalQuestions}
-                  </p>
-                  <p class="code-technique">code : {carte.politique}</p>
-                </article>
-              ))
-            }
-          </div>
+          <article class="cadre-coins schema-projet" aria-labelledby="titre-schema-projet">
+            <h3 id="titre-schema-projet" class="sr-seulement">Schéma du projet en quatre étapes</h3>
+            <ol class="pas-schema">
+              <li>
+                <div class="entete-pas">
+                  <span class="numero-pas" aria-hidden="true">1</span>
+                  <h4 class="titre-pas">Le règlement</h4>
+                </div>
+                <div class="visuel-pas visuel-reglement" aria-hidden="true">
+                  <span class="pile-feuilles">
+                    <span class="feuille"></span>
+                    <span class="feuille"></span>
+                    <span class="feuille"></span>
+                  </span>
+                  <span class="fleche-interne">→</span>
+                  {/* 12 barres représentatives pour les ${projet.corpus.chunks} chunks */}
+                  <span class="grille-barres-reglement">
+                    {barresReglement.map(() => <span class="barre-reglement" />)}
+                  </span>
+                </div>
+                <p class="legende-pas">
+                  {projet.corpus.demi_pages} demi-pages, {projet.corpus.chunks} chunks
+                </p>
+              </li>
 
-          <div class="pied-ecran-1">
-            <a href="#ecran-5" class="btn-preuve">
-              <span>Voir la preuve ↓</span>
-              <kbd class="touche">5</kbd>
-            </a>
-            <p class="mention-ref">
-              <span class="puce-ref" />
-              Comparaison appariée sur {totalQuestions} questions face à l'agent de base.
-            </p>
-          </div>
+              <li>
+                <div class="entete-pas">
+                  <span class="numero-pas" aria-hidden="true">2</span>
+                  <h4 class="titre-pas">L'agent</h4>
+                </div>
+                <div class="visuel-pas visuel-agent" aria-hidden="true">
+                  <span class="pastille-agent">planifier</span>
+                  <span class="fleche-interne">→</span>
+                  <span class="pastille-agent pastille-recuperer">
+                    <span>récupérer</span>
+                    <span class="detail-pastille">{projet.agent.k} chunks</span>
+                  </span>
+                  <span class="fleche-interne">→</span>
+                  <span class="pastille-agent">évaluer</span>
+                  <span class="fleche-interne">→</span>
+                  <span class="pastille-agent">répondre</span>
+                </div>
+                <p class="legende-pas">un petit modèle ({projet.agent.modele})</p>
+              </li>
+
+              <li>
+                <div class="entete-pas">
+                  <span class="numero-pas" aria-hidden="true">3</span>
+                  <h4 class="titre-pas">Le contexte reçu</h4>
+                </div>
+                <div class="visuel-pas visuel-contexte" aria-hidden="true">
+                  <div class="rangee-schema">
+                    {
+                      blocsDemo.map((bloc) => (
+                        <span
+                          class="bloc-schema"
+                          data-statut={bloc.statut}
+                          style={`flex-grow: ${bloc.tokens}`}
+                        />
+                      ))
+                    }
+                  </div>
+                </div>
+                <p class="legende-pas">
+                  question {qidDemo} : {blocsDemo.length} chunks testés
+                </p>
+              </li>
+
+              <li>
+                <div class="entete-pas">
+                  <span class="numero-pas" aria-hidden="true">4</span>
+                  <h4 class="titre-pas">Le banc d'essai</h4>
+                </div>
+                <div class="visuel-pas visuel-banc">
+                  <div class="rangee-schema" aria-hidden="true">
+                    {
+                      blocsDemo.map((bloc) => (
+                        <span
+                          class="bloc-schema"
+                          data-statut={bloc.statut}
+                          style={`flex-grow: ${bloc.tokens}`}
+                        />
+                      ))
+                    }
+                  </div>
+                  <span class="note-juge-schema">note du juge : {noteRef}</span>
+                </div>
+                <p class="legende-pas">on retire, on rejoue, le juge note</p>
+              </li>
+            </ol>
+            <p class="question-demo" title={questionDemo}>« {questionDemo} »</p>
+          </article>
         </div>
+        <script is:inline>
+          (() => {
+            const ecran = document.getElementById("ecran-1");
+            const schema = ecran?.querySelector(".schema-projet");
+            if (!ecran || !schema || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+            schema.setAttribute("data-lecture", "attente");
+            const obs = new IntersectionObserver((entries) => {
+              if (!entries.some((e) => e.isIntersecting)) return;
+              requestAnimationFrame(() => schema.setAttribute("data-lecture", "true"));
+              obs.disconnect();
+            }, { threshold: 0.5 });
+            obs.observe(ecran);
+          })();
+        </script>
+        <script is:inline>
+          (() => {
+            const ecran = document.getElementById("ecran-1");
+            const btn = ecran?.querySelector(".btn-version");
+            const lib = btn?.querySelector(".btn-version-texte");
+            const tech = ecran?.querySelector(".version-technique");
+            const simp = ecran?.querySelector(".version-simple");
+            if (!btn || !lib || !tech || !simp) return;
+            btn.hidden = false;
+            const basculer = () => {
+              const simple = btn.getAttribute("aria-pressed") !== "true";
+              btn.setAttribute("aria-pressed", String(simple));
+              tech.hidden = simple;
+              simp.hidden = !simple;
+              lib.textContent = simple ? "Version technique" : "Version non-tech";
+            };
+            btn.addEventListener("click", basculer);
+            window.addEventListener("keydown", (e) => {
+              if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === "t" && !(e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) basculer();
+            });
+          })();
+        </script>
       </section>
 
       <section id="ecran-2" class="ecran">
         <div class="conteneur">
           <h2 class="titre-ecran">
-            <span class="surligne">Qualité contre tokens</span>
+            <span class="surligne">Trois façons d'alléger l'agent, comparées</span>
           </h2>
+          <p class="sous-titre-ecran">Moins de contexte, même qualité ?</p>
           <p class="intro-ecran">
             Chaque point est une méthode : plus il est à gauche, moins il consomme de tokens ; plus il est haut, meilleures sont les notes du juge.
           </p>
 
-          <div class="cadre-coins cadre-graphique">
+          <div class="grille-resultats">
+            <div class="grille-politiques">
+              {
+                cartesPolitiques.map((carte) => (
+                  <article class="carte carte-politique" data-politique={carte.politique}>
+                    <div class="nom-politique">
+                      <span class="pastille-couleur" data-politique={carte.politique} />
+                      <span>{carte.nom}</span>
+                    </div>
+                    <p class="mecanisme">{carte.mecanisme}</p>
+                    <p class="delta-tokens">{carte.deltaFormate}</p>
+                    <p class="sous-titre-delta">de tokens de prompt vs l'agent de base</p>
+                    <p class="ligne-identiques">
+                      {carte.notesIdentiques} notes du juge identiques sur {totalQuestions}
+                    </p>
+                    <p class="code-technique">code : {carte.politique}</p>
+                  </article>
+                ))
+              }
+            </div>
+
+            <div class="colonne-graphique">
+              <div class="cadre-coins cadre-graphique">
             <span class="mention-axe-tronque">axe tronqué</span>
             <svg
               class="graphique-qualite-tokens"
@@ -348,11 +533,24 @@ const totalRetraitsSansNeutres = groupesSansNeutres.reduce((acc, g) => acc + g.n
                 ))
               }
             </svg>
+            </div>
+
+              <p class="legende-graphique">
+                Sur le graphique, un déplacement vers la gauche est un gain de tokens ; un point plus bas que la référence est une perte de qualité mesurée par le juge (un cran de grille = 1 question sur 30).
+              </p>
+            </div>
           </div>
 
-          <p class="legende-graphique">
-            Sur le graphique, un déplacement vers la gauche est un gain de tokens ; un point plus bas que la référence est une perte de qualité mesurée par le juge (un cran de grille = 1 question sur 30).
-          </p>
+          <div class="pied-resultats">
+            <a href="#ecran-5" class="btn-preuve">
+              <span>Voir la preuve ↓</span>
+              <kbd class="touche">5</kbd>
+            </a>
+            <p class="mention-ref">
+              <span class="puce-ref" />
+              Comparaison appariée sur {totalQuestions} questions face à l'agent de base.
+            </p>
+          </div>
         </div>
 
         <script is:inline>
@@ -376,7 +574,7 @@ const totalRetraitsSansNeutres = groupesSansNeutres.reduce((acc, g) => acc + g.n
       <section id="ecran-3" class="ecran">
         <div class="conteneur">
           <h2 class="titre-ecran">
-            <span class="surligne">Pourquoi on peut alléger</span>
+            <span class="surligne">Beaucoup de chunks ne changent rien</span>
           </h2>
           <p class="intro-ecran">
             Pour chaque question, on a retiré un extrait de texte (un chunk) à la fois et regardé si la réponse du juge change : elle baisse (utile), reste la même (neutre) ou s'améliore (gênant).
@@ -515,7 +713,7 @@ const totalRetraitsSansNeutres = groupesSansNeutres.reduce((acc, g) => acc + g.n
         <div class="conteneur">
           <article class="cadre-coins carte-a-venir">
             <span class="numero-ecran">Écran 4 / 6</span>
-            <h2>Ce que ça coûte</h2>
+            <h2>Ce que chaque méthode fait perdre</h2>
             <p class="badge-a-venir">À venir</p>
           </article>
         </div>

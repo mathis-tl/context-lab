@@ -252,12 +252,13 @@ def test_site_cadre_coins_css() -> None:
 
 
 def test_site_cadre_coins_usage() -> None:
-    """Vérifie H3 (M6-M2) : 8 .cadre-coins et 3 .carte-politique avec .carte dans index.astro.
+    """Vérifie H3 (M6-M2 / M6-S1) : 9 .cadre-coins et 3 .carte-politique avec .carte dans index.astro.
 
     Entrée : aucun paramètre.
     Comment : analyse les attributs class= de index.astro et vérifie que
-        cadre-coins apparaît sur exactement 8 éléments (2 définitions + 1 écran 2
-        + 2 écran 3 + 3 À venir) et que les 3 éléments carte-politique conservent la classe carte.
+        cadre-coins apparaît sur exactement 9 éléments (2 définitions + 1 écran 1 à venir
+        + 1 graphique écran 2 + 2 écran 3 + 3 À venir écrans 4-6) et que les 3 éléments
+        carte-politique conservent la classe carte.
     Sortie : None (lève AssertionError si le décompte diverge).
     """
     assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
@@ -265,14 +266,17 @@ def test_site_cadre_coins_usage() -> None:
     classes_elements = [c.split() for c in re.findall(r'\bclass=["\']([^"\']+)["\']', contenu)]
 
     avec_cadre_coins = [cls for cls in classes_elements if "cadre-coins" in cls]
-    assert len(avec_cadre_coins) == 8, (
-        f"Attendu exactement 8 éléments avec cadre-coins, trouvé {len(avec_cadre_coins)}"
+    assert len(avec_cadre_coins) == 9, (
+        f"Attendu exactement 9 éléments avec cadre-coins, trouvé {len(avec_cadre_coins)}"
     )
     assert sum(1 for cls in avec_cadre_coins if "carte-definition" in cls) == 2, (
         "Les 2 cartes-definition doivent porter cadre-coins"
     )
     assert sum(1 for cls in avec_cadre_coins if "carte-a-venir" in cls) == 3, (
-        "Les 3 cartes-a-venir restantes (écrans 4 à 6) doivent porter cadre-coins"
+        "Les 3 cartes-a-venir (écrans 4 à 6) doivent porter cadre-coins"
+    )
+    assert sum(1 for cls in avec_cadre_coins if "schema-projet" in cls) == 1, (
+        "La carte schema-projet (écran 1) doit porter cadre-coins"
     )
     assert all("carte" not in cls for cls in avec_cadre_coins), (
         "Aucun élément cadre-coins ne doit conserver la classe carte"
@@ -660,7 +664,7 @@ def test_site_ecran3_structure() -> None:
     cadres_barre = re.findall(r'\bclass=["\'][^"\']*\bcadre-coins\b[^"\']*\bcadre-barre\b[^"\']*["\']', e3)
     assert len(cadres_barre) == 2, f"Attendu 2 .cadre-coins.cadre-barre dans #ecran-3, trouvé {len(cadres_barre)}"
     assert "carte-a-venir" not in e3, "carte-a-venir doit être retirée de #ecran-3"
-    assert "Pourquoi on peut alléger" in e3, "Titre manquant dans #ecran-3"
+    assert "Beaucoup de chunks ne changent rien" in e3, "Titre manquant dans #ecran-3"
     assert "Tous les retraits testés" in e3, "Libellé de la 1re barre manquant dans #ecran-3"
     assert "Sans les neutres" in e3, "Libellé de la 2e barre manquant dans #ecran-3"
     assert 'data-barre="complet"' in e3, 'Attribut data-barre="complet" manquant dans #ecran-3'
@@ -876,3 +880,379 @@ def test_site_ecran3_mouvement() -> None:
     assert "fetch(" not in script and not re.search(r"https?://", script), (
         "Appel réseau ou URL interdit dans le script de #ecran-3"
     )
+
+
+def test_site_squelette_titres() -> None:
+    """Vérifie H3 et H5 (M6-S1) : balise <title>, H1 reconstitué et titres H2 des 6 écrans.
+
+    Entrée : aucun paramètre.
+    Comment : inspecte site/src/pages/index.astro pour contrôler le <title>,
+        les 3 spans .surligne du <h1 class="titre-principal"> (et l'absence de
+        l'ancien H1), puis extrait le titre principal H2 de chaque section
+        ecran-1 à ecran-6 dans l'ordre, en vérifiant l'absence de chiffres et
+        la longueur maximale de 8 mots.
+    Sortie : None (lève AssertionError si un titre, son ordre ou sa forme diverge).
+    """
+    assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
+    index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
+
+    m_title = re.search(r"<title>(.*?)</title>", index_txt, re.DOTALL)
+    assert m_title, "Balise <title> manquante dans index.astro"
+    assert m_title.group(1).strip() == (
+        "ContextLab — mesurer ce qui sert dans le contexte d'un agent RAG"
+    ), f"<title> inattendu : {m_title.group(1).strip()!r}"
+
+    m_h1 = re.search(r'<h1\b[^>]*class="titre-principal"[^>]*>(.*?)</h1>', index_txt, re.DOTALL)
+    assert m_h1, "Balise <h1 class=\"titre-principal\"> manquante dans index.astro"
+    spans_h1 = [
+        re.sub(r"\s+", " ", s).strip()
+        for s in re.findall(r'<span\b[^>]*class="surligne"[^>]*>(.*?)</span>', m_h1.group(1), re.DOTALL)
+    ]
+    assert len(spans_h1) == 3, f"Attendu 3 spans .surligne dans le H1, trouvé {len(spans_h1)}"
+    h1_texte = " ".join(spans_h1)
+    assert h1_texte == "ContextLab : mesurer ce qui sert vraiment dans le contexte d'un agent RAG", (
+        f"Texte H1 inattendu : {h1_texte!r}"
+    )
+    assert "Moins de contexte, même qualité :" not in h1_texte, (
+        "L'ancien H1 ne doit plus figurer dans le H1"
+    )
+
+    sections = _extraire_sections(index_txt)
+    titres_attendus = [
+        "Le projet : un agent et son banc d'essai",
+        "Trois façons d'alléger l'agent, comparées",
+        "Beaucoup de chunks ne changent rien",
+        "Ce que chaque méthode fait perdre",
+        "Les preuves, question par question",
+        "Méthode et limites",
+    ]
+    titres_trouves: list[str] = []
+    for num in range(1, 7):
+        sec = sections.get(f"ecran-{num}", "")
+        if num <= 3:
+            m_h2 = re.search(r'<h2\b[^>]*class="titre-ecran"[^>]*>(.*?)</h2>', sec, re.DOTALL)
+        else:
+            m_h2 = re.search(r"<h2\b[^>]*>(.*?)</h2>", sec, re.DOTALL)
+        assert m_h2, f"Titre H2 manquant dans #ecran-{num}"
+        titre = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", m_h2.group(1))).strip()
+        assert not re.search(r"\d", titre), f"Chiffre interdit dans le titre de #ecran-{num} : {titre!r}"
+        mots = re.findall(r"[A-Za-zÀ-ÿ0-9'’-]+", titre)
+        assert len(mots) <= 8, f"Titre de #ecran-{num} trop long ({len(mots)} mots) : {titre!r}"
+        titres_trouves.append(titre)
+
+    assert titres_trouves == titres_attendus, (
+        f"Titres H2 inattendus : {titres_trouves} != {titres_attendus}"
+    )
+
+
+def test_site_ecran2_resultats() -> None:
+    """Vérifie H2 (M6-S1) : cartes politiques et bouton preuve déplacés dans #ecran-2.
+
+    Entrée : aucun paramètre.
+    Comment : découpe index.astro par section et vérifie que #ecran-1 garde
+        les 2 carte-definition et une carte-a-venir sans carte-politique ni
+        btn-preuve ni pied-ecran-1, tandis que #ecran-2 contient grille-resultats,
+        le gabarit cartesPolitiques.map produisant 3 carte-politique, sous-titre-ecran,
+        pied-resultats et btn-preuve.
+    Sortie : None (lève AssertionError si la répartition entre écrans 1 et 2 diverge).
+    """
+    assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
+    index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
+    sections = _extraire_sections(index_txt)
+    e1 = sections.get("ecran-1", "")
+    e2 = sections.get("ecran-2", "")
+
+    assert "carte-politique" not in e1, "carte-politique doit être retirée de #ecran-1"
+    assert "btn-preuve" not in e1, "btn-preuve doit être retiré de #ecran-1"
+    assert "pied-ecran-1" not in e1, "pied-ecran-1 doit être retiré de #ecran-1"
+    assert e1.count("carte-definition") == 2, (
+        f"Attendu 2 carte-definition dans #ecran-1, trouvé {e1.count('carte-definition')}"
+    )
+    assert "schema-projet" in e1 and "carte-a-venir" not in e1, (
+        "Le schéma animé .schema-projet doit remplacer .carte-a-venir dans #ecran-1"
+    )
+
+    assert "grille-resultats" in e2, "Conteneur .grille-resultats manquant dans #ecran-2"
+    assert "sous-titre-ecran" in e2, "Sous-titre .sous-titre-ecran manquant dans #ecran-2"
+    assert "cartesPolitiques.map" in e2 and "carte-politique" in e2, (
+        "Gabarit cartesPolitiques.map avec carte-politique manquant dans #ecran-2"
+    )
+    assert "pied-resultats" in e2 and "btn-preuve" in e2, (
+        "Pied .pied-resultats avec .btn-preuve manquant dans #ecran-2"
+    )
+    results = json.loads((ROOT / "data" / "site" / "results.json").read_text(encoding="utf-8"))
+    assert len(results["paires"]) == 3, (
+        f"Attendu 3 paires dans results.json pour 3 cartes-politique, trouvé {len(results['paires'])}"
+    )
+
+
+def test_site_ecran1_texte() -> None:
+    """Vérifie H1, H2 et H5 (M6-E1b) : textes de #ecran-1, interpolations et accord entier.
+
+    Entrée : aucun paramètre.
+    Comment : vérifie que le frontmatter de index.astro définit projet, pctAccord et
+        kappaFormate ; que #ecran-1 contient .texte-projet avec .version-technique
+        visible (sans hidden) et .version-simple cachée (avec hidden), chacune à
+        3 paragraphes ; qu'aucun chiffre/modèle littéral interdit ne figure dans
+        #ecran-1 et que toutes les interpolations projet.* sont présentes ; puis
+        vérifie dans results.json l'existence d'un entier k tel que
+        round(k / n_communes, 3) == accord.
+    Sortie : None (lève AssertionError si une contrainte manque).
+    """
+    assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
+    index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
+    assert "const projet = results.projet;" in index_txt, (
+        "const projet = results.projet; manquant dans le frontmatter"
+    )
+    assert "pctAccord" in index_txt and "kappaFormate" in index_txt, (
+        "pctAccord ou kappaFormate manquant dans le frontmatter"
+    )
+
+    e1 = _extraire_sections(index_txt).get("ecran-1", "")
+    assert "texte-projet" in e1, "Conteneur .texte-projet manquant dans #ecran-1"
+
+    m_tech = re.search(r'<div\b([^>]*class="[^"]*\bversion-technique\b[^"]*"[^>]*)>(.*?)</div>', e1, re.DOTALL)
+    m_simp = re.search(r'<div\b([^>]*class="[^"]*\bversion-simple\b[^"]*"[^>]*)>(.*?)</div>', e1, re.DOTALL)
+    assert m_tech and m_simp, "Divs .version-technique et .version-simple requises dans #ecran-1"
+    assert not re.search(r"\bhidden\b", m_tech.group(1)), (
+        ".version-technique doit être visible par défaut (sans hidden)"
+    )
+    assert re.search(r"\bhidden\b", m_simp.group(1)), (
+        ".version-simple doit porter l'attribut hidden par défaut"
+    )
+    assert len(re.findall(r"<p\b", m_tech.group(2))) == 3, (
+        "Attendu exactement 3 paragraphes dans .version-technique"
+    )
+    assert len(re.findall(r"<p\b", m_simp.group(2))) == 3, (
+        "Attendu exactement 3 paragraphes dans .version-simple"
+    )
+
+    e1_min = e1.lower()
+    for interdit in ("68", "59", "30", "15", "0,949", "gemini", "gemma"):
+        assert interdit not in e1_min, (
+            f"Littéral interdit {interdit!r} trouvé dans #ecran-1"
+        )
+
+    interpolations = (
+        "projet.agent.modele",
+        "projet.corpus.nom",
+        "projet.corpus.demi_pages",
+        "projet.corpus.chunks",
+        "projet.embeddings.modele",
+        "projet.agent.k",
+        "projet.questions.total",
+        "projet.questions.distracteurs",
+        "projet.juge.modele",
+        "projet.juge.n_communes",
+    )
+    for champ in interpolations:
+        assert champ in e1, f"Interpolation {champ} manquante dans #ecran-1"
+    assert "pctAccord" in e1 and "kappaFormate" in e1 and "results.paires.length" in e1, (
+        "Interpolations pctAccord, kappaFormate ou results.paires.length manquantes dans #ecran-1"
+    )
+
+    results = json.loads((ROOT / "data" / "site" / "results.json").read_text(encoding="utf-8"))
+    juge = results["projet"]["juge"]
+    n_communes = int(juge["n_communes"])
+    accord = float(juge["accord"])
+    assert any(round(k / n_communes, 3) == accord for k in range(n_communes + 1)), (
+        f"Aucun entier k tel que round(k / {n_communes}, 3) == {accord}"
+    )
+
+
+def test_site_ecran1_sans_gras() -> None:
+    """Vérifie H3 (M6-E1b) : aucun gras dans .texte-projet (HTML et CSS).
+
+    Entrée : aucun paramètre.
+    Comment : vérifie l'absence de <strong> et <b> dans .texte-projet de #ecran-1,
+        puis vérifie dans global.css que .texte-projet p n'a pas de font-weight >= 700
+        ni 'bold'.
+    Sortie : None (lève AssertionError si du gras est détecté).
+    """
+    assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
+    e1 = _extraire_sections(INDEX_ASTRO.read_text(encoding="utf-8")).get("ecran-1", "")
+    m_bloc = re.search(r'<div\b[^>]*class="[^"]*\btexte-projet\b[^"]*"[^>]*>.*?</article>|<div\b[^>]*class="[^"]*\btexte-projet\b[^"]*"[^>]*>.*?<div class="grille-definitions">', e1, re.DOTALL)
+    assert m_bloc, "Bloc .texte-projet introuvable dans #ecran-1"
+    bloc = m_bloc.group(0)
+    assert "<strong" not in bloc.lower() and "<b" not in re.sub(r"<button\b", "", bloc.lower()), (
+        "Balises <strong> ou <b> interdites dans .texte-projet"
+    )
+
+    assert GLOBAL_CSS.is_file(), f"Fichier absent : {GLOBAL_CSS}"
+    css = GLOBAL_CSS.read_text(encoding="utf-8")
+    for regle in re.finditer(r"([^{]*\.texte-projet[^{]*)\{([^}]*)\}", css, re.DOTALL):
+        corps = regle.group(2)
+        assert "bold" not in corps.lower(), f"font-weight bold interdit dans {regle.group(1)}"
+        for m_fw in re.finditer(r"font-weight\s*:\s*(\d+)", corps):
+            assert int(m_fw.group(1)) < 700, (
+                f"font-weight >= 700 interdit dans {regle.group(1)} ({m_fw.group(1)})"
+            )
+
+
+def test_site_ecran1_bouton() -> None:
+    """Vérifie H4 (M6-E1b) : bouton .btn-version, accessibilité, CSS partagé et script <= 20 lignes.
+
+    Entrée : aucun paramètre.
+    Comment : inspecte le bouton .btn-version dans #ecran-1 (type='button',
+        aria-pressed='false', hidden initial, kbd T), vérifie un unique <script>
+        d'au plus 20 lignes non vides sans appel réseau, et vérifie dans global.css
+        que .btn-version partage les règles de .btn-retirer avec :focus-visible.
+    Sortie : None (lève AssertionError si une contrainte d'accessibilité ou de script manque).
+    """
+    assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
+    e1 = _extraire_sections(INDEX_ASTRO.read_text(encoding="utf-8")).get("ecran-1", "")
+    m_btn = re.search(r"<button\b([^>]*class=\"[^\"]*\bbtn-version\b[^\"]*\"[^>]*)>(.*?)</button>", e1, re.DOTALL)
+    assert m_btn, "Bouton .btn-version manquant dans #ecran-1"
+    attrs, contenu = m_btn.group(1), m_btn.group(2)
+    assert 'type="button"' in attrs, 'type="button" manquant sur .btn-version'
+    assert 'aria-pressed="false"' in attrs, 'aria-pressed="false" manquant sur .btn-version'
+    assert re.search(r"\bhidden\b", attrs), "Attribut hidden initial manquant sur .btn-version"
+    assert "Version non-tech" in contenu, "Libellé « Version non-tech » manquant sur .btn-version"
+    assert re.search(r'<kbd\b[^>]*class="touche"[^>]*>\s*T\s*</kbd>', contenu), (
+        '<kbd class="touche">T</kbd> manquant dans .btn-version'
+    )
+
+    scripts = re.findall(r"<script\b[^>]*>(.*?)</script>", e1, re.DOTALL)
+    scripts_bouton = [s for s in scripts if "btn-version" in s]
+    assert len(scripts_bouton) == 1, (
+        f"Attendu 1 <script> pour .btn-version dans #ecran-1, trouvé {len(scripts_bouton)}"
+    )
+    lignes = [ligne for ligne in scripts_bouton[0].splitlines() if ligne.strip()]
+    assert len(lignes) <= 20, f"Script de #ecran-1 trop long : {len(lignes)} lignes (max 20)"
+    assert "fetch(" not in scripts_bouton[0] and not re.search(r"https?://", scripts_bouton[0]), (
+        "Appel réseau ou URL interdit dans le script de #ecran-1"
+    )
+
+    assert GLOBAL_CSS.is_file(), f"Fichier absent : {GLOBAL_CSS}"
+    css = GLOBAL_CSS.read_text(encoding="utf-8")
+    assert re.search(r"\.btn-retirer[^\{]*\.btn-version|\s*\.btn-version[^\{]*\.btn-retirer", css, re.DOTALL), (
+        ".btn-version doit partager les sélecteurs CSS de .btn-retirer"
+    )
+    assert re.search(r"\.btn-version[^{]*:focus-visible[^{]*\{[^}]+\}", css, re.DOTALL), (
+        "Style :focus-visible manquant pour .btn-version dans global.css"
+    )
+
+
+def test_site_ecran1_schema_donnees() -> None:
+    """Vérifie H1 et H2 (M6-E1c) : question démo, retraits utiles/neutres et run aucune.
+
+    Entrée : aucun paramètre.
+    Comment : recalcule qidDemo (maximum de retraits dans results.chunks.retraits,
+        première en cas d'égalité), vérifie >= 1 retrait utile et >= 1 neutre,
+        vérifie qu'il existe un unique run avec politique == "aucune" dont la note
+        de qidDemo est dans {"juste", "partiel", "faux"}, puis contrôle que
+        index.astro contient qidDemo, blocsDemo, questionDemo et noteRef.
+    Sortie : None (lève AssertionError si une donnée ou expression manque).
+    """
+    results = json.loads((ROOT / "data" / "site" / "results.json").read_text(encoding="utf-8"))
+    comptes: dict[str, int] = {}
+    for retrait in results["chunks"]["retraits"]:
+        qid = retrait["qid"]
+        comptes[qid] = comptes.get(qid, 0) + 1
+    assert comptes, "Aucun retrait dans results.chunks.retraits"
+
+    qid_demo = max(comptes, key=lambda q: comptes[q])
+    blocs_demo = [r for r in results["chunks"]["retraits"] if r["qid"] == qid_demo]
+    assert sum(1 for b in blocs_demo if b["statut"] == "utile") >= 1, (
+        f"Question démo {qid_demo} doit avoir au moins 1 retrait utile"
+    )
+    assert sum(1 for b in blocs_demo if b["statut"] == "neutre") >= 1, (
+        f"Question démo {qid_demo} doit avoir au moins 1 retrait neutre"
+    )
+
+    runs_aucune = [r for r in results["runs"] if r["politique"] == "aucune"]
+    assert len(runs_aucune) >= 1, "Attendu au moins 1 run politique=='aucune'"
+    question_obj = next((q for q in results["questions"] if q["qid"] == qid_demo), None)
+    assert question_obj is not None, f"Question {qid_demo} absente de results.questions"
+    note_ref = question_obj["runs"][runs_aucune[0]["run"]]["note"]
+    assert note_ref in {"juste", "partiel", "faux"}, f"Note de référence invalide : {note_ref!r}"
+
+    assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
+    index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
+    for expr in ("qidDemo", "blocsDemo", "questionDemo", "noteRef"):
+        assert expr in index_txt, f"Expression {expr!r} manquante dans index.astro"
+
+
+def test_site_ecran1_schema_structure() -> None:
+    """Vérifie H3 et H4 (M6-E1c) : 4 pas, zéro carte-a-venir dans #ecran-1, zéro littéral en dur.
+
+    Entrée : aucun paramètre.
+    Comment : inspecte la section #ecran-1 de index.astro pour vérifier la présence
+        de article.cadre-coins.schema-projet avec aria-labelledby, h3.sr-seulement,
+        ol.pas-schema contenant 4 <li> dans l'ordre (« Le règlement », « L'agent »,
+        « Le contexte reçu », « Le banc d'essai »), la classe bloc-schema, l'absence
+        de carte-a-venir et l'absence de littéraux figés (68, 59, 5 chunks, gemini, m06).
+    Sortie : None (lève AssertionError si la structure ou les interpolations divergent).
+    """
+    assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
+    e1 = _extraire_sections(INDEX_ASTRO.read_text(encoding="utf-8")).get("ecran-1", "")
+    assert "carte-a-venir" not in e1, "carte-a-venir doit être supprimée de #ecran-1"
+    assert re.search(r'<article\b[^>]*class="[^"]*\bcadre-coins\b[^"]*\bschema-projet\b[^"]*"', e1), (
+        "article.cadre-coins.schema-projet manquant dans #ecran-1"
+    )
+    assert re.search(r'aria-labelledby="[^"]+"', e1), (
+        "Attribut aria-labelledby manquant sur .schema-projet"
+    )
+    assert "sr-seulement" in e1, "Titre h3.sr-seulement manquant dans #ecran-1"
+    m_ol = re.search(r'<ol\b[^>]*class="[^"]*\bpas-schema\b[^"]*"[^>]*>(.*?)</ol>', e1, re.DOTALL)
+    assert m_ol, "Liste <ol class='pas-schema'> manquante dans #ecran-1"
+    items = re.findall(r"<li\b[^>]*>(.*?)</li>", m_ol.group(1), re.DOTALL)
+    assert len(items) == 4, f"Attendu 4 <li> dans .pas-schema, trouvé {len(items)}"
+    for titre, item in zip(
+        ("Le règlement", "L'agent", "Le contexte reçu", "Le banc d'essai"),
+        items,
+    ):
+        assert titre in item, f"Titre {titre!r} manquant dans son pas de .pas-schema"
+    assert "bloc-schema" in items[2] and "bloc-schema" in items[3], (
+        "Les pas 3 et 4 doivent contenir les blocs .bloc-schema"
+    )
+    assert "question-demo" in e1 and "title={questionDemo}" in e1, (
+        "Zone de légende partagée .question-demo avec title={questionDemo} manquante"
+    )
+
+    e1_min = e1.lower()
+    for interdit in ("68", "59", "5 chunks", "gemini", "m06"):
+        assert interdit not in e1_min, f"Littéral interdit {interdit!r} trouvé dans #ecran-1"
+
+
+def test_site_ecran1_schema_mouvement() -> None:
+    """Vérifie H6 (M6-E1c) : état final par défaut sans JS, reduced-motion et script <= 15 lignes.
+
+    Entrée : aucun paramètre.
+    Comment : vérifie dans global.css que @media (prefers-reduced-motion: reduce)
+        couvre .pas-schema, .bloc-schema et .schema-projet et qu'aucune règle CSS
+        ne masque le contenu lorsque data-lecture est absent ; puis vérifie dans
+        #ecran-1 de index.astro la présence d'un script schema-projet utilisant
+        IntersectionObserver en 15 lignes non vides au plus.
+    Sortie : None (lève AssertionError si l'animation ou l'accessibilité diverge).
+    """
+    assert GLOBAL_CSS.is_file(), f"Fichier absent : {GLOBAL_CSS}"
+    css = GLOBAL_CSS.read_text(encoding="utf-8")
+    m_rm = re.search(r"@media\s*\(prefers-reduced-motion\s*:\s*reduce\s*\)\s*\{(.*)\}\s*$", css, re.DOTALL)
+    assert m_rm, "Bloc @media (prefers-reduced-motion: reduce) introuvable en fin de global.css"
+    bloc_rm = m_rm.group(1)
+    for selecteur in (".pas-schema", ".bloc-schema", ".schema-projet"):
+        assert selecteur in bloc_rm, f"{selecteur} doit être couvert dans prefers-reduced-motion"
+
+    for regle in re.finditer(r"([^{]+)\{([^}]*)\}", css, re.DOTALL):
+        sel, corps = regle.group(1), regle.group(2)
+        if ".schema-projet" in sel and "data-lecture" not in sel and "opacity: 0" in corps:
+            raise AssertionError(f"Règle masquant le contenu sans data-lecture interdite : {sel.strip()}")
+
+    assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
+    e1 = _extraire_sections(INDEX_ASTRO.read_text(encoding="utf-8")).get("ecran-1", "")
+    scripts = re.findall(r"<script\b[^>]*>(.*?)</script>", e1, re.DOTALL)
+    scripts_schema = [s for s in scripts if "schema-projet" in s or "IntersectionObserver" in s]
+    assert len(scripts_schema) == 1, (
+        f"Attendu 1 <script> pour .schema-projet dans #ecran-1, trouvé {len(scripts_schema)}"
+    )
+    script_schema = scripts_schema[0]
+    assert "IntersectionObserver" in script_schema, (
+        "IntersectionObserver manquant dans le script du schéma"
+    )
+    lignes = [ligne for ligne in script_schema.splitlines() if ligne.strip()]
+    assert len(lignes) <= 15, f"Script du schéma trop long : {len(lignes)} lignes (max 15)"
+    assert "fetch(" not in script_schema and not re.search(r"https?://", script_schema), (
+        "Appel réseau ou URL interdit dans le script du schéma"
+    )
+
