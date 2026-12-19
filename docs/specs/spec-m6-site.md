@@ -244,6 +244,8 @@
 
 • **Noir :** les textes de lecture (`.intro-ecran`, `.definition`, `.legende-*`, `.mecanisme`, `.avertissement-chunks`, `.sous-titre-delta`, `.graphe-agent-legende`) utilisent `--ink` ; `--muted` reste pour le secondaire (codes, graduations, mentions). Test : `test_site_texte_noir`.
 
+• **Retours suivants (même soirée) :** le titre « Le projet : un agent et son banc d'essai » n'est plus affiché (présent pour les lecteurs d'écran seulement) ; l'étiquette de la question devient « Exemple » ; les parenthèses longues (modèle de l'agent, corpus avec IFAB, date et embeddings, modèle du juge, définition du kappa) sont des bulles au survol et au focus clavier (`.bulle`, `tabindex="0"`, `role="tooltip"`, script d'ajustement pour rester dans la fenêtre) ; les 3 définitions retrouvent leur cadre (`.definition.cadre-coins`, 10 `.cadre-coins` au total). Hauteur de l'écran 1 : 812 px. Tests : `test_site_bulles_survol`, `test_site_cadre_coins_usage`.
+
 • **GitHub :** logo cliquable (`IconeGithub.astro`, SVG en ligne) à côté de la marque, `rel="noopener noreferrer"`, zone de 30 px. Test : `test_site_lien_github`. Le lien en bas de l'écran 6 est conservé.
 
 ### Tests et limites assumées

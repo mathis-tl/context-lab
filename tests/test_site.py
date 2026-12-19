@@ -252,11 +252,11 @@ def test_site_cadre_coins_css() -> None:
 
 
 def test_site_cadre_coins_usage() -> None:
-    """Vérifie H3 (M6-M2 / M6-S1 / M6-E4) : 7 .cadre-coins et 3 .carte-politique avec .carte dans index.astro.
+    """Vérifie H3 (M6-M2 / M6-S1 / M6-E4) : 10 .cadre-coins et 3 .carte-politique avec .carte dans index.astro.
 
     Entrée : aucun paramètre.
     Comment : analyse les attributs class= de index.astro et vérifie que
-        cadre-coins apparaît sur exactement 7 éléments (1 schéma écran 1
+        cadre-coins apparaît sur exactement 10 éléments (3 définitions + 1 schéma écran 1
         + 1 graphique écran 2 + 2 écran 3 + 1 grille écran 5 + 2 écran 6) et que les 3 éléments
         carte-politique conservent la classe carte.
     Sortie : None (lève AssertionError si le décompte diverge).
@@ -266,11 +266,11 @@ def test_site_cadre_coins_usage() -> None:
     classes_elements = [c.split() for c in re.findall(r'\bclass=["\']([^"\']+)["\']', contenu)]
 
     avec_cadre_coins = [cls for cls in classes_elements if "cadre-coins" in cls]
-    assert len(avec_cadre_coins) == 7, (
-        f"Attendu exactement 7 éléments avec cadre-coins, trouvé {len(avec_cadre_coins)}"
+    assert len(avec_cadre_coins) == 10, (
+        f"Attendu exactement 10 éléments avec cadre-coins, trouvé {len(avec_cadre_coins)}"
     )
-    assert not any("definition" in cls for cls in avec_cadre_coins), (
-        "Les définitions de l'écran 1 n'ont plus de cadre"
+    assert sum(1 for cls in avec_cadre_coins if "definition" in cls) == 3, (
+        "Les 3 définitions de l'écran 1 doivent porter cadre-coins"
     )
     assert sum(1 for cls in avec_cadre_coins if "carte-a-venir" in cls) == 0, (
         "Plus aucune carte-a-venir ne doit subsister (les 6 écrans sont réalisés)"
@@ -927,7 +927,7 @@ def test_site_squelette_titres() -> None:
     for num in range(1, 7):
         sec = sections.get(f"ecran-{num}", "")
         if num <= 3:
-            m_h2 = re.search(r'<h2\b[^>]*class="titre-ecran"[^>]*>(.*?)</h2>', sec, re.DOTALL)
+            m_h2 = re.search(r'<h2\b[^>]*class="titre-ecran[^"]*"[^>]*>(.*?)</h2>', sec, re.DOTALL)
         else:
             m_h2 = re.search(r"<h2\b[^>]*>(.*?)</h2>", sec, re.DOTALL)
         assert m_h2, f"Titre H2 manquant dans #ecran-{num}"
@@ -962,8 +962,8 @@ def test_site_ecran2_resultats() -> None:
     assert "carte-politique" not in e1, "carte-politique doit être retirée de #ecran-1"
     assert "btn-preuve" not in e1, "btn-preuve doit être retiré de #ecran-1"
     assert "pied-ecran-1" not in e1, "pied-ecran-1 doit être retiré de #ecran-1"
-    assert "carte-definition" not in e1 and e1.count('class="definition"') == 3, (
-        "Attendu 3 définitions sans cadre (.definition) dans #ecran-1"
+    assert "carte-definition" not in e1 and e1.count('class="definition cadre-coins"') == 3, (
+        "Attendu 3 définitions encadrées (.definition.cadre-coins) dans #ecran-1"
     )
     assert "schema-projet" in e1 and "carte-a-venir" not in e1, (
         "Le schéma animé .schema-projet doit remplacer .carte-a-venir dans #ecran-1"
@@ -1064,6 +1064,8 @@ def test_site_ecran1_texte() -> None:
     tokens = [r["tokens"] for r in results["chunks"]["retraits"]]
     assert (min(tokens), max(tokens)) == (194, 411), (min(tokens), max(tokens))
     assert "{tokensChunkMin}" in e1 and "{tokensChunkMax}" in e1
+    assert re.search(r'<h2 class="titre-ecran sr-seulement">', e1), "Le titre de #ecran-1 ne doit plus s'afficher (lecteurs d'écran seulement)"
+    assert '>Exemple</span>' in e1 and "Exemple suivi" not in e1
     juge = results["projet"]["juge"]
     n_communes = int(juge["n_communes"])
     accord = float(juge["accord"])
@@ -1783,3 +1785,35 @@ def test_site_lien_github() -> None:
     largeur = re.search(r"\.lien-github \{[^}]*width:\s*([\d.]+)rem", css)
     assert largeur and float(largeur.group(1)) * 16 >= 24
     assert ".lien-github:focus-visible" in css
+
+
+def test_site_bulles_survol() -> None:
+    """Vérifie les bulles au survol de #ecran-1 : détails hors de la ligne de lecture, accessibles au clavier.
+
+    Entrée : aucun paramètre.
+    Comment : exige dans #ecran-1 au moins 5 .bulle (tabindex="0") portant chacune un
+        .bulle-texte role="tooltip" non vide ; que les parenthèses longues d'origine (modèle,
+        corpus avec IFAB et embeddings, modèle du juge) ne soient plus dans le texte visible mais
+        dans une bulle ; vérifie dans global.css que la bulle s'affiche au survol et au focus
+        clavier (:hover, :focus), reste lisible (>= 12 px, fond blanc, texte --ink) et ne bouge
+        pas si prefers-reduced-motion ; vérifie le script d'ajustement (pas de réseau).
+    Sortie : None (lève AssertionError si une exigence manque).
+    """
+    e1 = _extraire_sections(INDEX_ASTRO.read_text(encoding="utf-8"))["ecran-1"]
+    bulles = re.findall(r'<span class="bulle" tabindex="0">(.*?)<span class="bulle-texte" role="tooltip">(.*?)</span></span>', e1, re.DOTALL)
+    assert len(bulles) >= 5, f"Attendu >= 5 bulles, trouvé {len(bulles)}"
+    assert all(terme.strip() and info.strip() for terme, info in bulles)
+    for expr in ("{projet.agent.modele}", "{projet.juge.modele}", "{projet.embeddings.modele}", "{REGLES_EN_VIGUEUR_DEPUIS}"):
+        assert any(expr in info for _, info in bulles), f"{expr} doit être dans une bulle"
+    visible = re.sub(r'<span class="bulle-texte".*?</span></span>', "", e1, flags=re.DOTALL)
+    for expr in ("{projet.juge.modele}", "{projet.embeddings.modele}", "{projet.agent.modele}"):
+        assert expr not in visible.split('<article class="cadre-coins schema-projet"')[0], f"{expr} ne doit plus alourdir le texte visible"
+    css = GLOBAL_CSS.read_text(encoding="utf-8")
+    assert re.search(r"\.bulle:hover \.bulle-texte[^{]*\{[^}]*opacity:\s*1", css, re.DOTALL)
+    assert ".bulle:focus .bulle-texte" in css
+    corps = _corps_regle_css(css, ".bulle-texte")
+    assert "color: var(--ink)" in corps and "background: #ffffff" in corps
+    assert float(re.search(r"font-size:\s*([\d.]+)rem", corps).group(1)) * 16 >= 12
+    assert re.search(r"prefers-reduced-motion: reduce\)\s*\{\s*\.bulle-texte\s*\{\s*transition: none", css)
+    scripts = [s for s in re.findall(r"<script\b[^>]*>(.*?)</script>", e1, re.DOTALL) if ".bulle" in s]
+    assert len(scripts) == 1 and "fetch(" not in scripts[0] and not re.search(r"https?://", scripts[0])

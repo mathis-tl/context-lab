@@ -537,12 +537,14 @@ main {
 .grille-definitions {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.5rem;
+  gap: 1rem;
   margin: 0 0 clamp(1rem, 2.5vh, 1.5rem);
 }
 
 .definition {
   min-width: 0;
+  padding: 0.6rem 0.9rem;
+  background: #ffffff;
 }
 
 .definition dt {
@@ -1649,4 +1651,55 @@ main {
 .btn-version-texte {
   display: inline-block;
   min-width: 8.6em;
+}
+
+/* --- Bulles au survol : le détail entre parenthèses, hors de la ligne de lecture --- */
+.bulle {
+  position: relative;
+  white-space: nowrap;
+  cursor: help;
+  text-decoration: underline dotted var(--ink);
+  text-underline-offset: 3px;
+}
+
+.bulle:focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.bulle-texte {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 0.35rem);
+  z-index: 20;
+  width: max-content;
+  max-width: min(24rem, 80vw);
+  white-space: normal;
+  text-align: left;
+  padding: 0.45rem 0.65rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--ink);
+  background: #ffffff;
+  border: 2px solid var(--ink);
+  border-radius: var(--rayon);
+  box-shadow: 3px 3px 0 var(--ink);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-2px);
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+
+.bulle:hover .bulle-texte,
+.bulle:focus .bulle-texte,
+.bulle:focus-within .bulle-texte {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bulle-texte {
+    transition: none;
+  }
 }
