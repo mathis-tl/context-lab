@@ -92,6 +92,9 @@ const cartesPolitiques = results.paires.map((paire) => {
 
 const LIBELLE_BASE = "L'agent de base";
 
+/** Libellé court d'une question : « mNN » devient « qN » (jamais de qid écrit en dur). */
+const libelleQuestion = (qid: string) => `q${Number(qid.replace(/^m/, ""))}`;
+
 const lignesPreuves = results.runs.map((run, indexRun) => {
   const paire = results.paires.find((p) => p.run === run.run);
   const reference = paire ? paire.reference : null;
@@ -113,6 +116,7 @@ const lignesPreuves = results.runs.map((run, indexRun) => {
     const noteRef = reference ? runsQ[reference]?.note : undefined;
     return {
       qid: q.qid,
+      libelle: libelleQuestion(q.qid),
       question: q.question,
       note: cellule.note,
       url: cellule.trace_url,
@@ -120,7 +124,8 @@ const lignesPreuves = results.runs.map((run, indexRun) => {
     };
   });
   const bilan = run.notes as Record<string, number>;
-  return { run: run.run, nom: nomMethode, glyphe, sousLibelle, cases, bilan };
+  const nomCourt = estBase ? `Base ${rangBase}` : nomMethode;
+  return { run: run.run, nom: nomMethode, nomCourt, glyphe, sousLibelle, cases, bilan };
 });
 const runsBase = results.runs.filter((r) => r.politique === "aucune");
 const bruitBase = runsBase.length >= 2
@@ -1035,7 +1040,7 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
                             {ch.sens === "baisse" ? "▼" : "▲"}
                           </span>
                           <span class="notes-changement">
-                            {ch.qid} : {ch.avant} → {ch.apres}
+                            {libelleQuestion(ch.qid)} : {ch.avant} → {ch.apres}
                           </span>
                           <span class="appels-changement">
                             appels : {ch.appelsAvant} → {ch.appelsApres}
@@ -1045,7 +1050,7 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
                             href={ch.traceUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            aria-label={`Trace Langfuse de la question ${ch.qid}`}
+                            aria-label={`Trace Langfuse de la question ${libelleQuestion(ch.qid)}`}
                           >
                             trace
                           </a>
@@ -1075,7 +1080,7 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
             <span class="surligne">Les preuves, question par question</span>
           </h2>
           <p class="intro-ecran">
-            Chaque case est une réponse de l'agent notée par le juge : {lignesPreuves.length} séries de mesures sur {totalQuestions} questions, soit {totalCasesPreuves} réponses. Un cadre noir épais signale une note différente de celle de l'agent de base de la même série. Clique sur une case pour ouvrir la trace Langfuse de la réponse.
+            Chaque case est une réponse de l'agent notée par le juge : {lignesPreuves.length} séries de mesures sur {totalQuestions} questions, soit {totalCasesPreuves} réponses. Un cadre noir épais signale une note différente de celle de l'agent de base de la même série. Survole un nom de série pour son détail, clique sur une case pour ouvrir la trace Langfuse de la réponse.
           </p>
 
           <div class="cadre-coins cadre-preuves">
@@ -1088,7 +1093,7 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
                     {
                       results.questions.map((q) => (
                         <th scope="col" class="entete-question" title={q.question}>
-                          {q.qid.replace(/^m/, "")}
+                          {libelleQuestion(q.qid)}
                         </th>
                       ))
                     }
@@ -1098,12 +1103,8 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
                   {
                     lignesPreuves.map((ligne) => (
                       <tr>
-                        <th scope="row" class="entete-serie">
-                          <span class="nom-serie">{ligne.glyphe && <span class="marqueur-methode" aria-hidden="true">{ligne.glyphe} </span>}{ligne.nom}</span>
-                          {ligne.sousLibelle && <span class="sous-serie">{ligne.sousLibelle}</span>}
-                          <span class="bilan-serie">
-                            {ligne.bilan.juste} justes · {ligne.bilan.partiel} partielles · {ligne.bilan.faux} fausses
-                          </span>
+                        <th scope="row" class="entete-serie" title={`${ligne.nom}${ligne.sousLibelle ? " (" + ligne.sousLibelle + ")" : ""} : ${ligne.bilan.juste} justes, ${ligne.bilan.partiel} partielles, ${ligne.bilan.faux} fausses`}>
+                          <span class="nom-serie">{ligne.glyphe && <span class="marqueur-methode" aria-hidden="true">{ligne.glyphe} </span>}{ligne.nomCourt}</span>
                         </th>
                         {ligne.cases.map((c) => (
                           <td>
@@ -1114,8 +1115,8 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
                               href={c.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              aria-label={`Trace Langfuse de la question ${c.qid}, ${ligne.nom} : note ${c.note}`}
-                              title={`${c.qid} : ${c.note}`}
+                              aria-label={`Trace Langfuse de la question ${c.libelle}, ${ligne.nom} : note ${c.note}`}
+                              title={`${c.libelle}, ${ligne.nomCourt} : ${c.note}`}
                             />
                           </td>
                         ))}

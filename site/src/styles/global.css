@@ -1256,16 +1256,17 @@ main {
 }
 
 .grille-preuves .entete-serie {
-  width: 10.75rem;
+  width: 8.5rem;
   text-align: left;
   font-weight: 700;
-  font-size: 0.82rem;
+  font-size: 0.86rem;
+  cursor: help;
   vertical-align: middle;
 }
 
 .grille-preuves .entete-question {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.66rem;
+  font-size: 0.7rem;
   font-weight: 700;
   color: var(--muted);
   text-align: center;
@@ -1321,23 +1322,6 @@ main {
 .pastille-note[data-note="faux"] {
   background: var(--mauvais);
   color: #ffffff;
-}
-
-.case-preuve[data-note="juste"]::after,
-.pastille-note[data-note="juste"]::after {
-  content: "\2713";
-}
-
-.case-preuve[data-note="partiel"]::after,
-.pastille-note[data-note="partiel"]::after {
-  content: "~";
-  background: #ffffff;
-  padding: 0 0.15rem;
-}
-
-.case-preuve[data-note="faux"]::after,
-.pastille-note[data-note="faux"]::after {
-  content: "\2715";
 }
 
 .case-preuve:hover {

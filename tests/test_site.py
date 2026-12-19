@@ -1550,8 +1550,8 @@ def test_site_regle_couleurs() -> None:
     Entrée : aucun paramètre.
     Comment : vérifie dans index.astro les 3 marqueurs de méthodes (cercle, carré, losange) et
         l'absence de COULEURS_METHODES ; dans global.css l'absence de .pastille-couleur et de
-        jaune (--highlight) sur les notes, la présence d'un symbole ::after pour chacune des
-        3 notes et d'un .marqueur-methode ; puis calcule la largeur d'une case de la grille de
+        jaune (--highlight) sur les notes, l'absence de symbole ::after dans les cases (couleur pleine pour juste et faux, trame
+        rayée pour partiel) et d'un .marqueur-methode ; puis calcule la largeur d'une case de la grille de
         l'écran 5 (min-width du tableau moins la colonne des séries, divisé par 30, moins
         l'espacement) et exige au moins 24 px (cible tactile minimale).
     Sortie : None (lève AssertionError si la règle est enfreinte).
@@ -1563,7 +1563,10 @@ def test_site_regle_couleurs() -> None:
         assert f'forme: "{forme}"' in index_txt, f"Marqueur {forme!r} absent de MARQUEURS_METHODES"
     assert ".marqueur-methode" in css
     for note in ("juste", "partiel", "faux"):
-        assert f'.case-preuve[data-note="{note}"]::after' in css, f"Symbole manquant pour la note {note}"
+        assert f'.case-preuve[data-note="{note}"]::after' not in css, f"Glyphe interdit dans les cases ({note}) : retiré à la demande de Mathis"
+        assert re.search(rf'\.case-preuve\[data-note="{note}"\][^{{]*\{{[^}}]*background', css), f"Fond manquant pour la note {note}"
+    assert "\\2713" not in css and "\\2715" not in css, "Coche et croix retirées des cases"
+    assert "repeating-linear-gradient" in css, "« partiel » reste distingué par une trame, pas seulement par la couleur"
     bloc_partiel = re.search(r'\.case-preuve\[data-note="partiel"\][^{]*\{([^}]*)\}', css, re.DOTALL)
     assert bloc_partiel and "--highlight" not in bloc_partiel.group(1), "« partiel » ne doit plus être jaune"
 
@@ -1965,3 +1968,25 @@ def test_site_ecran2_recit() -> None:
     assert "on en retire un, on rejoue la réponse, et le juge la note à nouveau" in e2
     assert "IntersectionObserver" in e2 and "prefers-reduced-motion" in e2
     assert not re.search(r"<button\b", e2)
+
+
+def test_site_questions_libelles() -> None:
+    """Vérifie que les questions s'affichent « qN » (jamais « mNN » ni « 07 ») dans la grille et les fiches.
+
+    Entrée : aucun paramètre.
+    Comment : exige dans index.astro la fonction libelleQuestion (qid mNN vers qN), son usage pour
+        les en-têtes de la grille des preuves, les fiches de pertes et les titres de case, la
+        disparition de l'ancien découpage `q.qid.replace(/^m/, "")` et de tout `{ch.qid}` ou
+        `{c.qid}` affiché brut ; vérifie en Python que les 30 qid de results.json donnent 30
+        libellés distincts q1 à q30.
+    Sortie : None (lève AssertionError si un qid brut reste affiché).
+    """
+    index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
+    assert "const libelleQuestion = (qid: string) => `q${Number(qid.replace(/^m/, \"\"))}`" in index_txt
+    assert index_txt.count("libelleQuestion(") >= 4
+    assert 'q.qid.replace(/^m/, "")' not in index_txt
+    assert not re.search(r"(?<!\$)\{(?:ch|c|q)\.qid\}", index_txt), "qid brut affiché dans le HTML (hors messages d'erreur du frontmatter)"
+    results = json.loads((ROOT / "data" / "site" / "results.json").read_text(encoding="utf-8"))
+    libelles = [f"q{int(q['qid'][1:])}" for q in results["questions"]]
+    assert len(set(libelles)) == len(results["questions"]) == 30
+    assert libelles[6] == "q7" and libelles[14] == "q15"
