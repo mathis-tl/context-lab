@@ -206,11 +206,19 @@
 
 • **Structure, accessibilité et rendu :** 3 `article.carte.fiche-methode` dans `.grille-fiches` (3 colonnes dès `1100 px`, 1 colonne en dessous), zéro `<script>`, zéro `cadre-coins` (8 `.cadre-coins` et 2 `carte-a-venir` restantes sur le site), mini-schéma `role="img"` + `aria-label` via `SCHEMA_METHODES`, pastilles ▼/▲ (`aria-label="baisse"`/`"hausse"`), liens `trace` (`rel="noopener noreferrer"`, `aria-label="Trace Langfuse de la question {qid}"`). Hauteur mesurée à `1440 × 900` : section `900 px`, contenu `566,4 px`, cartes `436,1 px`, zéro débordement horizontal (`1440`, `1100`, `390 px`).
 
+### Écran 5 — « Les preuves, question par question » (M6-E5)
+
+• **Grille :** un `<table class="grille-preuves">` accessible (légende `sr-seulement`, en-têtes de colonnes `scope="col"` pour les 30 questions et de lignes `scope="row"` pour les 5 séries, dans l'ordre de `results.runs`) dans un `cadre-coins.cadre-preuves`, avec défilement horizontal sous `860 px`. Chaque case est un lien `a.case-preuve` (`target="_blank"`, `rel="noopener noreferrer"`) vers `trace_url`, colorée par `data-note` (juste vert, partiel jaune surligneur, faux rouge) ; 150 cases au build.
+
+• **Cadre épais :** `data-differe="true"` quand la note diffère de celle de la référence de la paire (9 cases : 2 pour « Le tri », 5 pour « Le raccourci », 2 pour « Le raccourci prudent »). Les deux séries de l'agent de base sont étiquetées « référence de … » d'après `results.paires`.
+
+• **Bruit de mesure affiché (`bruitBase`) :** les deux runs `aucune` donnent des notes différentes sur 9 questions sur 30, plus que les notes changées par chaque méthode (2, 5, 2). Le paragraphe `.alerte-bruit` le dit sans conclure sur la cause. Tests : `test_site_ecran5_donnees`, `test_site_ecran5_structure`. Limite : l'accès public aux traces Langfuse n'est pas vérifié (à vérifier par Mathis).
+
 ### Tests et limites assumées
 
 • **Écran 1, Le projet (« Le projet : un agent et son banc d'essai ») :** `site/src/pages/index.astro` choisit au build `qidDemo` (max de retraits dans `results.chunks.retraits`, première en cas d'égalité), `blocsDemo`, `questionDemo` et `noteRef` (run `politique === "aucune"`). Le cadre `article.cadre-coins.schema-projet` (`h3.sr-seulement`, `ol.pas-schema` 4 colonnes / 2×2 sous `800 px`, flèches `→` en CSS) affiche : 1) « Le règlement » (pile de feuilles → 12 barres représentatives), 2) « L'agent » (4 pastilles `planifier → récupérer (k chunks) → évaluer → répondre`), 3) « Le contexte reçu » (`blocsDemo` en `.bloc-schema`), 4) « Le banc d'essai » (retrait des `neutre` en `flex-grow` + `note du juge : {noteRef}`), puis `questionDemo` tronquée à 2 lignes (`title` complet). Script inline `<= 15` lignes (`IntersectionObserver`, seuil `0,5`, une fois) posant `data-lecture="true"` ; état final visible sans JS ou sous `prefers-reduced-motion: reduce`. Hauteur mesurée à `1440 x 900` : section `900 px`, schéma `140,8 px`.
 
-• `tests/test_site.py` (33 tests dans `check.sh`) : inclut `test_site_ecran1_schema_*` (M6-E1c), `test_site_ecran4_donnees`, `test_site_ecran4_structure` (M6-E4) et `test_site_cadre_coins_usage` (8 `.cadre-coins`, 2 `carte-a-venir`).
+• `tests/test_site.py` (35 tests dans `check.sh`) : `test_site_ecran5_donnees` et `test_site_ecran5_structure` (M6-E5), inclut `test_site_ecran1_schema_*` (M6-E1c), `test_site_ecran4_donnees`, `test_site_ecran4_structure` (M6-E4) et `test_site_cadre_coins_usage` (8 `.cadre-coins`, 2 `carte-a-venir`).
 
 • **Limite H8 (build) :** non exécuté dans `check.sh` (`node_modules` de 173 Mo absent de l'environnement Python) ; vérifié localement par `cd site && npm run build` (1 page construite, `dist/index.html`, `230` `.bloc-chunk` = `187 + 43`). L'ajout du build dans Actions reste à décider dans un ticket dédié.
 
