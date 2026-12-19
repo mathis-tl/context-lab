@@ -105,3 +105,29 @@
 • **Captures Langfuse :** 3 (1 par fiche) + 1 trace détaillée, avant le 17/01/2027 ; qui les prend reste à trancher.
 
 • **Nom du projet :** à trancher (titre, URL Vercel, dépôt public).
+
+## 3. Direction artistique (validée par Mathis le 19/12, inspirée du site Langfuse)
+
+**Style :** néo-brutaliste minimaliste (lecture du mot dicté « maoïste », à confirmer par Mathis). Le site doit être moderne, très visuel, jamais une colonne de texte centré qui défile ; chaque idée abstraite devient un schéma animé.
+
+• **Palette :** fond blanc cassé, texte noir, un surlignage jaune-vert tracé à la main (léger décalage, bords irréguliers) sur titres et chiffres clés, une couleur par politique (3) et du gris pour la référence `aucune`.
+
+• **Typographie et cadres :** grande sans-serif libre (type Inter), titres très gros, corps gris foncé. Cartes à contour noir de 2 px, coins peu arrondis, ombre dure décalée. Boutons avec raccourci clavier affiché.
+
+• **Scroll par section :** chaque écran occupe la hauteur de la fenêtre et un geste de scroll mène à la section suivante (CSS `scroll-snap-type: y mandatory`, sans bibliothèque). Les écrans plus hauts que la fenêtre (5 et 6) utilisent `proximity` ou un défilement interne. Respect de `prefers-reduced-motion` et navigation clavier.
+
+• **Mascotte animée :** sur un rail latéral, elle descend avec la progression du scroll et se déplace de gauche à droite. Pacman est abandonné. Recommandation : un surligneur jaune qui surligne les chunks utiles et barre les neutres (écho au surlignage et à l'idée « garder l'essentiel »). Alternatives : une gomme, des ciseaux. **Choix final : Mathis.**
+
+• **Schémas animés par écran :** écran 2, nuage qualité/tokens en SVG ; écran 3, rangée de chunks colorés utile/neutre/gênant dont les neutres disparaissent ; écran 4, mini-schéma de l'agent (planifier, récupérer, évaluer, répondre) montrant ce que chaque politique coupe, et pour `fusion` l'arrêt trop précoce ; écran 5, grille 30 × 5 ; écran 6, maquettes simples du juge, du bruit et des limites.
+
+• **Technique :** Astro statique, îlots JS minimaux, `results.json` lu à la construction, page légère, aucun appel API.
+
+• **Nom du projet :** titre de recherche inchangé. Pour l'URL et le dépôt, recommandation : garder `Context Lab`. **Choix final : Mathis.**
+
+### Ordre des étapes
+
+**1.** Sonde en lecture seule de `summary.json` (LF1), puis ticket de la brique données `results.json`.
+
+**2.** Ticket de maquette réelle : écran 1, scroll par section et mascotte, pour juger la D.A sur du concret.
+
+**3.** Tickets des autres écrans, un par écran ou par paire.

@@ -24,7 +24,7 @@ Mis à jour : 2026-12-18 (M5e clos, Langfuse LF0 + LF1 terminés ; passage à la
 
 ## 3. Points en suspens
 
-• **Site M6 :** concept validé (spec M6 §2), D.A visuelle à fournir par Mathis avant tout ticket de mise en forme ; voir `docs/STATE.md` §3.
+• **Site M6 :** concept validé (spec M6 §2), D.A validée (spec §3), mascotte et nom du projet à choisir ; voir `docs/STATE.md` §3.
 
 • **Captures Langfuse avant le 17/01/2027.**
 
