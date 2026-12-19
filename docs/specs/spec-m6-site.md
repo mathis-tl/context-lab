@@ -122,7 +122,7 @@
 
 • **Technique :** Astro statique, îlots JS minimaux, `results.json` lu à la construction, page légère, aucun appel API.
 
-• **Nom du projet :** titre de recherche inchangé. Pour l'URL et le dépôt, recommandation : garder `Context Lab`. **Choix final : Mathis.**
+• **Nom du projet :** titre de recherche inchangé. Pour l'URL et le dépôt, nom retenu par Mathis le 19/12 : `ContextLab` (un seul mot).
 
 ### Ordre des étapes
 
