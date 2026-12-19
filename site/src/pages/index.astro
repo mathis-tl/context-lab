@@ -1,6 +1,7 @@
 ---
 import Mascotte from "../components/Mascotte.astro";
 import GrapheAgent from "../components/GrapheAgent.astro";
+import IconeGithub from "../components/IconeGithub.astro";
 import "../styles/global.css";
 import results from "../../../data/site/results.json";
 
@@ -281,6 +282,13 @@ if (!noteRef) {
   throw new Error(`Note de référence introuvable pour ${qidDemo}`);
 }
 const barresReglement = Array.from({ length: 12 });
+const REGLES_EN_VIGUEUR_DEPUIS = "1er juillet 2026";
+const tokensChunks = results.chunks.retraits.map((r) => r.tokens);
+const tokensChunkMin = Math.min(...tokensChunks);
+const tokensChunkMax = Math.max(...tokensChunks);
+const nbUtilesDemo = blocsDemo.filter((b) => b.statut === "utile").length;
+const nbNeutresDemo = blocsDemo.filter((b) => b.statut === "neutre").length;
+const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
 ---
 
 <!doctype html>
@@ -296,7 +304,19 @@ const barresReglement = Array.from({ length: 12 });
       <section id="ecran-1" class="ecran">
         <div class="conteneur">
           <div class="barre-haut">
-            <span class="marque">ContextLab</span>
+            <div class="marque-groupe">
+              <span class="marque">ContextLab</span>
+              <a
+                class="lien-github"
+                href="https://github.com/mathis-tl/context-lab"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Code du projet sur GitHub (s'ouvre dans un nouvel onglet)"
+                title="Code du projet sur GitHub"
+              >
+                <IconeGithub taille={20} />
+              </a>
+            </div>
             <nav class="nav-ecrans" aria-label="Accès rapide aux écrans">
               <span>Touches</span>
               <a href="#ecran-1">1</a>
@@ -314,7 +334,7 @@ const barresReglement = Array.from({ length: 12 });
             <span class="surligne">d'un agent RAG</span>
           </h1>
 
-          <h2 class="titre-ecran">
+          <h2 class="titre-ecran sr-seulement">
             <span class="surligne">Le projet : un agent et son banc d'essai</span>
           </h2>
 
@@ -328,41 +348,44 @@ const barresReglement = Array.from({ length: 12 });
                 Ce projet cherche ce qui sert vraiment dans le contexte d'un agent RAG, c'est-à-dire le paquet de texte envoyé au modèle à chaque étape.
               </p>
               <p>
-                L'agent est construit avec LangGraph sur un petit modèle ({projet.agent.modele}). Il répond à des questions sur le corpus « {projet.corpus.nom} » ({projet.corpus.demi_pages} demi-pages découpées en {projet.corpus.chunks} chunks, des extraits du règlement indexés avec {projet.embeddings.modele}) : il planifie, récupère {projet.agent.k} chunks, évalue s'il en sait assez, puis répond en citant ses sources.
+                L'agent est construit avec LangGraph sur un <span class="bulle" tabindex="0">petit modèle<span class="bulle-texte" role="tooltip">{projet.agent.modele}</span></span>. Il répond à des questions sur les règles officielles du football, le corpus « <span class="bulle" tabindex="0">{projet.corpus.nom}<span class="bulle-texte" role="tooltip">Les lois fixées par l'IFAB, l'organisme qui édite ces règles, en vigueur depuis le {REGLES_EN_VIGUEUR_DEPUIS}. {projet.corpus.demi_pages} demi-pages découpées en {projet.corpus.chunks} chunks (des extraits du règlement), indexés avec {projet.embeddings.modele}.</span></span> » : il planifie, récupère {projet.agent.k} chunks, évalue s'il en sait assez, puis répond en citant ses sources.
               </p>
               <p>
-                Sur {projet.questions.total} questions multi-étapes, dont {projet.questions.distracteurs} contiennent un passage trompeur planté, un banc d'essai retire les chunks un par un et rejoue la réponse. Un juge LLM ({projet.juge.modele}) note chaque réponse ; il donne la même note que nous dans {pctAccord} % des {projet.juge.n_communes} cas comparés (kappa {kappaFormate}, un indice d'accord corrigé du hasard). On en déduit {results.paires.length} politiques de contexte, comparées à l'agent de base.
+                Sur {projet.questions.total} questions dont la réponse demande de croiser au moins deux passages du règlement (questions multi-étapes), dont {projet.questions.distracteurs} contiennent un passage trompeur planté, un banc d'essai retire les chunks un par un et rejoue la réponse. Un <span class="bulle" tabindex="0">juge LLM<span class="bulle-texte" role="tooltip">{projet.juge.modele}</span></span> note chaque réponse ; il donne la même note que nous dans {pctAccord} % des {projet.juge.n_communes} cas comparés (<span class="bulle" tabindex="0">kappa<span class="bulle-texte" role="tooltip">Un indice d'accord corrigé du hasard : 1 = accord parfait, 0 = accord dû au hasard.</span></span> {kappaFormate}). On en déduit {results.paires.length} politiques de contexte, comparées à l'agent de base.
               </p>
             </div>
             <div class="version-simple" hidden>
               <p>
-                Imagine un assistant à qui l'on pose des questions sur le règlement du football.
+                Imagine un assistant à qui l'on pose des questions sur les <span class="bulle" tabindex="0">règles officielles du football<span class="bulle-texte" role="tooltip">Les Lois du Jeu, fixées par l'IFAB (l'organisme qui édite ces règles) et en vigueur depuis le {REGLES_EN_VIGUEUR_DEPUIS}.</span></span>.
               </p>
               <p>
                 Avant de répondre, il cherche {projet.agent.k} passages du règlement et les lit. Plus on lui en donne, plus c'est lent et cher.
               </p>
               <p>
-                Nous avons retiré les passages un par un pour voir lesquels changent sa réponse, puis testé {results.paires.length} façons de lui en donner moins. Un juge vérifie que ses réponses restent aussi bonnes.
+                Nous lui avons posé {projet.questions.total} questions dont la réponse demande de croiser au moins deux passages du règlement (questions multi-étapes), puis retiré les passages un par un pour voir lesquels changent sa réponse. Nous avons ensuite testé {results.paires.length} façons de lui en donner moins ; un juge vérifie que ses réponses restent aussi bonnes.
               </p>
             </div>
           </div>
 
-          <div class="grille-definitions">
-            <article class="cadre-coins carte-definition">
-              <span class="etiquette-clair">En clair</span>
-              <h2>Agent RAG</h2>
-              <p>
-                Un programme qui cherche des extraits pertinents dans des documents avant de formuler une réponse appuyée sur ces sources.
-              </p>
-            </article>
-            <article class="cadre-coins carte-definition">
-              <span class="etiquette-clair">En clair</span>
-              <h2>Token</h2>
-              <p>
-                L'unité de texte envoyée au modèle de langage, environ trois quarts d'un mot en français, qui détermine coût et latence.
-              </p>
-            </article>
-          </div>
+          <dl class="grille-definitions">
+            <div class="definition cadre-coins">
+              <dt>Agent RAG ?</dt>
+              <dd>Un programme qui cherche des extraits pertinents dans des documents avant de formuler une réponse appuyée sur ces sources.</dd>
+            </div>
+            <div class="definition cadre-coins">
+              <dt>Token ?</dt>
+              <dd>L'unité de texte envoyée au modèle de langage, environ trois quarts d'un mot en français, qui détermine coût et latence.</dd>
+            </div>
+            <div class="definition cadre-coins">
+              <dt>Chunk ?</dt>
+              <dd>Un extrait du règlement, découpé pour que l'agent le retrouve par la recherche : de {tokensChunkMin} à {tokensChunkMax} tokens dans nos mesures.</dd>
+            </div>
+          </dl>
+
+          <p class="question-exemple">
+            <span class="question-exemple-etiquette">Exemple</span>
+            « {questionDemo} »
+          </p>
 
           <article class="cadre-coins schema-projet" aria-labelledby="titre-schema-projet">
             <h3 id="titre-schema-projet" class="sr-seulement">Schéma du projet en quatre étapes</h3>
@@ -428,7 +451,7 @@ const barresReglement = Array.from({ length: 12 });
                   </div>
                 </div>
                 <p class="legende-pas">
-                  question {qidDemo} : {blocsDemo.length} chunks testés
+                  {blocsDemo.length} chunks reçus : {nbUtilesDemo} utiles (vert), {nbNeutresDemo} sans effet (gris){nbGenantsDemo > 0 ? `, ${nbGenantsDemo} gênants (rouge)` : ""}
                 </p>
               </li>
 
@@ -454,7 +477,6 @@ const barresReglement = Array.from({ length: 12 });
                 <p class="legende-pas">on retire, on rejoue, le juge note</p>
               </li>
             </ol>
-            <p class="question-demo" title={questionDemo}>« {questionDemo} »</p>
           </article>
         </div>
         <script is:inline>
@@ -473,6 +495,22 @@ const barresReglement = Array.from({ length: 12 });
         </script>
         <script is:inline>
           (() => {
+            // Garde chaque bulle dans la fenêtre : décale vers la gauche si elle déborde à droite.
+            const ajuster = (bulle) => {
+              const tip = bulle.querySelector(".bulle-texte");
+              if (!tip) return;
+              tip.style.left = "0px";
+              const debord = tip.getBoundingClientRect().right - (window.innerWidth - 16);
+              if (debord > 0) tip.style.left = `${-debord}px`;
+            };
+            document.querySelectorAll(".bulle").forEach((b) => {
+              b.addEventListener("pointerenter", () => ajuster(b));
+              b.addEventListener("focus", () => ajuster(b));
+            });
+          })();
+        </script>
+        <script is:inline>
+          (() => {
             const ecran = document.getElementById("ecran-1");
             const btn = ecran?.querySelector(".btn-version");
             const lib = btn?.querySelector(".btn-version-texte");
@@ -485,7 +523,7 @@ const barresReglement = Array.from({ length: 12 });
               btn.setAttribute("aria-pressed", String(simple));
               tech.hidden = simple;
               simp.hidden = !simple;
-              lib.textContent = simple ? "Version technique" : "Version non-tech";
+              lib.textContent = simple ? "Version tech" : "Version non-tech";
             };
             btn.addEventListener("click", basculer);
             window.addEventListener("keydown", (e) => {

@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-19 (soir) : règle de couleurs (PR #30) et bruit de mesure (PR #31) fusionnés ; branche `m6-graphe-agent` : graphe complet de l'agent en tête de l'écran 4, fidèle à `agent/graph.py` (testé) ; restent les corrections écran par écran (1, 2, 3, 5, 6) puis la production.
+Mis à jour : 2026-12-19 (nuit) : PR #30 à #32 fusionnées ; branche `m6-ecran1-retours` (PR ouverte, non fusionnée, en attente de ton accord sur l'aperçu) : retours écran 1 (texte pleine largeur, définitions, schéma, noir, lien GitHub) ; restent les écrans 2, 3, 5, 6 puis la production.
 
 
 

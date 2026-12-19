@@ -234,6 +234,20 @@
 
 • **Preuve de fidélité :** `test_site_graphe_agent_fidele` compare nœuds, arêtes, arêtes pointillées et étiquettes LLM du dessin à `agent/graph.py` (testé par mutation : retirer une arête ou changer une étiquette fait échouer le test) ; `test_site_graphe_agent_structure` vérifie l'accessibilité, l'absence de « 2 tours » en dur et `max_tours`. Le texte `mecanisme` est retiré des fiches de l'écran 4 (redondant avec l'écran 2).
 
+### Écran 1 : retours de Mathis du 19/12 (soir)
+
+• **Texte :** `.texte-projet p` sur toute la largeur du conteneur (écran de 872 px de haut mesuré à 1440 x 900, limite 900). Bouton « Version non-tech » / « Version tech » (libellé de largeur stable, `min-width: 8.6em`). Trois définitions sans cadre ni pastille « En clair » (`<dl class="grille-definitions">`) : « Agent RAG ? », « Token ? », « Chunk ? » (chunk : de `tokensChunkMin` à `tokensChunkMax` tokens, calculés depuis `results.chunks.retraits`, soit 194 à 411).
+
+• **Contenu :** les règles du football sont nommées (IFAB, en vigueur depuis `REGLES_EN_VIGUEUR_DEPUIS`, littéral contrôlé contre `data/corpus/SOURCE.md`) ; « questions multi-étapes » est défini par « au moins deux passages du règlement » (vrai pour les 30 questions de `data/questions-m3.json`, contrôlé par `test_site_ecran1_texte`).
+
+• **Schéma :** les 4 pastilles de l'agent restent sur une ligne (`nowrap`, colonne du pas 2 plus large) ; légende du pas 3 sans identifiant de question (« N chunks reçus : U utiles (vert), M sans effet (gris) », valeurs calculées) ; la question d'exemple est hors du cadre, au-dessus, en noir (`.question-exemple`).
+
+• **Noir :** les textes de lecture (`.intro-ecran`, `.definition`, `.legende-*`, `.mecanisme`, `.avertissement-chunks`, `.sous-titre-delta`, `.graphe-agent-legende`) utilisent `--ink` ; `--muted` reste pour le secondaire (codes, graduations, mentions). Test : `test_site_texte_noir`.
+
+• **Retours suivants (même soirée) :** le titre « Le projet : un agent et son banc d'essai » n'est plus affiché (présent pour les lecteurs d'écran seulement) ; l'étiquette de la question devient « Exemple » ; les parenthèses longues (modèle de l'agent, corpus avec IFAB, date et embeddings, modèle du juge, définition du kappa) sont des bulles au survol et au focus clavier (`.bulle`, `tabindex="0"`, `role="tooltip"`, script d'ajustement pour rester dans la fenêtre) ; les 3 définitions retrouvent leur cadre (`.definition.cadre-coins`, 10 `.cadre-coins` au total). Hauteur de l'écran 1 : 812 px. Tests : `test_site_bulles_survol`, `test_site_cadre_coins_usage`.
+
+• **GitHub :** logo cliquable (`IconeGithub.astro`, SVG en ligne) à côté de la marque, `rel="noopener noreferrer"`, zone de 30 px. Test : `test_site_lien_github`. Le lien en bas de l'écran 6 est conservé.
+
 ### Tests et limites assumées
 
 • **Écran 1, Le projet (« Le projet : un agent et son banc d'essai ») :** `site/src/pages/index.astro` choisit au build `qidDemo` (max de retraits dans `results.chunks.retraits`, première en cas d'égalité), `blocsDemo`, `questionDemo` et `noteRef` (run `politique === "aucune"`). Le cadre `article.cadre-coins.schema-projet` (`h3.sr-seulement`, `ol.pas-schema` 4 colonnes / 2×2 sous `800 px`, flèches `→` en CSS) affiche : 1) « Le règlement » (pile de feuilles → 12 barres représentatives), 2) « L'agent » (4 pastilles `planifier → récupérer (k chunks) → évaluer → répondre`), 3) « Le contexte reçu » (`blocsDemo` en `.bloc-schema`), 4) « Le banc d'essai » (retrait des `neutre` en `flex-grow` + `note du juge : {noteRef}`), puis `questionDemo` tronquée à 2 lignes (`title` complet). Script inline `<= 15` lignes (`IntersectionObserver`, seuil `0,5`, une fois) posant `data-lecture="true"` ; état final visible sans JS ou sous `prefers-reduced-motion: reduce`. Hauteur mesurée à `1440 x 900` : section `900 px`, schéma `140,8 px`.
