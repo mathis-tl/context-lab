@@ -1,6 +1,6 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-19 (nuit) : `m6-ecran1-retours` : écran 1 retravaillé, composant `IconeGithub.astro`, 3 tests ajoutés (`test_site_texte_noir`, `test_site_lien_github`, extension de `test_site_ecran1_texte`), 7 `.cadre-coins` au lieu de 9.
+Mis à jour : 2026-12-19 (nuit) : `m6-fil-conducteur` : sections réordonnées (correspondance ancien → nouveau dans la spec), 2 tests ajoutés, hauteurs mesurées à la main (Chrome headless), à refaire après chaque modification d'écran ; ne jamais écrire « écran N » dans un texte visible.
 
 
 

@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-19 (nuit) : PR #30 à #32 fusionnées ; branche `m6-ecran1-retours` (PR ouverte, non fusionnée, en attente de ton accord sur l'aperçu) : retours écran 1 (texte pleine largeur, définitions, schéma, noir, lien GitHub) ; restent les écrans 2, 3, 5, 6 puis la production.
+Mis à jour : 2026-12-19 (nuit) : PR #30 à #33 fusionnées ; branche `m6-fil-conducteur` (PR ouverte) : squelette en 7 écrans avec questions qui relancent, résultat annoncé à l'écran 1, nouvel écran 3 (méthodes), rail à 7 repères, chaque écran tient dans 780 px ; restent la refonte de l'écran 4 (tableau à barres), du schéma de l'écran 1, puis les écrans 2, 5, 6, 7 un par un et la production.
 
 
 

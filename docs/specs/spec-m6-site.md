@@ -248,6 +248,18 @@
 
 • **GitHub :** logo cliquable (`IconeGithub.astro`, SVG en ligne) à côté de la marque, `rel="noopener noreferrer"`, zone de 30 px. Test : `test_site_lien_github`. Le lien en bas de l'écran 6 est conservé.
 
+### Squelette et fil conducteur (décision du 19/12 nuit)
+
+• **Ordre des 7 écrans** (un récit en questions) : **1** Le projet (+ résultat annoncé) → **2** Le constat (chunks, ancien écran 3) → **3** Trois façons d'alléger l'agent (nouveau : graphe complet + 3 méthodes expliquées + mini-schémas) → **4** Moins de tokens, quelle qualité ? (résultats, ancien écran 2) → **5** Ce que chaque méthode fait perdre (ancien écran 4, sans graphe ni mini-schémas) → **6** Les preuves (ancien écran 5) → **7** Méthode, limites et conclusion (ancien écran 6 + « En bref »). **Les sections de cette spec écrites avant cette date gardent l'ancienne numérotation** : correspondance ancien → nouveau : 1→1, 2→4, 3→2, 4→5, 5→6, 6→7.
+
+• **Transitions :** chaque écran 1 à 6 se termine par un lien « Suite » portant la question qui relance (table `SUITES`) et la touche de l'écran suivant ; aucun texte ne cite un numéro d'écran (la numérotation peut changer). Le résultat est annoncé à l'écran 1 puis détaillé à l'écran 4 par la même phrase calculée (`gainMin`, `gainMax`, `maxChangementsMethode`, `bruitBase`) ; la conclusion « En bref » de l'écran 7 vient de `methodeSansPerte` (méthode dont la note moyenne ne baisse pas, avec le plus grand gain).
+
+• **Navigation :** le rail de la mascotte porte 7 repères numérotés cliquables (`.rail-etapes`, nom accessible « Écran N : … », repère de l'écran courant par `aria-current`) ; l'ancienne ligne « Touches 1 à 6 » de l'écran 1 est supprimée ; les touches 1 à 7 sont gérées. Le bouton de version tech / non-tech est dans la barre du haut de l'écran 1.
+
+• **Tout tient dans la fenêtre :** hauteur de contenu mesurée (Chrome headless, `.conteneur` + marges) pour une fenêtre utile de 780 px : 729, 490, 744, 765, 510, 716, 617 px (écrans 1 à 7) ; à 900 px : 729, 496, 751, 771, 510, 723, 623 ; à 720 px de large : mêmes ordres de grandeur. Sous 760 px de haut ou 900 px de large, l'aimantation du défilement devient `proximity` : rien n'est coupé. Cette mesure est manuelle (Chrome), pas un test automatique : à refaire après toute modification d'un écran. Marge d'erreur : la barre du navigateur retire 90 à 130 px de la fenêtre ; une fenêtre utile inférieure à 765 px fait déborder l'écran 4.
+
+• **Tests :** `test_site_fil_conducteur`, `test_site_ecran3_methodes`, `test_site_sept_sections`, `test_site_mascotte` (rail), `test_site_squelette_titres` (7 titres).
+
 ### Tests et limites assumées
 
 • **Écran 1, Le projet (« Le projet : un agent et son banc d'essai ») :** `site/src/pages/index.astro` choisit au build `qidDemo` (max de retraits dans `results.chunks.retraits`, première en cas d'égalité), `blocsDemo`, `questionDemo` et `noteRef` (run `politique === "aucune"`). Le cadre `article.cadre-coins.schema-projet` (`h3.sr-seulement`, `ol.pas-schema` 4 colonnes / 2×2 sous `800 px`, flèches `→` en CSS) affiche : 1) « Le règlement » (pile de feuilles → 12 barres représentatives), 2) « L'agent » (4 pastilles `planifier → récupérer (k chunks) → évaluer → répondre`), 3) « Le contexte reçu » (`blocsDemo` en `.bloc-schema`), 4) « Le banc d'essai » (retrait des `neutre` en `flex-grow` + `note du juge : {noteRef}`), puis `questionDemo` tronquée à 2 lignes (`title` complet). Script inline `<= 15` lignes (`IntersectionObserver`, seuil `0,5`, une fois) posant `data-lecture="true"` ; état final visible sans JS ou sous `prefers-reduced-motion: reduce`. Hauteur mesurée à `1440 x 900` : section `900 px`, schéma `140,8 px`.
