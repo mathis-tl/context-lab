@@ -1,29 +1,27 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-19 (M6-E3b terminé sur `m6-ecran3` : neutres de l'écran 3 en gris plein `#c4c4be`).
+Mis à jour : 2026-12-19 (M6-E3c terminé sur `m6-ecran3` : écran 3 à deux barres avant / sans les neutres à même échelle).
 
 
 
 ## 1. Ce qui s'est passé
 
-• **Couleurs des chunks (`site/src/styles/global.css`) :** ajout de `--chunk-utile: var(--pol-fusion)`, `--chunk-neutre: #c4c4be` (gris plein sans hachure ni `box-shadow` inset sur `.bloc-chunk` et `.pastille-chunk`) et `--chunk-genant: var(--pol-evaluer)`, transition `flex-grow 700 ms` sur `.bloc-chunk` et `.groupe-chunks` désactivée sous `prefers-reduced-motion: reduce`, et `:focus-visible` sur `.btn-retirer`.
+• **Écran 3 à deux barres (`site/src/pages/index.astro`, `site/src/styles/global.css`) :** ajout des libellés « Tous les retraits testés » (`data-barre="complet"`) et « Sans les neutres » (`data-barre="sans-neutres"`, `hidden` et `data-rempli="false"` au départ, dans son `.cadre-coins.cadre-barre`), suppression de `data-sans-neutres` (la barre du haut reste intacte). La 2e barre contient les 43 blocs `utile` + `genant` (38 + 5) suivis de `<span class="reste-barre" style="flex-grow: ${tokensNeutres}">` (`57 461` lu depuis `results.json`). Script inline de 29 lignes ouvrant la 2e barre au frame suivant (`700 ms`, instantané sous `prefers-reduced-motion: reduce`) et refermant après transition.
 
-• **Écran 3 (`site/src/pages/index.astro`) :** remplacement de `.carte-a-venir` par la barre horizontale (`72 px`) des 187 retraits de `results.chunks.retraits` groupés (`utile`, `neutre`, `genant`), légende calculée depuis `results.chunks.resume` et `results.chunks.tokens`, bouton « Retirer les neutres » (`N`, masqué sans JS) avec ligne d'état dynamique préremplie au build (`23,0 %` restants), avertissement d'honnêteté et script inline de 21 lignes.
-
-• **Tests et docs :** 4 nouveaux tests dans `tests/test_site.py` (`test_site_ecran3_donnees`, `test_site_ecran3_structure`, `test_site_ecran3_couleurs`, `test_site_ecran3_mouvement`), ajustement de `test_site_cadre_coins_usage` (4 → 3 `.carte-a-venir`) et de `test_site_ecran2_structure` (écrans 4 à 6), mise à jour de `docs/specs/spec-m6-site.md`, `docs/STATE.md` et ce fichier.
+• **Mesure et tests (`tests/test_site.py`) :** hauteur mesurée en `1440 x 900` sous `npm run dev` à `557,6 px` de contenu (`900 px` de section, sans défilement interne), variable `--hauteur-barre` gardée à `72px`. Nouveau `test_site_ecran3_deux_barres` ; adaptation de `test_site_ecran3_structure`, `test_site_ecran3_mouvement` (borne à 30 lignes, `.bloc-chunk` et `.groupe-chunks`) et `test_site_cadre_coins_usage` (8 `.cadre-coins`). Mise à jour de `docs/specs/spec-m6-site.md`, `docs/STATE.md` et ce fichier.
 
 
 
 ## 2. Découvertes
 
-• **Build Astro :** `cd site && npm run build` produit `site/dist/index.html` (`40 173` octets, `187` occurrences de `class="bloc-chunk"`).
+• **Animation flexbox de la 2e barre :** forcer `flex-grow: 0 !important` uniquement sur `.bloc-chunk` dans `.groupe-chunks` n'anime pas la barre (dès que la somme interne dépasse `1`, les blocs remplissent 100 % du groupe). Appliquer aussi `flex-grow: 0 !important` sur `.groupe-chunks` quand `data-rempli="false"` assure la transition de `0` à `23,0 %` face à `.reste-barre`.
 
-• **`test_site_ecran2_structure` :** la boucle `range(3, 7)` exigeait encore `.carte-a-venir` dans `#ecran-3` ; passée à `range(4, 7)` en cohérence avec `test_site_cadre_coins_usage`.
+• **Build Astro :** `cd site && npm run build` produit `site/dist/index.html` avec `230` occurrences de `class="bloc-chunk"` (`187 + 43`).
 
 
 
 ## 3. Points en suspens
 
-• **Validation visuelle :** Mathis doit lancer `cd site && npm run dev` pour juger la barre des 187 chunks, le bouton/touche `N` et la légende à 1280 px et 390 px.
+• **Validation visuelle :** Mathis doit juger sur `npm run dev` la lisibilité des 43 blocs sur `23,0 %` de largeur en `1440 x 900` et `390 px`, puis fusionner `m6-ecran3`.
 
 • **Écrans 4 à 6, build CI et captures Langfuse :** captures à prendre avant le 17/01/2027 (fenêtre Hobby de 30 jours) et tâches manuelles dans `docs/STATE.md` §4.

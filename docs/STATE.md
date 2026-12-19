@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-19 (M6-E3b terminé sur `m6-ecran3` : écran 3 « Pourquoi on peut alléger » avec neutres en gris plein `#c4c4be` sans hachure ; prochaine étape : revue visuelle de Mathis sur `npm run dev` à 1280 px et 390 px, puis écrans 4 à 6). Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-19 (M6-E3c terminé sur `m6-ecran3` : écran 3 à deux barres avant / sans les neutres à même échelle, 23,0 % restants ; prochaine étape : revue visuelle de Mathis sur `npm run dev` à 1440 x 900 et 390 px, puis écrans 4 à 6). Ce fichier est écrasé sur place à chaque fin de tâche.
 
 
 
@@ -8,7 +8,7 @@ Mis à jour : 2026-12-19 (M6-E3b terminé sur `m6-ecran3` : écran 3 « Pourquoi
 
 • **`origin/main` (`2ea17f9`, PR #20) :** M0 (`b7eb3f4`), M1 (PR #4, `cc805f7`), M2 (PR #9, `6520b63`), M3 (PR #11, `ee31f16`), M4a+M4b (PR #13, `8ebcc7d`), M4c1 (PR #14, `03f1d4f`), M4c2 (PR #15, `0395504`), M5a + sonde M5b1 (PR #16, `65a141f`) M5b2 + M5c + M5d (PR #17, `1dd3fc5`), M5e (PR #18, `36d5734`), sonde Langfuse LF0 (PR #19, `c37b237`) et exporteur LF1 (PR #20, `2ea17f9`) fusionnés ; PR #12 : règles de style de la session Architecture.
 
-• **Jalon courant : M6 (Observabilité & Site).** Langfuse terminé (150 traces publiques dans Langfuse Cloud EU, run `50300681723`). Brique données M6-D1 prête (`lab/build_results.py`, `data/site/results.json` de 80 560 octets). Maquette M6-M1/M2/M3 et M6-E2 (PR #24) fusionnés ; M6-E3 prêt sur `m6-ecran3` (écran 3 « Pourquoi on peut alléger », 22 tests verts dans `tests/test_site.py`).
+• **Jalon courant : M6 (Observabilité & Site).** Langfuse terminé (150 traces publiques dans Langfuse Cloud EU, run `50300681723`). Brique données M6-D1 prête (`lab/build_results.py`, `data/site/results.json` de 80 560 octets). Maquette M6-M1/M2/M3 et M6-E2 (PR #24) fusionnés ; M6-E3c prêt sur `m6-ecran3` (écran 3 à deux barres « Tous les retraits testés » / « Sans les neutres », 23 tests verts dans `tests/test_site.py`).
 
 • **M5 clos sur 3 résultats présentés à égalité** (décision de Mathis du 16/12) : `evaluer-m5` −14,0 % (28/30 notes identiques), `fusion` −43,7 % (25/30), `fusion-2` −24,1 % (28/30, même note moyenne que la référence).
 
@@ -42,7 +42,7 @@ Mis à jour : 2026-12-19 (M6-E3b terminé sur `m6-ecran3` : écran 3 « Pourquoi
 
 ## 3. Prochaine étape
 
-**1.** **Revue visuelle M6-E3 par Mathis (`cd site && npm run dev`) :** vérifier la lisibilité de la barre des 187 chunks, l'absence de débordement de la légende et le bouton « Retirer les neutres » (touche `N`) à 1280 px et 390 px, puis fusionner `m6-ecran3`.
+**1.** **Revue visuelle M6-E3c par Mathis (`cd site && npm run dev`) :** vérifier la lisibilité des deux barres à même échelle (187 retraits complets en haut, 43 blocs sur 23,0 % en bas), l'animation au clic / touche `N`, l'absence de défilement interne à 1440 x 900 et le rendu à 390 px, puis fusionner `m6-ecran3`.
 
 **2.** **Écrans 4 à 6 et workflow de build :** tickets suivants par écran ou paire d'écrans (spec §2-§3), plus décision sur le build Astro dans Actions.
 
