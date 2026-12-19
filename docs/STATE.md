@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-19 (soir) : règle de couleurs fusionnée (PR #30) ; branche `m6-bruit` : encadré « Lire avec prudence » à l'écran 2 et vocabulaire unique « exécution complète » / « rejeu » (écrans 5 et 6) ; reste le graphe complet de l'agent (écran 4) puis les corrections écran par écran.
+Mis à jour : 2026-12-19 (soir) : règle de couleurs (PR #30) et bruit de mesure (PR #31) fusionnés ; branche `m6-graphe-agent` : graphe complet de l'agent en tête de l'écran 4, fidèle à `agent/graph.py` (testé) ; restent les corrections écran par écran (1, 2, 3, 5, 6) puis la production.
 
 
 
