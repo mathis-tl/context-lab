@@ -1,6 +1,6 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-19 (nuit) : `m6-fil-conducteur` : sections réordonnées (correspondance ancien → nouveau dans la spec), 2 tests ajoutés, hauteurs mesurées à la main (Chrome headless), à refaire après chaque modification d'écran ; ne jamais écrire « écran N » dans un texte visible.
+Mis à jour : 2026-12-19 (nuit) : `m6-fil-conducteur` : écrans 1 (600 px) et 2 (652 px) refaits, test `test_site_ecran2_recit` ajouté, 8 `.cadre-coins` ; mesures de hauteur manuelles (`mesure.sh` dans le répertoire temporaire de la session, à refaire).
 
 
 

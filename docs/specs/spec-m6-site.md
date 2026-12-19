@@ -260,6 +260,16 @@
 
 • **Tests :** `test_site_fil_conducteur`, `test_site_ecran3_methodes`, `test_site_sept_sections`, `test_site_mascotte` (rail), `test_site_squelette_titres` (7 titres).
 
+### Retours des écrans 1 et 2 (19/12, nuit, suite du squelette)
+
+• **Écran 1 :** le bloc « Résultat » est supprimé (le résultat reste annoncé à l'écran 4 et conclu à l'écran 7) ; les trois définitions deviennent une ligne « Trois mots à connaître » placée avant le texte d'explication : **Agent RAG**, **Token**, **Chunk**, chacun surligné (le terme, pas le texte), définition dans une bulle au survol, au focus clavier et au toucher (`.mots-cles`, `.bulle`) ; les grosses flèches entre les 4 pas du schéma sont supprimées (les petites flèches de la chaîne de l'agent restent). Hauteur mesurée (fenêtre utile de 780 px) : 600 px.
+
+• **Écran 2 : récit de mesure en trois temps, sans bouton ni touche N** (`<ol class="recit-mesure">`) : **1** Mesurer sur une question (on pose une question, l'agent cherche des chunks, on en retire un, on rejoue, le juge note ; question d'exemple et barre de ses 10 chunks, légende utile / neutre / gênant) ; **2** Répéter sur toutes les questions (187 retraits, barre complète et légende des comptes) ; **3** Le gain idéal et son piège (barre « sans les neutres » animée à l'arrivée sur l'écran, 23,0 % des tokens testés suffiraient ; les neutres ne se connaissent qu'après les avoir tous testés un par un, et chaque mesure retire un seul chunk). Question « Suite » : « Comment alléger l'agent sans connaître les neutres à l'avance ? ». Tous les nombres viennent de `results.json`. Hauteur mesurée : 652 px.
+
+• **Précision d'honnêteté :** le texte ne dit pas que les méthodes « devinent » les neutres : seul « Le tri » écarte des chunks, les deux raccourcis suppriment une étape de l'agent.
+
+• **Tests :** `test_site_ecran2_recit` (nouveau), `test_site_ecran3_structure` (réécrit pour le récit ; noms hérités de l'ancienne numérotation), `test_site_ecran1_schema_structure` (plus de grosse flèche), `test_site_bulles_survol`, `test_site_fil_conducteur`, `test_site_cadre_coins_usage` (8 cadres). Contrôle par mutation : un bouton remis à l'écran 2, une grosse flèche remise, ou le bloc Résultat remis à l'écran 1 font échouer les tests.
+
 ### Tests et limites assumées
 
 • **Écran 1, Le projet (« Le projet : un agent et son banc d'essai ») :** `site/src/pages/index.astro` choisit au build `qidDemo` (max de retraits dans `results.chunks.retraits`, première en cas d'égalité), `blocsDemo`, `questionDemo` et `noteRef` (run `politique === "aucune"`). Le cadre `article.cadre-coins.schema-projet` (`h3.sr-seulement`, `ol.pas-schema` 4 colonnes / 2×2 sous `800 px`, flèches `→` en CSS) affiche : 1) « Le règlement » (pile de feuilles → 12 barres représentatives), 2) « L'agent » (4 pastilles `planifier → récupérer (k chunks) → évaluer → répondre`), 3) « Le contexte reçu » (`blocsDemo` en `.bloc-schema`), 4) « Le banc d'essai » (retrait des `neutre` en `flex-grow` + `note du juge : {noteRef}`), puis `questionDemo` tronquée à 2 lignes (`title` complet). Script inline `<= 15` lignes (`IntersectionObserver`, seuil `0,5`, une fois) posant `data-lecture="true"` ; état final visible sans JS ou sous `prefers-reduced-motion: reduce`. Hauteur mesurée à `1440 x 900` : section `900 px`, schéma `140,8 px`.
