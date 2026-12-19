@@ -112,7 +112,7 @@
 
 • **Palette :** fond blanc cassé, texte noir, un surlignage jaune-vert tracé à la main (léger décalage, bords irréguliers) sur titres et chiffres clés, une couleur par politique (3) et du gris pour la référence `aucune`.
 
-• **Typographie et cadres :** grande sans-serif libre (type Inter), titres très gros, corps gris foncé. Cartes à contour noir de 2 px, coins peu arrondis, ombre dure décalée. Boutons avec raccourci clavier affiché.
+• **Typographie et cadres :** grande sans-serif libre (type Inter), titres très gros, corps gris foncé. Coins carrés partout (`--rayon: 0`, aucun `border-radius` non nul). Deux familles de cadres coexistent pour essai : la famille `.cadre-coins` (bordure fine 1 px et 4 équerres d'angle épaisses de 18 × 3 px via 8 `linear-gradient`, sans ombre) et la famille épaisse `.carte` (contour noir de 2 px, ombre dure décalée). Boutons, touches, barre de navigation et pastilles gardent leur contour épais à coins carrés.
 
 • **Scroll par section :** chaque écran occupe la hauteur de la fenêtre et un geste de scroll mène à la section suivante (CSS `scroll-snap-type: y mandatory`, sans bibliothèque). Les écrans plus hauts que la fenêtre (5 et 6) utilisent `proximity` ou un défilement interne. Respect de `prefers-reduced-motion` et navigation clavier.
 
@@ -164,11 +164,11 @@
 
 • `site/astro.config.mjs` (`output: "static"`, `integrations: []`).
 
-• `site/src/styles/global.css` : pile typographique système uniquement, `scroll-snap-type: y mandatory` sur `html`, `min-height: 100svh` et `scroll-snap-align: start` sur `.ecran`, `@media (prefers-reduced-motion: reduce)` (`scroll-behavior: auto`, animations désactivées, mascotte figée en haut du rail).
+• `site/src/styles/global.css` : pile typographique système uniquement, `--rayon: 0` (zéro coin arrondi), famille `.carte` (contour 2 px, ombre dure) et famille `.cadre-coins` (`border: 1px solid`, `--coin: 18px`, `--coin-epais: 3px`, 8 `linear-gradient` en `background-image`, `background-repeat: no-repeat`, sans ombre), `scroll-snap-type: y mandatory` sur `html`, `min-height: 100svh` et `scroll-snap-align: start` sur `.ecran`, `@media (prefers-reduced-motion: reduce)` (`scroll-behavior: auto`, animations désactivées, mascotte figée en haut du rail).
 
 • `site/src/components/Mascotte.astro` : surligneur jaune en `<svg aria-hidden="true" role="presentation">` fixé à droite dans `#mascotte-rail`, déplacé en `requestAnimationFrame` sur `scroll` (position verticale proportionnelle à la progression, décalage horizontal `sin(progression × 6π) × 14 px`, immobile sans JS ou sous `prefers-reduced-motion`).
 
-• `site/src/pages/index.astro` : importe `../../../data/site/results.json` à la construction, formate `delta_tokens_pct` via `toLocaleString("fr-FR", {minimumFractionDigits: 1})` avec signe moins typographique `−`, affiche les 2 cartes « En clair » (« Agent RAG », « Token »), les 3 cartes politiques, le bouton « Voir la preuve ↓ » (`5` → `#ecran-5`), et les sections `ecran-1` à `ecran-6`.
+• `site/src/pages/index.astro` : importe `../../../data/site/results.json` à la construction, formate `delta_tokens_pct` via `toLocaleString("fr-FR", {minimumFractionDigits: 1})` avec signe moins typographique `−`, affiche les 2 cartes « En clair » (« Agent RAG », « Token ») en `.cadre-coins`, les 3 cartes politiques en `.carte`, le bouton « Voir la preuve ↓ » (`5` → `#ecran-5`), et les sections `ecran-1` à `ecran-6` (dont les 5 cartes « À venir » en `.cadre-coins`).
 
 ### Variables CSS et touches clavier
 
@@ -178,7 +178,7 @@
 
 ### Tests et limites assumées
 
-• `tests/test_site.py` (7 tests dans `check.sh`) : `test_site_scroll_snap` (H1), `test_site_six_sections` (H2), `test_site_reduced_motion` (H3), `test_site_sans_appel_externe` (H4), `test_site_chiffres_depuis_results` (H5), `test_site_dependances` (H6), `test_site_mascotte` (H7).
+• `tests/test_site.py` (10 tests dans `check.sh`) : `test_site_scroll_snap` (H1), `test_site_six_sections` (H2), `test_site_reduced_motion` (H3), `test_site_sans_appel_externe` (H4), `test_site_chiffres_depuis_results` (H5), `test_site_dependances` (H6), `test_site_mascotte` (H7), `test_site_sans_coins_arrondis` (M6-M2 H1), `test_site_cadre_coins_css` (M6-M2 H2), `test_site_cadre_coins_usage` (M6-M2 H3).
 
 • **Limite H8 (build) :** non exécuté dans `check.sh` (`node_modules` de 173 Mo absent de l'environnement Python) ; vérifié localement par `cd site && npm ci && npm run build` (1 page construite, `dist` 16 Ko). L'ajout du build dans Actions reste à décider dans un ticket dédié.
 
