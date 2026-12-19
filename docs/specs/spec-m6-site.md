@@ -131,3 +131,25 @@
 **2.** Ticket de maquette réelle : écran 1, scroll par section et mascotte, pour juger la D.A sur du concret.
 
 **3.** Tickets des autres écrans, un par écran ou par paire.
+
+## 4. Données du site (M6-D1)
+
+**But :** produire `data/site/results.json` de façon déterministe, sans appel API ni réseau, en réutilisant `lab/langfuse_export.py` (`RUNS`, `preparer_tous_runs`), `summary.json` de LF1 (URL publiques des 150 traces) et `data/eval/m4-chunk-importance.json`. Aucune date ni horodatage dans la sortie (80 560 octets).
+
+### Structure de `data/site/results.json`
+
+• **`paires` :** 3 comparaisons appariées (`evaluer-m5` vs `48791250354`, `fusion` et `fusion-2` vs `49628970257`) avec `politique`, `run`, `reference`, `delta_tokens_pct`, `notes_identiques`, `note_moyenne`, `note_moyenne_reference`, `tokens_prompt`, `tokens_prompt_reference`.
+
+• **`runs` :** 5 objets `{run, politique, tokens_prompt, tokens_sortie, appels, notes:{juste,partiel,faux}}` dans l'ordre de `RUNS`.
+
+• **`questions` :** 30 objets `{qid, question, runs:{<run_id>:{note, tokens_prompt, n_appels, trace_id, trace_url}}}`.
+
+• **`chunks` :** `{retraits:[{qid, chunk_id, statut, tokens}], resume:{utile,neutre,genant}, tokens:{utile,neutre,genant,total}}`, restreint aux questions `stable is True` (187 retraits).
+
+### Fichiers et tests
+
+• `lab/build_results.py` : `_resumer_run`, `_construire_paires`, `_construire_questions`, `_construire_chunks`, `construire_results`, `main` (`--artefacts`, `--summary`, `--m4`, `--questions`, `--sortie`). Aucun import réseau (`langfuse`, `requests`, `httpx`).
+
+• `data/site/results.json` : généré localement depuis les 5 artefacts M5 et `.agent-work/lf-export-50300681723/summary.json`.
+
+• `tests/test_build_results.py` (9 tests dans `check.sh`) : `test_results_paires_chiffres_figes`, `test_results_150_urls_traces`, `test_results_notes_egales_data_eval`, `test_results_chunks_m4`, `test_results_tokens_par_run`, `test_build_results_deterministe_fixture`, `test_build_results_sans_reseau`, `test_build_results_refuse_url_manquante`, `test_results_poids_borne`.
