@@ -2464,5 +2464,33 @@
       "genant": 2049,
       "total": 74651
     }
+  },
+  "projet": {
+    "corpus": {
+      "nom": "Lois du Jeu IFAB 2026/27",
+      "demi_pages": 68,
+      "chunks": 59,
+      "variante": "fixed-1600"
+    },
+    "agent": {
+      "modele": "gemini-3.5-flash-lite",
+      "k": 5,
+      "variante": "fixed-1600"
+    },
+    "embeddings": {
+      "modele": "google/embeddinggemma-300m",
+      "dimension": 768
+    },
+    "juge": {
+      "modele": "gemma-4-26b-a4b-it",
+      "accord": 0.949,
+      "kappa": 0.809,
+      "n_communes": 39
+    },
+    "questions": {
+      "total": 30,
+      "distracteurs": 15,
+      "enchainees": 11
+    }
   }
 }

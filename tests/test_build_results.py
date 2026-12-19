@@ -262,3 +262,77 @@ def test_results_poids_borne() -> None:
     """Vérifie H8 : data/site/results.json pèse au plus 150 Ko."""
     assert RESULTS_PATH.is_file(), f"Fichier absent : {RESULTS_PATH}"
     assert RESULTS_PATH.stat().st_size <= 150 * 1024
+
+
+def test_build_results_projet() -> None:
+    """Vérifie H1-H7 (M6-D1b) : _construire_projet reflète les sources du dépôt sans valeur en dur."""
+    from agent import config as agent_config
+    from lab.build_results import CORPUS_NOM, _construire_projet, _lire_modele_juge
+    from rag import chunking, corpus
+    from rag import config as rag_config
+
+    projet = _construire_projet()
+
+    pages_path = Path("data/corpus/pages.jsonl")
+    nb_lignes = sum(1 for l in pages_path.read_text(encoding="utf-8").splitlines() if l.strip())
+    pages = corpus.load_pages(rag_config.DEFAULT_PAGES_PATH)
+    chunks = chunking.make_chunks(pages, agent_config.AGENT_VARIANT)
+
+    source_md = Path("data/corpus/SOURCE.md").read_text(encoding="utf-8")
+    assert "Lois du Jeu 2026/27" in source_md
+    assert "IFAB" in source_md
+
+    assert projet["corpus"] == {
+        "nom": CORPUS_NOM,
+        "demi_pages": nb_lignes,
+        "chunks": len(chunks),
+        "variante": agent_config.AGENT_VARIANT,
+    }
+    assert projet["agent"] == {
+        "modele": agent_config.AGENT_LLM["model"],
+        "k": agent_config.AGENT_K,
+        "variante": agent_config.AGENT_VARIANT,
+    }
+    assert projet["embeddings"] == {
+        "modele": rag_config.EMBEDDING_MODEL,
+        "dimension": rag_config.EMBEDDING_DIM,
+    }
+
+    accord = json.loads(Path("data/eval/accord-m2.json").read_text(encoding="utf-8"))
+    assert projet["juge"] == {
+        "modele": _lire_modele_juge(),
+        "accord": accord["accord_brut"],
+        "kappa": accord["kappa"],
+        "n_communes": accord["n_communes"],
+    }
+
+    qs = json.loads(Path("data/questions-m3.json").read_text(encoding="utf-8"))
+    assert projet["questions"] == {
+        "total": len(qs),
+        "distracteurs": sum(1 for q in qs if q.get("distractor")),
+        "enchainees": sum(1 for q in qs if bool(q.get("chained"))),
+    }
+
+
+def test_build_results_projet_fichier_a_jour() -> None:
+    """Vérifie H8 (M6-D1b) : data/site/results.json['projet'] égale _construire_projet()."""
+    from lab.build_results import _construire_projet
+
+    data = _charger_results()
+    assert "projet" in data
+    assert data["projet"] == _construire_projet()
+
+
+def test_build_results_projet_cles_existantes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Vérifie H9 (M6-D1b) : les 4 clés existantes sont présentes et 'projet' est en dernier."""
+    data = _charger_results()
+    assert list(data.keys()) == ["paires", "runs", "questions", "chunks", "projet"]
+
+    artefacts_dir, summary_path, m4_path, fake_runs = _creer_fixture_complete(tmp_path)
+    import lab.langfuse_export as export_mod
+
+    monkeypatch.setattr(export_mod, "RUNS", fake_runs)
+    from lab.build_results import construire_results
+
+    res = construire_results(artefacts_dir, summary_path, m4_path=m4_path)
+    assert list(res.keys()) == ["paires", "runs", "questions", "chunks", "projet"]
