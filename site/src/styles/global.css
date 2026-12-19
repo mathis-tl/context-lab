@@ -8,7 +8,7 @@
   --pol-fusion-2: #12a36b;
   --ref: #8a8a85;
   --ombre: 4px 4px 0 var(--ink);
-  --rayon: 4px;
+  --rayon: 0;
 }
 
 *,
@@ -156,6 +156,42 @@ main {
   box-shadow: var(--ombre);
 }
 
+.cadre-coins {
+  --coin: 18px;
+  --coin-epais: 3px;
+  background-color: #ffffff;
+  border: 1px solid var(--ink);
+  box-shadow: none;
+  background-image:
+    linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink));
+  background-size:
+    var(--coin) var(--coin-epais),
+    var(--coin-epais) var(--coin),
+    var(--coin) var(--coin-epais),
+    var(--coin-epais) var(--coin),
+    var(--coin) var(--coin-epais),
+    var(--coin-epais) var(--coin),
+    var(--coin) var(--coin-epais),
+    var(--coin-epais) var(--coin);
+  background-position:
+    top left,
+    top left,
+    top right,
+    top right,
+    bottom left,
+    bottom left,
+    bottom right,
+    bottom right;
+  background-repeat: no-repeat;
+}
+
 .grille-definitions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -228,7 +264,7 @@ main {
 .pastille-couleur {
   width: 0.7rem;
   height: 0.7rem;
-  border-radius: 2px;
+  border-radius: 0;
   border: 1.5px solid var(--ink);
   flex-shrink: 0;
 }
@@ -311,7 +347,7 @@ main {
   font-weight: 800;
   background: #ffffff;
   border: 1.5px solid var(--ink);
-  border-radius: 3px;
+  border-radius: 0;
 }
 
 .mention-ref {

@@ -187,3 +187,105 @@ def test_site_mascotte() -> None:
     assert len(scripts) == 1, f"Attendu 1 bloc <script> dans Mascotte.astro, trouvé {len(scripts)}"
     lignes = [ligne for ligne in scripts[0].splitlines() if ligne.strip()]
     assert len(lignes) < 30, f"Script mascotte trop long : {len(lignes)} lignes (max 29)"
+
+
+def test_site_sans_coins_arrondis() -> None:
+    """Vérifie H1 (M6-M2) : aucun border-radius non nul dans site/src/.
+
+    Entrée : aucun paramètre.
+    Comment : vérifie que --rayon vaut 0 dans global.css, puis inspecte les
+        fichiers CSS, les balises <style> et attributs style= des fichiers .astro
+        pour interdire tout border-radius différent de 0 ou var(--rayon).
+    Sortie : None (lève AssertionError si un coin arrondi est trouvé).
+    """
+    assert GLOBAL_CSS.is_file(), f"Fichier absent : {GLOBAL_CSS}"
+    css_global = GLOBAL_CSS.read_text(encoding="utf-8")
+    m_rayon = re.search(r"--rayon\s*:\s*([^;]+);", css_global)
+    assert m_rayon and m_rayon.group(1).strip() in {"0", "0px"}, (
+        f"La variable --rayon doit valoir 0 dans global.css, trouvé {m_rayon.group(1) if m_rayon else None!r}"
+    )
+
+    fichiers = sorted(p for p in SRC_DIR.rglob("*") if p.is_file())
+    assert fichiers, f"Aucun fichier trouvé dans {SRC_DIR}"
+    for chemin in fichiers:
+        texte = chemin.read_text(encoding="utf-8")
+        blocs_css: list[str] = []
+        if chemin.suffix == ".css":
+            blocs_css.append(texte)
+        elif chemin.suffix == ".astro":
+            blocs_css.extend(re.findall(r"<style\b[^>]*>(.*?)</style>", texte, re.DOTALL))
+            blocs_css.extend(re.findall(r'\bstyle=["\']([^"\']+)["\']', texte))
+        for bloc in blocs_css:
+            for val in re.findall(r"border(?:-[a-z]+)*-radius\s*:\s*([^;\}]+)", bloc):
+                propre = val.strip()
+                assert propre in {"0", "0px", "var(--rayon)"}, (
+                    f"border-radius non nul ({propre!r}) interdit dans {chemin}"
+                )
+
+
+def test_site_cadre_coins_css() -> None:
+    """Vérifie H2 (M6-M2) : global.css définit .cadre-coins avec 8 linear-gradient.
+
+    Entrée : aucun paramètre.
+    Comment : vérifie les variables --coin: 18px et --coin-epais: 3px, extrait
+        la règle .cadre-coins { ... } de global.css et contrôle border: 1px solid,
+        au moins 8 linear-gradient et background-repeat: no-repeat.
+    Sortie : None (lève AssertionError si la règle .cadre-coins est incomplète).
+    """
+    assert GLOBAL_CSS.is_file(), f"Fichier absent : {GLOBAL_CSS}"
+    css = GLOBAL_CSS.read_text(encoding="utf-8")
+    assert re.search(r"--coin\s*:\s*18px\s*;", css), "Variable --coin: 18px manquante dans global.css"
+    assert re.search(r"--coin-epais\s*:\s*3px\s*;", css), (
+        "Variable --coin-epais: 3px manquante dans global.css"
+    )
+    m_regle = re.search(r"\.cadre-coins\s*\{([^}]*)\}", css, re.DOTALL)
+    assert m_regle, "Règle .cadre-coins manquante dans global.css"
+    corps = m_regle.group(1)
+    assert re.search(r"border\s*:\s*1px\s+solid\b", corps), (
+        "border: 1px solid manquant dans .cadre-coins"
+    )
+    nb_grad = len(re.findall(r"linear-gradient\s*\(", corps))
+    assert nb_grad >= 8, f"Attendu au moins 8 linear-gradient dans .cadre-coins, trouvé {nb_grad}"
+    assert re.search(r"background-repeat\s*:\s*no-repeat\b", corps), (
+        "background-repeat: no-repeat manquant dans .cadre-coins"
+    )
+
+
+def test_site_cadre_coins_usage() -> None:
+    """Vérifie H3 (M6-M2) : 7 .cadre-coins et 3 .carte-politique avec .carte dans index.astro.
+
+    Entrée : aucun paramètre.
+    Comment : analyse les attributs class= de index.astro et vérifie que
+        cadre-coins apparaît sur exactement 7 éléments (2 définitions + 5 À venir)
+        et que les 3 éléments carte-politique conservent la classe carte.
+    Sortie : None (lève AssertionError si le décompte diverge).
+    """
+    assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
+    contenu = INDEX_ASTRO.read_text(encoding="utf-8")
+    classes_elements = [c.split() for c in re.findall(r'\bclass=["\']([^"\']+)["\']', contenu)]
+
+    avec_cadre_coins = [cls for cls in classes_elements if "cadre-coins" in cls]
+    assert len(avec_cadre_coins) == 7, (
+        f"Attendu exactement 7 éléments avec cadre-coins, trouvé {len(avec_cadre_coins)}"
+    )
+    assert sum(1 for cls in avec_cadre_coins if "carte-definition" in cls) == 2, (
+        "Les 2 cartes-definition doivent porter cadre-coins"
+    )
+    assert sum(1 for cls in avec_cadre_coins if "carte-a-venir" in cls) == 5, (
+        "Les 5 cartes-a-venir doivent porter cadre-coins"
+    )
+    assert all("carte" not in cls for cls in avec_cadre_coins), (
+        "Aucun élément cadre-coins ne doit conserver la classe carte"
+    )
+
+    politiques = [cls for cls in classes_elements if "carte-politique" in cls]
+    assert len(politiques) == 1 and "cartesPolitiques.map" in contenu, (
+        "Attendu 1 gabarit carte-politique dans cartesPolitiques.map de index.astro"
+    )
+    assert "carte" in politiques[0] and "cadre-coins" not in politiques[0], (
+        "Le gabarit carte-politique doit garder la classe carte sans cadre-coins"
+    )
+    results = json.loads((ROOT / "data" / "site" / "results.json").read_text(encoding="utf-8"))
+    assert len(results["paires"]) == 3, (
+        f"Attendu 3 paires dans results.json pour 3 cartes-politique, trouvé {len(results['paires'])}"
+    )
