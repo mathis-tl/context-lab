@@ -26,12 +26,6 @@ const MARQUEURS_METHODES: Record<string, { forme: "cercle" | "carre" | "losange"
   "fusion-2": { forme: "losange", glyphe: "◆" },
 };
 
-const DECALAGES_ETIQUETTES: Record<string, number> = {
-  "evaluer-m5": -14,
-  "fusion": -14,
-  "fusion-2": -30,
-};
-
 const RANG_NOTE: Record<string, number> = {
   faux: 0,
   partiel: 1,
@@ -202,52 +196,33 @@ const SUITES: Record<number, string> = {
 };
 const totalCasesPreuves = lignesPreuves.reduce((somme, l) => somme + l.cases.length, 0);
 
-const X_MIN = 50;
-const X_MAX = 105;
-const Y_MIN = 0.5;
-const Y_MAX = 0.8;
-const PLOT_X0 = 86;
-const PLOT_X1 = 598;
-const PLOT_Y0 = 58;
-const PLOT_Y1 = 328;
-
-const xVersPx = (pct: number) =>
-  PLOT_X0 + ((pct - X_MIN) / (X_MAX - X_MIN)) * (PLOT_X1 - PLOT_X0);
-const yVersPx = (note: number) =>
-  PLOT_Y1 - ((note - Y_MIN) / (Y_MAX - Y_MIN)) * (PLOT_Y1 - PLOT_Y0);
-
-const noteReference = results.paires[0].note_moyenne_reference;
-const xReference = xVersPx(100);
-const yReference = yVersPx(noteReference);
-
-const pointsGraphique = results.paires.map((paire, index) => {
-  const carte = cartesPolitiques[index];
-  const pctTokens = (100 * paire.tokens_prompt) / paire.tokens_prompt_reference;
-  const x = xVersPx(pctTokens);
-  const y = yVersPx(paire.note_moyenne);
-  const decalageEtiquette = DECALAGES_ETIQUETTES[paire.politique] ?? -14;
-  return {
-    politique: paire.politique,
-    nom: carte.nom,
-    forme: MARQUEURS_METHODES[paire.politique].forme,
-    glyphe: MARQUEURS_METHODES[paire.politique].glyphe,
-    x,
-    y,
-    departX: Number((xReference - x).toFixed(1)),
-    yEtiquette: y + decalageEtiquette,
-    titre: `${carte.nom} : ${carte.deltaFormate} de tokens, ${carte.notesIdentiques} notes identiques sur ${totalQuestions}`,
-  };
-});
-
-const graduationsX = [50, 60, 70, 80, 90, 100];
-const graduationsY = [0.5, 0.6, 0.7, 0.8];
-const lignesGrilleY = Array.from({ length: 10 }, (_, idx) => {
-  const k = 15 + idx;
-  return {
-    y: yVersPx(k / 30),
-    majeure: k % 3 === 0,
-  };
-});
+/** Lignes du tableau de l'écran 4 : l'agent de base (100 %) puis chaque méthode, tokens en % de sa propre référence. */
+const formaterNote = (x: number) => x.toLocaleString("fr-FR", { minimumFractionDigits: 3 });
+const lignesResultats = [
+  {
+    politique: "aucune",
+    nom: LIBELLE_BASE,
+    glyphe: "",
+    pctTokens: 100,
+    deltaFormate: "référence",
+    note: results.paires[0].note_moyenne_reference,
+    notesIdentiques: null as number | null,
+    detail: "Point de comparaison : chaque méthode est mesurée face à une exécution complète de l'agent de base.",
+  },
+  ...results.paires.map((paire, index) => {
+    const carte = cartesPolitiques[index];
+    return {
+      politique: paire.politique,
+      nom: carte.nom,
+      glyphe: carte.glyphe,
+      pctTokens: (100 * paire.tokens_prompt) / paire.tokens_prompt_reference,
+      deltaFormate: carte.deltaFormate,
+      note: paire.note_moyenne,
+      notesIdentiques: paire.notes_identiques as number | null,
+      detail: `${carte.mecanisme} ${carte.nbBaisses} ${carte.nbBaisses > 1 ? "baisses" : "baisse"} et ${carte.nbHausses} ${carte.nbHausses > 1 ? "hausses" : "hausse"} de note ; code : ${carte.politique}.`,
+    };
+  }),
+];
 
 const STATUTS_CHUNKS = [
   { statut: "utile", libelle: "utiles" },
@@ -849,165 +824,61 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
           <p class="sous-titre-ecran">
             En envoyant {gainMin} % à {gainMax} % de tokens en moins, chaque méthode change au plus {maxChangementsMethode} notes sur {totalQuestions}, alors que deux exécutions de l'agent de base en changent {bruitBase}.
           </p>
+          <p class="ligne-prudence">
+            {
+              bruitBase !== null && (
+                <span class="bulle bulle-prudence" tabindex="0">
+                  ? Lire avec prudence
+                  <span class="bulle-texte" role="tooltip">
+                    Deux exécutions complètes de l'agent de base diffèrent sur {bruitBase} questions sur {totalQuestions}{moyenneBaseFormatee !== null && ` alors que leur note moyenne est identique (${moyenneBaseFormatee})`} ; rejouer deux fois le même prompt d'une étape en change déjà {methode.bruit_repetition.notes_differentes}.
+                  </span>
+                </span>
+              )
+            }
+            <span class="indice-survol">Survole un nom de méthode pour son détail.</span>
+          </p>
 
-          <div class="grille-resultats">
-            <div class="grille-politiques">
-              {
-                cartesPolitiques.map((carte) => (
-                  <article class="carte carte-politique" data-politique={carte.politique}>
-                    <div class="nom-politique">
-                      <span class="marqueur-methode" aria-hidden="true">{carte.glyphe}</span>
-                      <span>{carte.nom}</span>
-                    </div>
-                    <p class="delta-tokens">{carte.deltaFormate}</p>
-                    <p class="sous-titre-delta">de tokens de prompt vs l'agent de base</p>
-                    <p class="ligne-identiques">
-                      {carte.notesIdentiques} notes du juge identiques sur {totalQuestions}
-                    </p>
-                    <p class="code-technique">code : {carte.politique}</p>
-                  </article>
-                ))
-              }
-            </div>
-
-            <div class="colonne-graphique">
-              <div class="cadre-coins cadre-graphique">
-            <span class="mention-axe-tronque">axe tronqué</span>
-            <svg
-              class="graphique-qualite-tokens"
-              viewBox="0 0 640 400"
-              role="img"
-              aria-label="Graphique qualité contre tokens de prompt pour l'agent de base et les trois méthodes"
-            >
-              {
-                lignesGrilleY.map((ligne) => (
-                  <line
-                    x1={PLOT_X0}
-                    y1={ligne.y}
-                    x2={PLOT_X1}
-                    y2={ligne.y}
-                    class={ligne.majeure ? "grille-majeure" : "grille-horizontale"}
-                  />
-                ))
-              }
-
-              <line
-                x1={xReference}
-                y1={PLOT_Y0}
-                x2={xReference}
-                y2={PLOT_Y1}
-                class="repere-ref"
-              />
-
-              <line x1={PLOT_X0} y1={PLOT_Y0} x2={PLOT_X0} y2={PLOT_Y1} class="axe-ligne" />
-              <line x1={PLOT_X0} y1={PLOT_Y1} x2={PLOT_X1} y2={PLOT_Y1} class="axe-ligne" />
-
-              {
-                graduationsX.map((pct) => {
-                  const gx = xVersPx(pct);
-                  return (
-                    <g>
-                      <line x1={gx} y1={PLOT_Y1} x2={gx} y2={PLOT_Y1 + 6} class="axe-ligne" />
-                      <text x={gx} y={PLOT_Y1 + 22} text-anchor="middle" class="graduation-texte">
-                        {pct} %
-                      </text>
-                    </g>
-                  );
-                })
-              }
-
-              {
-                graduationsY.map((note) => {
-                  const gy = yVersPx(note);
-                  const etiquette = note.toLocaleString("fr-FR", {
-                    minimumFractionDigits: 1,
-                    maximumFractionDigits: 1,
-                  });
-                  return (
-                    <g>
-                      <line x1={PLOT_X0 - 6} y1={gy} x2={PLOT_X0} y2={gy} class="axe-ligne" />
-                      <text x={PLOT_X0 - 11} y={gy + 4} text-anchor="end" class="graduation-texte">
-                        {etiquette}
-                      </text>
-                    </g>
-                  );
-                })
-              }
-
-              <text x={(PLOT_X0 + PLOT_X1) / 2} y={382} text-anchor="middle" class="axe-titre">
-                tokens de prompt, en % de la référence
-              </text>
-              <text
-                x={22}
-                y={(PLOT_Y0 + PLOT_Y1) / 2}
-                text-anchor="middle"
-                transform={`rotate(-90 22 ${(PLOT_Y0 + PLOT_Y1) / 2})`}
-                class="axe-titre"
-              >
-                note moyenne du juge (0 = faux, 1 = juste)
-              </text>
-
-              <g class="point-reference">
-                <rect
-                  x={xReference - 7}
-                  y={yReference - 7}
-                  width="14"
-                  height="14"
-                  fill="var(--ref)"
-                  stroke="var(--ink)"
-                  stroke-width="1.5"
-                />
-                <text
-                  x={xReference}
-                  y={yReference - 14}
-                  text-anchor="middle"
-                  class="point-etiquette-ref"
-                >
-                  L'agent de base
-                </text>
-              </g>
-
-              {
-                pointsGraphique.map((pt) => (
-                  <a href="#ecran-5" class="point-lien">
-                    <title>{pt.titre}</title>
-                    <g class="point-methode" data-depart-x={pt.departX}>
-                      {pt.forme === "cercle" && (
-                        <circle class="point-carre" cx={pt.x} cy={pt.y} r="8" fill="var(--ink)" stroke="var(--ink)" stroke-width="1.5" />
-                      )}
-                      {pt.forme === "carre" && (
-                        <rect class="point-carre" x={pt.x - 7} y={pt.y - 7} width="14" height="14" fill="var(--ink)" stroke="var(--ink)" stroke-width="1.5" />
-                      )}
-                      {pt.forme === "losange" && (
-                        <polygon class="point-carre" points={`${pt.x},${pt.y - 10} ${pt.x + 10},${pt.y} ${pt.x},${pt.y + 10} ${pt.x - 10},${pt.y}`} fill="var(--ink)" stroke="var(--ink)" stroke-width="1.5" />
-                      )}
-                      <text
-                        x={pt.x}
-                        y={pt.yEtiquette}
-                        text-anchor="middle"
-                        class="point-etiquette"
-                      >
-                        {pt.nom}
-                      </text>
-                    </g>
-                  </a>
-                ))
-              }
-            </svg>
-            </div>
-
-              <p class="legende-graphique">
-                Sur le graphique, un déplacement vers la gauche est un gain de tokens ; un point plus bas que la référence est une perte de qualité mesurée par le juge (un cran de grille = 1 question sur 30).
-              </p>
-
-              {
-                bruitBase !== null && (
-                  <aside class="alerte-bruit" aria-label="Lire avec prudence">
-                    <strong>Lire avec prudence.</strong> Deux exécutions complètes de l'agent de base diffèrent sur {bruitBase} questions sur {totalQuestions}{moyenneBaseFormatee !== null && ` alors que leur note moyenne est identique (${moyenneBaseFormatee})`} ; rejouer deux fois le même prompt d'une étape en change déjà {methode.bruit_repetition.notes_differentes}.
-                  </aside>
-                )
-              }
-            </div>
+          <div class="cadre-coins cadre-resultats">
+            <table class="tableau-resultats">
+              <caption class="sr-seulement">Tokens de prompt et note moyenne du juge, par méthode, face à l'agent de base</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Méthode</th>
+                  <th scope="col">Tokens de prompt <span class="unite-colonne">(agent de base = 100 %)</span></th>
+                  <th scope="col">Note moyenne du juge <span class="unite-colonne">(échelle de 0 à 1)</span></th>
+                  <th scope="col">Notes identiques</th>
+                </tr>
+              </thead>
+              <tbody>
+                {
+                  lignesResultats.map((ligne) => (
+                    <tr class="ligne-resultat" data-politique={ligne.politique}>
+                      <th scope="row">
+                        <a href="#ecran-5" class="bulle nom-methode-ligne">
+                          {ligne.glyphe && <span class="marqueur-methode" aria-hidden="true">{ligne.glyphe} </span>}{ligne.nom}
+                          <span class="bulle-texte" role="tooltip">{ligne.detail}</span>
+                        </a>
+                      </th>
+                      <td>
+                        <div class="barre-valeur" data-type="tokens">
+                          <span class="remplissage" style={`width: ${ligne.pctTokens.toFixed(1)}%`}></span>
+                        </div>
+                        <span class="valeur-barre">{ligne.deltaFormate}</span>
+                      </td>
+                      <td>
+                        <div class="barre-valeur" data-type="note">
+                          <span class="remplissage" style={`width: ${(ligne.note * 100).toFixed(1)}%`}></span>
+                        </div>
+                        <span class="valeur-barre">{formaterNote(ligne.note)}</span>
+                      </td>
+                      <td class="cellule-identiques">
+                        {ligne.notesIdentiques === null ? "référence" : `${ligne.notesIdentiques} sur ${totalQuestions}`}
+                      </td>
+                    </tr>
+                  ))
+                }
+              </tbody>
+            </table>
           </div>
 
           <div class="pied-resultats">
@@ -1023,23 +894,6 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
             </a>
           </div>
         </div>
-
-        <script is:inline>
-          (() => {
-            const ecran = document.getElementById("ecran-4");
-            if (!ecran || !("IntersectionObserver" in window)) return;
-            if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-            const pts = ecran.querySelectorAll(".point-methode[data-depart-x]");
-            pts.forEach((p) => { p.style.transition = "none"; p.style.transform = `translateX(${p.dataset.departX}px)`; });
-            const obs = new IntersectionObserver((entries) => {
-              if (!entries.some((e) => e.isIntersecting)) return;
-              void ecran.offsetWidth;
-              pts.forEach((p) => { p.style.transition = ""; p.style.transform = "translateX(0px)"; });
-              obs.disconnect();
-            }, { threshold: 0.25 });
-            obs.observe(ecran);
-          })();
-        </script>
       </section>
 
       <section id="ecran-5" class="ecran">

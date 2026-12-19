@@ -257,13 +257,13 @@ def test_site_cadre_coins_css() -> None:
 
 
 def test_site_cadre_coins_usage() -> None:
-    """Vérifie H3 (M6-M2 / M6-S1 / M6-E4) : 8 .cadre-coins et 3 .carte-politique avec .carte dans index.astro.
+    """Vérifie H3 (M6-M2 / M6-S1 / M6-E4) : 8 .cadre-coins dont le tableau de l'écran 4 dans index.astro.
 
     Entrée : aucun paramètre.
     Comment : analyse les attributs class= de index.astro et vérifie que
         cadre-coins apparaît sur exactement 8 éléments (1 schéma écran 1
-        + 1 graphique écran 2 + 2 écran 3 + 1 grille écran 5 + 2 écran 6) et que les 3 éléments
-        carte-politique conservent la classe carte.
+        + 1 tableau écran 4 + 3 barres écran 2 + 1 grille écran 6 + 2 écran 7) et que le
+        tableau de l'écran 4 porte .cadre-resultats.
     Sortie : None (lève AssertionError si le décompte diverge).
     """
     assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
@@ -290,16 +290,8 @@ def test_site_cadre_coins_usage() -> None:
         "Aucun élément cadre-coins ne doit conserver la classe carte"
     )
 
-    politiques = [cls for cls in classes_elements if "carte-politique" in cls]
-    assert len(politiques) == 1 and "cartesPolitiques.map" in contenu, (
-        "Attendu 1 gabarit carte-politique dans cartesPolitiques.map de index.astro"
-    )
-    assert "carte" in politiques[0] and "cadre-coins" not in politiques[0], (
-        "Le gabarit carte-politique doit garder la classe carte sans cadre-coins"
-    )
-    results = json.loads((ROOT / "data" / "site" / "results.json").read_text(encoding="utf-8"))
-    assert len(results["paires"]) == 3, (
-        f"Attendu 3 paires dans results.json pour 3 cartes-politique, trouvé {len(results['paires'])}"
+    assert sum(1 for cls in avec_cadre_coins if "cadre-resultats" in cls) == 1, (
+        "Le tableau à barres de l'écran 4 porte un cadre-coins"
     )
 
 
@@ -521,93 +513,56 @@ def test_site_ecran2_donnees() -> None:
 
 
 def test_site_ecran2_structure() -> None:
-    """Vérifie H3 (M6-E2) : structure SVG de #ecran-4 et cartes À venir restantes.
+    """Vérifie l'écran 4 en tableau à barres : 4 lignes, valeurs issues de results.json, détails au survol.
 
     Entrée : aucun paramètre.
-    Comment : découpe index.astro par section, vérifie dans #ecran-4 la présence
-        d'un <svg role="img" aria-label=...> avec viewBox="0 0 640 400", la classe
-        cadre-coins, 3 liens href="#ecran-5" contenant chacun un <title>, les textes
-        « L'agent de base » et « axe tronqué », l'absence de carte-a-venir dans #ecran-4,
-        et la présence d'une carte-a-venir dans chacun des écrans 4 à 6.
-    Sortie : None (lève AssertionError si la structure d'une section diverge).
+    Comment : dans #ecran-4, exige un <table class="tableau-resultats"> avec légende cachée, 4 en-têtes
+        de colonne, des lignes générées par lignesResultats.map (l'agent de base d'abord), des barres
+        de tokens et de note (data-type) dont la largeur vient des données, des valeurs
+        interpolées (deltaFormate, formaterNote, notesIdentiques), un lien par méthode vers
+        #ecran-5 portant une bulle de détail, « Lire avec prudence » en bulle (jamais en encadré
+        affiché), l'échelle de note de 0 à 1 (axe non tronqué) et l'absence de SVG, de script et
+        de carte-a-venir ; dans index.astro, lignesResultats commence par l'agent de base à
+        100 % et lit les tokens de chaque paire par rapport à sa propre référence.
+    Sortie : None (lève AssertionError si la structure diverge).
     """
-    assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
-    sections = _extraire_sections(INDEX_ASTRO.read_text(encoding="utf-8"))
-    assert "ecran-4" in sections, "Section ecran-4 absente de index.astro"
-    e2 = sections["ecran-4"]
-
-    m_svg = re.search(r"<svg\b([^>]*)>", e2, re.DOTALL)
-    assert m_svg, "Balise <svg> manquante dans #ecran-4"
-    attrs_svg = m_svg.group(1)
-    assert re.search(r'\brole=["\']img["\']', attrs_svg), 'role="img" manquant sur le <svg> de #ecran-4'
-    assert re.search(r'\baria-label=["\'][^"\']+["\']', attrs_svg), (
-        "aria-label manquant sur le <svg> de #ecran-4"
-    )
-    assert re.search(r'\bviewBox=["\']0\s+0\s+640\s+400["\']', attrs_svg), (
-        'viewBox="0 0 640 400" manquant sur le <svg> de #ecran-4'
-    )
-    assert "cadre-coins" in e2, "Classe cadre-coins manquante dans #ecran-4"
-
-    assert "carte-a-venir" not in e2, "carte-a-venir doit être retirée de #ecran-4"
-    assert "L'agent de base" in e2, "Étiquette « L'agent de base » manquante dans #ecran-4"
-    assert "axe tronqué" in e2.lower(), "Mention « axe tronqué » manquante dans #ecran-4"
-
-    liens_e4 = re.findall(
-        r'<a\b[^>]*\bhref=["\']#ecran-5["\'][^>]*\bclass=["\']point-lien["\'][^>]*>(.*?)</a>',
-        e2,
-        re.DOTALL,
-    )
+    index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
+    e4 = _extraire_sections(index_txt)["ecran-4"]
+    assert '<table class="tableau-resultats">' in e4 and "<caption" in e4
+    assert len(re.findall(r'<th scope="col"', e4)) == 4
+    assert "lignesResultats.map" in e4
+    for expr in ("{ligne.deltaFormate}", "{formaterNote(ligne.note)}", "ligne.notesIdentiques", "ligne.pctTokens", "ligne.note * 100"):
+        assert expr in e4, f"{expr} manquant : les valeurs doivent venir des données"
+    assert 'data-type="tokens"' in e4 and 'data-type="note"' in e4
+    assert 'href="#ecran-5" class="bulle nom-methode-ligne"' in e4 and "{ligne.detail}" in e4
+    assert 'class="bulle bulle-prudence"' in e4 and "? Lire avec prudence" in e4 and "alerte-bruit" not in e4
+    assert "échelle de 0 à 1" in e4, "l'axe des notes n'est pas tronqué"
+    assert "<svg" not in e4 and "<script" not in e4 and "carte-a-venir" not in e4
+    assert "axe tronqué" not in e4.lower()
+    bloc = re.search(r"const lignesResultats = \[(.*?)\n\];", index_txt, re.DOTALL)
+    assert bloc and bloc.group(1).index("pctTokens: 100") < bloc.group(1).index("results.paires.map")
+    assert "(100 * paire.tokens_prompt) / paire.tokens_prompt_reference" in bloc.group(1)
     results = json.loads((ROOT / "data" / "site" / "results.json").read_text(encoding="utf-8"))
-    assert len(results["paires"]) == 3 and "pointsGraphique.map" in e2 and len(liens_e4) == 1, (
-        "Attendu le gabarit de lien <a href=\"#ecran-5\"> sur les 3 paires dans pointsGraphique.map de #ecran-4"
-    )
-    assert re.search(r"<title\b[^>]*>.*?</title>", liens_e4[0], re.DOTALL), (
-        "Balise <title> manquante dans le lien <a href=\"#ecran-5\"> de #ecran-4"
-    )
+    assert len(results["paires"]) == 3
 
-    for num in range(7, 7):
-        cle = f"ecran-{num}"
-        assert cle in sections, f"Section {cle} absente"
-        assert "carte-a-venir" in sections[cle], f"carte-a-venir manquante dans #{cle}"
 
 
 def test_site_ecran2_mouvement() -> None:
-    """Vérifie H4 (M6-E2) : focus visible, prefers-reduced-motion et script < 20 lignes.
+    """Vérifie que le tableau de l'écran 4 est sans animation ni script et que les survols sont accessibles.
 
     Entrée : aucun paramètre.
-    Comment : vérifie dans global.css un style :focus-visible pour les liens du
-        graphique et la désactivation de la transition des points sous
-        prefers-reduced-motion: reduce ; vérifie dans #ecran-4 la présence d'un
-        script utilisant IntersectionObserver de moins de 20 lignes sans fetch ni URL.
+    Comment : exige dans #ecran-4 l'absence de <script> (rien à animer), des bulles focalisables
+        (tabindex="0" pour « Lire avec prudence », lien pour les noms de méthode), et dans
+        global.css la règle de .bulle au focus clavier et le bloc prefers-reduced-motion.
     Sortie : None (lève AssertionError si une contrainte manque).
     """
-    assert GLOBAL_CSS.is_file(), f"Fichier absent : {GLOBAL_CSS}"
     css = GLOBAL_CSS.read_text(encoding="utf-8")
-    assert re.search(r"\.point-lien:focus-visible\s*\{[^}]+\}", css, re.DOTALL), (
-        "Style .point-lien:focus-visible manquant dans global.css"
-    )
-    m_reduced = re.search(
-        r"@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)\s*\{(.*)\}\s*$",
-        css,
-        re.DOTALL,
-    )
-    assert m_reduced, "Bloc @media (prefers-reduced-motion: reduce) manquant dans global.css"
-    assert ".point-methode" in m_reduced.group(1) and "transition" in m_reduced.group(1), (
-        "Désactivation de la transition de .point-methode manquante sous prefers-reduced-motion"
-    )
+    e4 = _extraire_sections(INDEX_ASTRO.read_text(encoding="utf-8"))["ecran-4"]
+    assert "<script" not in e4
+    assert 'class="bulle bulle-prudence" tabindex="0"' in e4
+    assert ".bulle:focus-visible" in css
+    assert re.search(r"@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)", css)
 
-    assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
-    sections = _extraire_sections(INDEX_ASTRO.read_text(encoding="utf-8"))
-    e2 = sections.get("ecran-4", "")
-    scripts = re.findall(r"<script\b[^>]*>(.*?)</script>", e2, re.DOTALL)
-    assert len(scripts) == 1, f"Attendu 1 <script> dans #ecran-4, trouvé {len(scripts)}"
-    script = scripts[0]
-    assert "IntersectionObserver" in script, "IntersectionObserver manquant dans le script de #ecran-4"
-    lignes = [ligne for ligne in script.splitlines() if ligne.strip()]
-    assert len(lignes) < 20, f"Script de #ecran-4 trop long : {len(lignes)} lignes (max 19)"
-    assert "fetch(" not in script and not re.search(r"https?://", script), (
-        "Appel réseau ou URL interdit dans le script de #ecran-4"
-    )
 
 
 def test_site_ecran3_donnees() -> None:
@@ -943,7 +898,7 @@ def test_site_squelette_titres() -> None:
 
 
 def test_site_ecran2_resultats() -> None:
-    """Vérifie H2 (M6-S1) : cartes politiques et bouton preuve déplacés dans #ecran-4.
+    """Vérifie H2 (M6-S1) : résultats (tableau) et pied de page dans #ecran-4, plus de cartes à l'écran 1.
 
     Entrée : aucun paramètre.
     Comment : découpe index.astro par section et vérifie que #ecran-1 garde
@@ -969,11 +924,9 @@ def test_site_ecran2_resultats() -> None:
         "Le schéma animé .schema-projet doit remplacer .carte-a-venir dans #ecran-1"
     )
 
-    assert "grille-resultats" in e2, "Conteneur .grille-resultats manquant dans #ecran-4"
+    assert "cadre-resultats" in e2, "Tableau .cadre-resultats manquant dans #ecran-4"
     assert "sous-titre-ecran" in e2, "Sous-titre .sous-titre-ecran manquant dans #ecran-4"
-    assert "cartesPolitiques.map" in e2 and "carte-politique" in e2, (
-        "Gabarit cartesPolitiques.map avec carte-politique manquant dans #ecran-4"
-    )
+    assert "lignesResultats.map" in e2, "Gabarit lignesResultats.map manquant dans #ecran-4"
     assert "pied-resultats" in e2 and 'class="suite-ecran"' in e2 and "btn-preuve" not in e2, (
         "Pied .pied-resultats avec le lien .suite-ecran manquant dans #ecran-4"
     )
@@ -1610,10 +1563,9 @@ def test_site_bruit_mesure() -> None:
 
     sections = _extraire_sections(INDEX_ASTRO.read_text(encoding="utf-8"))
     e2, e5, e6 = sections["ecran-4"], sections["ecran-6"], sections["ecran-7"]
-    assert "alerte-bruit" in e2 and "Lire avec prudence" in e2
+    assert "bulle-prudence" in e2 and "Lire avec prudence" in e2 and "alerte-bruit" not in e2
     for expr in ("bruitBase", "moyenneBaseFormatee", "maxChangementsMethode", "methode.bruit_repetition"):
         assert expr in e2, f"Expression {expr!r} absente de #ecran-4"
-    assert e2.index("legende-graphique") < e2.index("alerte-bruit"), "L'encadré doit suivre la légende du graphique"
     assert "exécutions complètes" in e5 and "mesure 1" in e5
     assert "exécutions complètes" in e6
     for ancien in ("lignes 1 et 3", "Point d'honnêteté"):
@@ -1763,8 +1715,8 @@ def test_site_texte_noir() -> None:
     """
     css = GLOBAL_CSS.read_text(encoding="utf-8")
     principaux = (
-        ".intro-ecran", ".mots-cles", ".texte-temps", ".legende-pas", ".legende-graphique",
-        ".avertissement-chunks", ".graphe-agent-legende", ".mecanisme", ".sous-titre-delta",
+        ".intro-ecran", ".mots-cles", ".texte-temps", ".legende-pas", ".indice-survol",
+        ".avertissement-chunks", ".graphe-agent-legende", ".mecanisme", ".unite-colonne",
         ".question-exemple", ".question-exemple-etiquette",
     )
     for sel in principaux:
