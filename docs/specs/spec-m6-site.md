@@ -114,6 +114,8 @@
 
 • **Typographie et cadres :** grande sans-serif libre (type Inter), titres très gros, corps gris foncé. Coins carrés partout (`--rayon: 0`, aucun `border-radius` non nul). Deux familles de cadres coexistent pour essai : la famille `.cadre-coins` (bordure fine 1 px et 4 équerres d'angle épaisses de 18 × 3 px via 8 `linear-gradient`, sans ombre) et la famille épaisse `.carte` (contour noir de 2 px, ombre dure décalée). Boutons, touches, barre de navigation et pastilles gardent leur contour épais à coins carrés.
 
+• **Noms parlants des 3 méthodes et référence :** pour qu'un visiteur comprenne sans jargon, chaque politique reçoit un nom parlant (sans chiffre) en titre principal, suivi d'une phrase de mécanisme (`.mecanisme`), le nom de code technique étant relégué en bas de carte en chasse fixe (`.code-technique`, préfixé `code : `) : `evaluer-m5` → « Le tri », `fusion` → « Le raccourci », `fusion-2` → « Le raccourci prudent ». La référence `aucune` est appelée « L'agent de base ». Toute politique absente de la table `NOMS_METHODES` fait échouer la construction du site (`throw new Error`).
+
 • **Scroll par section :** chaque écran occupe la hauteur de la fenêtre et un geste de scroll mène à la section suivante (CSS `scroll-snap-type: y mandatory`, sans bibliothèque). Les écrans plus hauts que la fenêtre (5 et 6) utilisent `proximity` ou un défilement interne. Respect de `prefers-reduced-motion` et navigation clavier.
 
 • **Mascotte animée :** sur un rail latéral, elle descend avec la progression du scroll et se déplace de gauche à droite. Pacman est abandonné. **Mascotte retenue par Mathis le 19/12 : un surligneur jaune** qui surligne les chunks utiles et barre les neutres (écho au surlignage et à l'idée « garder l'essentiel »).
@@ -168,7 +170,7 @@
 
 • `site/src/components/Mascotte.astro` : surligneur jaune en `<svg aria-hidden="true" role="presentation">` fixé à droite dans `#mascotte-rail`, déplacé en `requestAnimationFrame` sur `scroll` (position verticale proportionnelle à la progression, décalage horizontal `sin(progression × 6π) × 14 px`, immobile sans JS ou sous `prefers-reduced-motion`).
 
-• `site/src/pages/index.astro` : importe `../../../data/site/results.json` à la construction, formate `delta_tokens_pct` via `toLocaleString("fr-FR", {minimumFractionDigits: 1})` avec signe moins typographique `−`, affiche les 2 cartes « En clair » (« Agent RAG », « Token ») en `.cadre-coins`, les 3 cartes politiques en `.carte`, le bouton « Voir la preuve ↓ » (`5` → `#ecran-5`), et les sections `ecran-1` à `ecran-6` (dont les 5 cartes « À venir » en `.cadre-coins`).
+• `site/src/pages/index.astro` : importe `../../../data/site/results.json` à la construction, associe chaque `paires[].politique` via `NOMS_METHODES` (lève `Error` si absente) aux noms parlants (« Le tri », « Le raccourci », « Le raccourci prudent ») et à leur mécanisme (`.mecanisme`), formate `delta_tokens_pct` via `toLocaleString("fr-FR", {minimumFractionDigits: 1})` avec signe moins typographique `−` face à « l'agent de base », place le code technique en bas de carte (`.code-technique`), affiche les 2 cartes « En clair » (« Agent RAG », « Token ») en `.cadre-coins`, les 3 cartes politiques en `.carte`, le bouton « Voir la preuve ↓ » (`5` → `#ecran-5`), et les sections `ecran-1` à `ecran-6` (dont les 5 cartes « À venir » en `.cadre-coins`).
 
 ### Variables CSS et touches clavier
 
@@ -178,8 +180,10 @@
 
 ### Tests et limites assumées
 
-• `tests/test_site.py` (10 tests dans `check.sh`) : `test_site_scroll_snap` (H1), `test_site_six_sections` (H2), `test_site_reduced_motion` (H3), `test_site_sans_appel_externe` (H4), `test_site_chiffres_depuis_results` (H5), `test_site_dependances` (H6), `test_site_mascotte` (H7), `test_site_sans_coins_arrondis` (M6-M2 H1), `test_site_cadre_coins_css` (M6-M2 H2), `test_site_cadre_coins_usage` (M6-M2 H3).
+• `tests/test_site.py` (14 tests dans `check.sh`) : `test_site_scroll_snap` (H1), `test_site_six_sections` (H2), `test_site_reduced_motion` (H3), `test_site_sans_appel_externe` (H4), `test_site_chiffres_depuis_results` (H5), `test_site_dependances` (H6), `test_site_mascotte` (H7), `test_site_sans_coins_arrondis` (M6-M2 H1), `test_site_cadre_coins_css` (M6-M2 H2), `test_site_cadre_coins_usage` (M6-M2 H3), `test_site_noms_methodes` (M6-M3 H1), `test_site_noms_couvrent_results` (M6-M3 H2), `test_site_code_technique_secondaire` (M6-M3 H3), `test_site_reference_renommee` (M6-M3 H4).
 
 • **Limite H8 (build) :** non exécuté dans `check.sh` (`node_modules` de 173 Mo absent de l'environnement Python) ; vérifié localement par `cd site && npm ci && npm run build` (1 page construite, `dist` 16 Ko). L'ajout du build dans Actions reste à décider dans un ticket dédié.
 
 • **Limite H9 (rendu visuel) :** non testable automatiquement ; validé visuellement par Mathis via `npm run dev`.
+
+> **Cadres validés par Mathis le 19/12 :** cadre fin à équerres épaisses (`cadre-coins`) et contour épais avec ombre dure coexistent ; coins carrés partout.

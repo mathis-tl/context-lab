@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-19 (M6-M2 terminé sur `m6-maquette` : coins carrés partout, classe `.cadre-coins` à bordure fine et coins épais sur les 2 définitions et 5 cartes « À venir », `.carte` épaisse conservée sur les 3 politiques ; prochaine étape : revue visuelle de Mathis sur `npm run dev` puis écrans 2 à 6). Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-19 (M6-M3 terminé sur `m6-maquette` : noms parlants « Le tri », « Le raccourci », « Le raccourci prudent », mécanismes en clair, référence renommée « L'agent de base », code technique relégué en bas de carte ; prochaine étape : revue visuelle de Mathis sur `npm run dev` puis écrans 2 à 6). Ce fichier est écrasé sur place à chaque fin de tâche.
 
 
 
@@ -8,7 +8,7 @@ Mis à jour : 2026-12-19 (M6-M2 terminé sur `m6-maquette` : coins carrés parto
 
 • **`origin/main` (`2ea17f9`, PR #20) :** M0 (`b7eb3f4`), M1 (PR #4, `cc805f7`), M2 (PR #9, `6520b63`), M3 (PR #11, `ee31f16`), M4a+M4b (PR #13, `8ebcc7d`), M4c1 (PR #14, `03f1d4f`), M4c2 (PR #15, `0395504`), M5a + sonde M5b1 (PR #16, `65a141f`) M5b2 + M5c + M5d (PR #17, `1dd3fc5`), M5e (PR #18, `36d5734`), sonde Langfuse LF0 (PR #19, `c37b237`) et exporteur LF1 (PR #20, `2ea17f9`) fusionnés ; PR #12 : règles de style de la session Architecture.
 
-• **Jalon courant : M6 (Observabilité & Site).** Langfuse terminé (150 traces publiques dans Langfuse Cloud EU, run `50300681723`). Brique données M6-D1 prête (`lab/build_results.py`, `data/site/results.json` de 80 560 octets). Maquette M6-M1 + M6-M2 prête sur `m6-maquette` (`site/` sous Astro `7.5.2` statique, `dist` 16 Ko, `node_modules` 173 Mo non commité, 10 tests verts dans `tests/test_site.py`).
+• **Jalon courant : M6 (Observabilité & Site).** Langfuse terminé (150 traces publiques dans Langfuse Cloud EU, run `50300681723`). Brique données M6-D1 prête (`lab/build_results.py`, `data/site/results.json` de 80 560 octets). Maquette M6-M1 + M6-M2 + M6-M3 prête sur `m6-maquette` (`site/` sous Astro `7.5.2` statique, `dist` 16 Ko, `node_modules` 173 Mo non commité, 14 tests verts dans `tests/test_site.py`).
 
 • **M5 clos sur 3 résultats présentés à égalité** (décision de Mathis du 16/12) : `evaluer-m5` −14,0 % (28/30 notes identiques), `fusion` −43,7 % (25/30), `fusion-2` −24,1 % (28/30, même note moyenne que la référence).
 
