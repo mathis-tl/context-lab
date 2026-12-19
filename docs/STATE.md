@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-19 (M6-E5 et M6-E6 sur `m6-ecran5` : les 6 écrans du site sont réalisés ; bloc `methode` dans `results.json` ; 469 tests ; reste : validation visuelle de Mathis, captures Langfuse avant le 17/01/2027, déploiement en production).
+Mis à jour : 2026-12-19 (soir) : audit UX/UI et de compréhension faits (rapports dans `.agent-work/`) ; branche `m6-couleurs` : règle « un sens par couleur » (méthodes en marqueurs noirs, notes avec symboles), PR à valider par Mathis ; restent le graphe complet de l'agent, le bruit de mesure à l'écran 2, puis les corrections écran par écran.
 
 
 

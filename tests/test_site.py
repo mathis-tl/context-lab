@@ -450,27 +450,24 @@ def _extraire_sections(index_txt: str) -> dict[str, str]:
 
 
 def test_site_couleurs_politiques() -> None:
-    """Vérifie H1 (M6-E2) : couleurs rouge/vert/noir dans global.css et absence de #2f6bff.
+    """Vérifie la règle de couleurs : vert = bon, rouge = mauvais, aucune couleur propre aux méthodes.
 
     Entrée : aucun paramètre.
-    Comment : vérifie les valeurs exactes de --pol-evaluer, --pol-fusion et
-        --pol-fusion-2 dans site/src/styles/global.css, puis contrôle l'absence
-        du bleu #2f6bff dans tout site/src/.
+    Comment : vérifie dans site/src/styles/global.css les valeurs exactes de --bon (#12a36b) et
+        --mauvais (#e5352b), l'absence de toute variable --pol-* (les méthodes n'ont plus de
+        couleur), puis contrôle l'absence de l'ancien bleu #2f6bff dans tout site/src/.
     Sortie : None (lève AssertionError si une variable ou couleur diverge).
     """
     assert GLOBAL_CSS.is_file(), f"Fichier absent : {GLOBAL_CSS}"
     css = GLOBAL_CSS.read_text(encoding="utf-8")
-    attendues = {
-        "--pol-evaluer": "#e5352b",
-        "--pol-fusion": "#12a36b",
-        "--pol-fusion-2": "#1d1d1b",
-    }
+    attendues = {"--bon": "#12a36b", "--mauvais": "#e5352b"}
     for var, hex_attendu in attendues.items():
         m = re.search(rf"{re.escape(var)}\s*:\s*([^;]+);", css)
         assert m, f"Variable {var} absente de global.css"
         assert m.group(1).strip().lower() == hex_attendu, (
             f"Pour {var}, attendu {hex_attendu}, trouvé {m.group(1).strip()!r}"
         )
+    assert "--pol-" not in css, "Les méthodes n'ont plus de couleur propre : --pol-* interdit"
 
     for chemin in sorted(SRC_DIR.rglob("*")):
         if chemin.is_file():
@@ -779,9 +776,9 @@ def test_site_ecran3_couleurs() -> None:
     assert GLOBAL_CSS.is_file(), f"Fichier absent : {GLOBAL_CSS}"
     css = GLOBAL_CSS.read_text(encoding="utf-8")
     attendues = {
-        "--chunk-utile": "var(--pol-fusion)",
+        "--chunk-utile": "var(--bon)",
         "--chunk-neutre": "#c4c4be",
-        "--chunk-genant": "var(--pol-evaluer)",
+        "--chunk-genant": "var(--mauvais)",
     }
     for var, val_attendue in attendues.items():
         m = re.search(rf"{re.escape(var)}\s*:\s*([^;]+);", css)
@@ -1531,3 +1528,33 @@ def test_site_ecran6_structure() -> None:
     assert "carte-a-venir" not in index_txt, "carte-a-venir ne doit plus apparaître dans index.astro"
     css = GLOBAL_CSS.read_text(encoding="utf-8")
     assert ".grille-methode" in css and ".liste-methode" in css
+
+
+def test_site_regle_couleurs() -> None:
+    """Vérifie la règle « un sens par couleur » : marqueurs noirs pour les méthodes, notes par symbole.
+
+    Entrée : aucun paramètre.
+    Comment : vérifie dans index.astro les 3 marqueurs de méthodes (cercle, carré, losange) et
+        l'absence de COULEURS_METHODES ; dans global.css l'absence de .pastille-couleur et de
+        jaune (--highlight) sur les notes, la présence d'un symbole ::after pour chacune des
+        3 notes et d'un .marqueur-methode ; puis calcule la largeur d'une case de la grille de
+        l'écran 5 (min-width du tableau moins la colonne des séries, divisé par 30, moins
+        l'espacement) et exige au moins 24 px (cible tactile minimale).
+    Sortie : None (lève AssertionError si la règle est enfreinte).
+    """
+    index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
+    css = GLOBAL_CSS.read_text(encoding="utf-8")
+    assert "COULEURS_METHODES" not in index_txt and "pastille-couleur" not in index_txt + css
+    for forme in ("cercle", "carre", "losange"):
+        assert f'forme: "{forme}"' in index_txt, f"Marqueur {forme!r} absent de MARQUEURS_METHODES"
+    assert ".marqueur-methode" in css
+    for note in ("juste", "partiel", "faux"):
+        assert f'.case-preuve[data-note="{note}"]::after' in css, f"Symbole manquant pour la note {note}"
+    bloc_partiel = re.search(r'\.case-preuve\[data-note="partiel"\][^{]*\{([^}]*)\}', css, re.DOTALL)
+    assert bloc_partiel and "--highlight" not in bloc_partiel.group(1), "« partiel » ne doit plus être jaune"
+
+    largeur_table = int(re.search(r"\.grille-preuves\s*\{[^}]*min-width:\s*(\d+)px", css, re.DOTALL).group(1))
+    colonne_series = float(re.search(r"\.grille-preuves \.entete-serie\s*\{[^}]*width:\s*([\d.]+)rem", css, re.DOTALL).group(1)) * 16
+    espacement = int(re.search(r"\.grille-preuves\s*\{[^}]*border-spacing:\s*(\d+)px", css, re.DOTALL).group(1))
+    case = (largeur_table - colonne_series) / 30 - espacement
+    assert case >= 24, f"Case de la grille trop petite : {case:.1f} px (minimum 24 px)"

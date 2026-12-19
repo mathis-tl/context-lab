@@ -110,7 +110,7 @@
 
 **Style :** néo-brutaliste minimaliste (lecture du mot dicté « maoïste », à confirmer par Mathis). Le site doit être moderne, très visuel, jamais une colonne de texte centré qui défile ; chaque idée abstraite devient un schéma animé.
 
-• **Palette :** fond blanc cassé, texte noir, un surlignage jaune-vert tracé à la main (léger décalage, bords irréguliers) sur titres et chiffres clés, rouge/vert/noir pour les 3 méthodes (`evaluer-m5` rouge `#e5352b`, `fusion` vert `#12a36b`, `fusion-2` noir `#1d1d1b`, décision de Mathis du 19/12 par ordre positionnel) et du gris pour la référence `aucune`. **Couleurs des chunks (M6-E3b, 19/12) :** utile vert (`--chunk-utile: var(--pol-fusion)`), gênant rouge (`--chunk-genant: var(--pol-evaluer)`), neutre en gris plein (`--chunk-neutre: #c4c4be`, plus de hachure), sans jaune ni rose dans la barre.
+• **Palette (règle « un sens par couleur », 19/12 soir) :** fond blanc cassé, texte noir, surlignage jaune tracé à la main sur titres et chiffres clés (le jaune ne code plus aucune donnée). Couleurs du drapeau de la Martinique : vert `#12a36b` = bon (juste, utile, hausse), rouge `#e5352b` = mauvais (faux, gênant, baisse), gris `#c4c4be` = neutre. Les 3 méthodes n'ont plus de couleur propre : marqueur noir ● « Le tri », ■ « Le raccourci », ◆ « Le raccourci prudent » (cartes, points du graphique, fiches, lignes de l'écran 5). Notes du juge : ✓ vert plein (juste), ~ vert hachuré (partiel), ✕ rouge plein (faux), en plus de la couleur (daltonisme). Raison : l'audit UX a relevé des fiches « Le raccourci » à liseré vert contenant des baisses rouges.
 
 • **Typographie et cadres :** grande sans-serif libre (type Inter), titres très gros, corps gris foncé. Coins carrés partout (`--rayon: 0`, aucun `border-radius` non nul). Deux familles de cadres coexistent pour essai : la famille `.cadre-coins` (bordure fine 1 px et 4 équerres d'angle épaisses de 18 × 3 px via 8 `linear-gradient`, sans ombre) et la famille épaisse `.carte` (contour noir de 2 px, ombre dure décalée). Boutons, touches, barre de navigation et pastilles gardent leur contour épais à coins carrés.
 
@@ -196,7 +196,7 @@
 
 ### Variables CSS et touches clavier
 
-• Palette (`:root` dans `global.css`) : `--bg` (`#f5f5f0`), `--ink` (`#1d1d1b`), `--muted` (`#6b6b66`), `--highlight` (`#eef27c`), `--pol-evaluer` (`#e5352b`), `--pol-fusion` (`#12a36b`), `--pol-fusion-2` (`#1d1d1b`), `--chunk-utile` (`var(--pol-fusion)`), `--chunk-neutre` (`#c4c4be`), `--chunk-genant` (`var(--pol-evaluer)`), `--ref` (`#8a8a85`).
+• Palette (`:root` dans `global.css`) : `--bg` (`#f5f5f0`), `--ink` (`#1d1d1b`), `--muted` (`#6b6b66`), `--highlight` (`#eef27c`), `--bon` (`#12a36b`), `--mauvais` (`#e5352b`), `--chunk-utile` (`var(--bon)`), `--chunk-neutre` (`#c4c4be`), `--chunk-genant` (`var(--mauvais)`), `--ref` (`#8a8a85`).
 
 • Raccourcis clavier : touches `1` à `6` sautent à `#ecran-1`..`#ecran-6` ; touche `N` bascule les chunks neutres sur l'écran 3 ; `↑` / `↓` gardent le défilement natif.
 
