@@ -196,7 +196,7 @@
 
 ### Variables CSS et touches clavier
 
-• Palette (`:root` dans `global.css`) : `--bg` (`#f5f5f0`), `--ink` (`#1d1d1b`), `--muted` (`#6b6b66`), `--highlight` (`#eef27c`), `--bon` (`#12a36b`), `--mauvais` (`#e5352b`), `--chunk-utile` (`var(--pol-fusion)`), `--chunk-neutre` (`#c4c4be`), `--chunk-genant` (`var(--pol-evaluer)`), `--ref` (`#8a8a85`).
+• Palette (`:root` dans `global.css`) : `--bg` (`#f5f5f0`), `--ink` (`#1d1d1b`), `--muted` (`#6b6b66`), `--highlight` (`#eef27c`), `--bon` (`#12a36b`), `--mauvais` (`#e5352b`), `--chunk-utile` (`var(--bon)`), `--chunk-neutre` (`#c4c4be`), `--chunk-genant` (`var(--mauvais)`), `--ref` (`#8a8a85`).
 
 • Raccourcis clavier : touches `1` à `6` sautent à `#ecran-1`..`#ecran-6` ; touche `N` bascule les chunks neutres sur l'écran 3 ; `↑` / `↓` gardent le défilement natif.
 
