@@ -2,6 +2,17 @@
 ---
 
 <div id="mascotte-rail" class="mascotte-rail">
+  <nav aria-label="Étapes du récit">
+  <ol class="rail-etapes">
+    <li style="--i: 0"><a href="#ecran-1" aria-label="Écran 1 : Le projet" title="1 · Le projet">1</a></li>
+    <li style="--i: 1"><a href="#ecran-2" aria-label="Écran 2 : Le constat" title="2 · Le constat">2</a></li>
+    <li style="--i: 2"><a href="#ecran-3" aria-label="Écran 3 : Les méthodes" title="3 · Les méthodes">3</a></li>
+    <li style="--i: 3"><a href="#ecran-4" aria-label="Écran 4 : Les résultats" title="4 · Les résultats">4</a></li>
+    <li style="--i: 4"><a href="#ecran-5" aria-label="Écran 5 : Ce qui se perd" title="5 · Ce qui se perd">5</a></li>
+    <li style="--i: 5"><a href="#ecran-6" aria-label="Écran 6 : Les preuves" title="6 · Les preuves">6</a></li>
+    <li style="--i: 6"><a href="#ecran-7" aria-label="Écran 7 : Limites et conclusion" title="7 · Limites et conclusion">7</a></li>
+  </ol>
+  </nav>
   <div id="mascotte-mobile" class="mascotte-mobile">
     <svg
       aria-hidden="true"
@@ -44,6 +55,17 @@
         requestAnimationFrame(maj);
       }
     };
+    const liens = document.querySelectorAll(".rail-etapes a");
+    if ("IntersectionObserver" in window) {
+      const obs = new IntersectionObserver((entries) => {
+        entries.forEach((e) => {
+          if (!e.isIntersecting) return;
+          liens.forEach((l) => l.removeAttribute("aria-current"));
+          document.querySelector(`.rail-etapes a[href="#${e.target.id}"]`)?.setAttribute("aria-current", "step");
+        });
+      }, { rootMargin: "-45% 0px -45% 0px" });
+      document.querySelectorAll("section.ecran").forEach((s) => obs.observe(s));
+    }
     window.addEventListener("scroll", planifier, { passive: true });
     window.addEventListener("resize", planifier, { passive: true });
     maj();

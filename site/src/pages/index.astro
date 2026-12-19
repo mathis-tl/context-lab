@@ -170,6 +170,30 @@ const moyenneBaseFormatee = moyennesBase.length >= 2 && moyennesBase.every((m) =
   ? moyennesBase[0].toLocaleString("fr-FR", { minimumFractionDigits: 3 })
   : null;
 const maxChangementsMethode = Math.max(...cartesPolitiques.map((c) => c.changements.length));
+const gainsAbsolus = results.paires.map((p) => Math.abs(p.delta_tokens_pct));
+const gainMin = Math.min(...gainsAbsolus).toLocaleString("fr-FR", { maximumFractionDigits: 0 });
+const gainMax = Math.max(...gainsAbsolus).toLocaleString("fr-FR", { maximumFractionDigits: 0 });
+
+const pairesSansPerte = results.paires
+  .filter((p) => p.note_moyenne >= p.note_moyenne_reference)
+  .sort((x, y) => x.delta_tokens_pct - y.delta_tokens_pct);
+const methodeSansPerte = pairesSansPerte.length > 0
+  ? {
+      nom: NOMS_METHODES[pairesSansPerte[0].politique].nom,
+      noteFormatee: pairesSansPerte[0].note_moyenne.toLocaleString("fr-FR", { minimumFractionDigits: 3 }),
+      gainFormate: Math.abs(pairesSansPerte[0].delta_tokens_pct).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+    }
+  : null;
+
+/** Étapes du récit : question qui relance, affichée au pied de chaque écran (clé = numéro de l'écran qui la porte). */
+const SUITES: Record<number, string> = {
+  1: "Qu'est-ce qui sert vraiment dans ce contexte ?",
+  2: "Peut-on s'en passer sans perdre en qualité ?",
+  3: "Que donne chacune de ces méthodes ?",
+  4: "Où la qualité baisse-t-elle ?",
+  5: "Peut-on le vérifier question par question ?",
+  6: "Que ne peut-on pas conclure ?",
+};
 const totalCasesPreuves = lignesPreuves.reduce((somme, l) => somme + l.cases.length, 0);
 
 const X_MIN = 50;
@@ -317,15 +341,10 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
                 <IconeGithub taille={20} />
               </a>
             </div>
-            <nav class="nav-ecrans" aria-label="Accès rapide aux écrans">
-              <span>Touches</span>
-              <a href="#ecran-1">1</a>
-              <a href="#ecran-2">2</a>
-              <a href="#ecran-3">3</a>
-              <a href="#ecran-4">4</a>
-              <a href="#ecran-5">5</a>
-              <a href="#ecran-6">6</a>
-            </nav>
+            <button type="button" class="btn-version" aria-pressed="false" hidden>
+              <span class="btn-version-texte">Version non-tech</span>
+              <kbd class="touche">T</kbd>
+            </button>
           </div>
 
           <h1 class="titre-principal">
@@ -338,11 +357,12 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
             <span class="surligne">Le projet : un agent et son banc d'essai</span>
           </h2>
 
+          <p class="resultat-annonce">
+            <span class="resultat-etiquette">Résultat</span>
+            En envoyant {gainMin} % à {gainMax} % de tokens en moins, chaque méthode change au plus {maxChangementsMethode} notes sur {totalQuestions}, alors que deux exécutions de l'agent de base en changent {bruitBase}.
+          </p>
+
           <div class="texte-projet">
-            <button type="button" class="btn-version" aria-pressed="false" hidden>
-              <span class="btn-version-texte">Version non-tech</span>
-              <kbd class="touche">T</kbd>
-            </button>
             <div class="version-technique">
               <p>
                 Ce projet cherche ce qui sert vraiment dans le contexte d'un agent RAG, c'est-à-dire le paquet de texte envoyé au modèle à chaque étape.
@@ -370,21 +390,20 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
           <dl class="grille-definitions">
             <div class="definition cadre-coins">
               <dt>Agent RAG ?</dt>
-              <dd>Un programme qui cherche des extraits pertinents dans des documents avant de formuler une réponse appuyée sur ces sources.</dd>
+              <dd>Un programme qui cherche des extraits dans des documents puis répond avec eux.</dd>
             </div>
             <div class="definition cadre-coins">
               <dt>Token ?</dt>
-              <dd>L'unité de texte envoyée au modèle de langage, environ trois quarts d'un mot en français, qui détermine coût et latence.</dd>
+              <dd>L'unité de texte envoyée au modèle (environ trois quarts d'un mot) : elle fixe le coût.</dd>
             </div>
             <div class="definition cadre-coins">
               <dt>Chunk ?</dt>
-              <dd>Un extrait du règlement, découpé pour que l'agent le retrouve par la recherche : de {tokensChunkMin} à {tokensChunkMax} tokens dans nos mesures.</dd>
+              <dd>Un extrait du règlement, découpé pour la recherche : de {tokensChunkMin} à {tokensChunkMax} tokens ici.</dd>
             </div>
           </dl>
 
           <p class="question-exemple">
-            <span class="question-exemple-etiquette">Exemple</span>
-            « {questionDemo} »
+            <span class="question-exemple-etiquette">Exemple</span> « {questionDemo} »
           </p>
 
           <article class="cadre-coins schema-projet" aria-labelledby="titre-schema-projet">
@@ -478,6 +497,12 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
               </li>
             </ol>
           </article>
+          <a href="#ecran-2" class="suite-ecran">
+            <span class="suite-etiquette">Suite</span>
+            <span class="suite-question">{SUITES[1]}</span>
+            <span class="suite-fleche" aria-hidden="true">↓</span>
+            <kbd class="touche">2</kbd>
+          </a>
         </div>
         <script is:inline>
           (() => {
@@ -536,11 +561,214 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
       <section id="ecran-2" class="ecran">
         <div class="conteneur">
           <h2 class="titre-ecran">
-            <span class="surligne">Trois façons d'alléger l'agent, comparées</span>
+            <span class="surligne">Beaucoup de chunks ne changent rien</span>
           </h2>
-          <p class="sous-titre-ecran">Moins de contexte, même qualité ?</p>
           <p class="intro-ecran">
-            Chaque point est une méthode : plus il est à gauche, moins il consomme de tokens ; plus il est haut, meilleures sont les notes du juge.
+            Pour chaque question, on a retiré un extrait de texte (un chunk) à la fois et regardé si la réponse du juge change : elle baisse (utile), reste la même (neutre) ou s'améliore (gênant).
+          </p>
+
+          <div class="zone-barre">
+            <p class="libelle-barre">Tous les retraits testés</p>
+            <div class="cadre-coins cadre-barre">
+              <div
+                class="barre-chunks"
+                data-barre="complet"
+                role="group"
+                aria-label={`Répartition des ${results.chunks.retraits.length} retraits de chunk par effet sur la note`}
+              >
+                {
+                  groupesChunks.map((groupe) => (
+                    <div
+                      class="groupe-chunks"
+                      data-statut={groupe.statut}
+                      style={`flex-grow: ${groupe.tokens}`}
+                    >
+                      {groupe.items.map((retrait) => (
+                        <span
+                          class="bloc-chunk"
+                          data-statut={retrait.statut}
+                          style={`flex-grow: ${retrait.tokens}`}
+                          title={`${retrait.chunk_id}, question ${retrait.qid} : ${retrait.tokens} tokens`}
+                        />
+                      ))}
+                    </div>
+                  ))
+                }
+              </div>
+            </div>
+          </div>
+
+          <div class="zone-barre" data-zone="sans-neutres" hidden>
+            <p class="libelle-barre">Sans les neutres</p>
+            <div class="cadre-coins cadre-barre">
+              <div
+                class="barre-chunks"
+                data-barre="sans-neutres"
+                data-rempli="false"
+                hidden
+                role="group"
+                aria-label={`Répartition des ${totalRetraitsSansNeutres} retraits utiles ou gênants (${pctRestants} % des tokens testés)`}
+              >
+                {
+                  groupesSansNeutres.map((groupe) => (
+                    <div
+                      class="groupe-chunks"
+                      data-statut={groupe.statut}
+                      style={`flex-grow: ${groupe.tokens}`}
+                    >
+                      {groupe.items.map((retrait) => (
+                        <span
+                          class="bloc-chunk"
+                          data-statut={retrait.statut}
+                          style={`flex-grow: ${retrait.tokens}`}
+                          title={`${retrait.chunk_id}, question ${retrait.qid} : ${retrait.tokens} tokens`}
+                        />
+                      ))}
+                    </div>
+                  ))
+                }
+                <span class="reste-barre" style={`flex-grow: ${tokensNeutres}`} />
+              </div>
+            </div>
+          </div>
+
+          <ul class="legende-chunks">
+            {
+              groupesChunks.map((groupe) => (
+                <li class="entree-legende-chunk">
+                  <span class="pastille-chunk" data-statut={groupe.statut} aria-hidden="true" />
+                  <span>
+                    <strong>{groupe.libelle}</strong> : {groupe.nombre} retraits, {groupe.tokensFormates} tokens, {groupe.pctFormate} %
+                  </span>
+                </li>
+              ))
+            }
+          </ul>
+
+          <div class="barre-actions-chunks">
+            <button type="button" aria-pressed="false" class="btn-retirer" hidden>
+              <span class="btn-retirer-texte">Retirer les neutres</span>
+              <kbd class="touche">N</kbd>
+            </button>
+            <p class="etat-barre-chunks" data-etat="complet">
+              Barre complète : {totalTokensChunks.toLocaleString("fr-FR")} tokens testés sur {results.chunks.retraits.length} retraits.
+            </p>
+            <p class="etat-barre-chunks" data-etat="sans-neutres" hidden>
+              Sans les neutres, il reste {pctRestants} % des tokens testés.
+            </p>
+          </div>
+
+          <p class="avertissement-chunks">
+            Mesuré un chunk à la fois : retirer plusieurs chunks neutres ensemble n'est pas garanti sans effet. C'est ce que testent les trois méthodes présentées ensuite.
+          </p>
+          <a href="#ecran-3" class="suite-ecran">
+            <span class="suite-etiquette">Suite</span>
+            <span class="suite-question">{SUITES[2]}</span>
+            <span class="suite-fleche" aria-hidden="true">↓</span>
+            <kbd class="touche">3</kbd>
+          </a>
+        </div>
+
+        <script is:inline>
+          (() => {
+            const ecran = document.getElementById("ecran-2");
+            const zone = ecran?.querySelector('[data-zone="sans-neutres"]');
+            const barre = zone?.querySelector('[data-barre="sans-neutres"]');
+            const btn = ecran?.querySelector(".btn-retirer");
+            const libelle = btn?.querySelector(".btn-retirer-texte");
+            const etats = ecran ? ecran.querySelectorAll(".etat-barre-chunks") : [];
+            if (!zone || !barre || !btn || !libelle || etats.length !== 2) return;
+            const reduit = window.matchMedia("(prefers-reduced-motion: reduce)");
+            let timer;
+            const cacher = (v) => { zone.hidden = v; barre.hidden = v; };
+            btn.hidden = false;
+            const basculer = () => {
+              clearTimeout(timer);
+              const ouvert = btn.getAttribute("aria-pressed") !== "true";
+              btn.setAttribute("aria-pressed", String(ouvert));
+              libelle.textContent = ouvert ? "Remettre les neutres" : "Retirer les neutres";
+              etats[0].hidden = ouvert; etats[1].hidden = !ouvert;
+              if (!ouvert) { barre.dataset.rempli = "false"; timer = reduit.matches ? cacher(true) : setTimeout(() => cacher(true), 700); return; }
+              cacher(false);
+              if (reduit.matches) { barre.dataset.rempli = "true"; return; }
+              void barre.offsetWidth;
+              requestAnimationFrame(() => { if (btn.getAttribute("aria-pressed") === "true") barre.dataset.rempli = "true"; });
+            };
+            btn.addEventListener("click", basculer);
+            window.addEventListener("keydown", (e) => {
+              if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === "n" && !(e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) basculer();
+            });
+          })();
+        </script>
+      </section>
+
+      <section id="ecran-3" class="ecran">
+        <div class="conteneur">
+          <h2 class="titre-ecran">
+            <span class="surligne">Trois façons d'alléger l'agent</span>
+          </h2>
+          <p class="intro-ecran">
+            Voici l'agent en entier. Chaque méthode change une seule étape : les marqueurs ● ■ ◆ du graphe indiquent où.
+            Un <span class="bulle" tabindex="0">tour<span class="bulle-texte" role="tooltip">Un tour : l'agent cherche des chunks, puis évalue s'il en sait assez. Il s'arrête après {projet.agent.max_tours} tours au plus.</span></span> est un aller-retour de la boucle.
+          </p>
+
+          <GrapheAgent maxTours={projet.agent.max_tours} />
+
+          <div class="grille-explications">
+            {
+              cartesPolitiques.map((carte) => (
+                <article class="carte carte-explication" data-politique={carte.politique}>
+                  <div class="nom-politique">
+                    <span class="marqueur-methode" aria-hidden="true">{carte.glyphe}</span>
+                    <span>{carte.nom}</span>
+                  </div>
+                  <p class="mecanisme">{carte.mecanisme}</p>
+                  <div
+                    class="mini-schema-agent"
+                    data-politique={carte.politique}
+                    role="img"
+                    aria-label={carte.schema.ariaLabel}
+                  >
+                    <div class="rangee-mini-schema">
+                      <span class="pastille-mini">planifier</span>
+                      <span class="fleche-mini" aria-hidden="true">→</span>
+                      <span class="pastille-mini">récupérer</span>
+                      <span class="fleche-mini" aria-hidden="true">→</span>
+                      {
+                        carte.schema.fusionnee ? (
+                          <span class="pastille-mini pastille-mini-fusion">évaluer + répondre</span>
+                        ) : (
+                          <>
+                            <span class="pastille-mini pastille-mini-filtre">évaluer</span>
+                            <span class="fleche-mini" aria-hidden="true">→</span>
+                            <span class="pastille-mini">répondre</span>
+                          </>
+                        )
+                      }
+                    </div>
+                    <span class="etiquette-mini-schema">{carte.schema.etiquette}</span>
+                  </div>
+                </article>
+              ))
+            }
+          </div>
+
+          <a href="#ecran-4" class="suite-ecran">
+            <span class="suite-etiquette">Suite</span>
+            <span class="suite-question">{SUITES[3]}</span>
+            <span class="suite-fleche" aria-hidden="true">↓</span>
+            <kbd class="touche">4</kbd>
+          </a>
+        </div>
+      </section>
+
+      <section id="ecran-4" class="ecran">
+        <div class="conteneur">
+          <h2 class="titre-ecran">
+            <span class="surligne">Moins de tokens, quelle qualité ?</span>
+          </h2>
+          <p class="sous-titre-ecran">
+            En envoyant {gainMin} % à {gainMax} % de tokens en moins, chaque méthode change au plus {maxChangementsMethode} notes sur {totalQuestions}, alors que deux exécutions de l'agent de base en changent {bruitBase}.
           </p>
 
           <div class="grille-resultats">
@@ -552,7 +780,6 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
                       <span class="marqueur-methode" aria-hidden="true">{carte.glyphe}</span>
                       <span>{carte.nom}</span>
                     </div>
-                    <p class="mecanisme">{carte.mecanisme}</p>
                     <p class="delta-tokens">{carte.deltaFormate}</p>
                     <p class="sous-titre-delta">de tokens de prompt vs l'agent de base</p>
                     <p class="ligne-identiques">
@@ -663,7 +890,7 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
 
               {
                 pointsGraphique.map((pt) => (
-                  <a href="#ecran-4" class="point-lien">
+                  <a href="#ecran-5" class="point-lien">
                     <title>{pt.titre}</title>
                     <g class="point-methode" data-depart-x={pt.departX}>
                       {pt.forme === "cercle" && (
@@ -697,7 +924,7 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
               {
                 bruitBase !== null && (
                   <aside class="alerte-bruit" aria-label="Lire avec prudence">
-                    <strong>Lire avec prudence.</strong> Deux exécutions complètes de l'agent de base sur les mêmes {totalQuestions} questions donnent des notes différentes sur {bruitBase} questions{moyenneBaseFormatee !== null && ` (note moyenne identique : ${moyenneBaseFormatee})`}. Chaque méthode change au plus {maxChangementsMethode} notes : ces écarts ne sont pas plus grands que le bruit de mesure. Rejouer deux fois le même prompt d'une étape en change déjà {methode.bruit_repetition.notes_differentes}.
+                    <strong>Lire avec prudence.</strong> Deux exécutions complètes de l'agent de base diffèrent sur {bruitBase} questions sur {totalQuestions}{moyenneBaseFormatee !== null && ` alors que leur note moyenne est identique (${moyenneBaseFormatee})`} ; rejouer deux fois le même prompt d'une étape en change déjà {methode.bruit_repetition.notes_differentes}.
                   </aside>
                 )
               }
@@ -705,20 +932,22 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
           </div>
 
           <div class="pied-resultats">
-            <a href="#ecran-5" class="btn-preuve">
-              <span>Voir la preuve ↓</span>
-              <kbd class="touche">5</kbd>
-            </a>
             <p class="mention-ref">
               <span class="puce-ref" />
               Comparaison appariée sur {totalQuestions} questions face à l'agent de base.
             </p>
+            <a href="#ecran-5" class="suite-ecran">
+              <span class="suite-etiquette">Suite</span>
+              <span class="suite-question">{SUITES[4]}</span>
+              <span class="suite-fleche" aria-hidden="true">↓</span>
+              <kbd class="touche">5</kbd>
+            </a>
           </div>
         </div>
 
         <script is:inline>
           (() => {
-            const ecran = document.getElementById("ecran-2");
+            const ecran = document.getElementById("ecran-4");
             if (!ecran || !("IntersectionObserver" in window)) return;
             if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
             const pts = ecran.querySelectorAll(".point-methode[data-depart-x]");
@@ -734,145 +963,7 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
         </script>
       </section>
 
-      <section id="ecran-3" class="ecran">
-        <div class="conteneur">
-          <h2 class="titre-ecran">
-            <span class="surligne">Beaucoup de chunks ne changent rien</span>
-          </h2>
-          <p class="intro-ecran">
-            Pour chaque question, on a retiré un extrait de texte (un chunk) à la fois et regardé si la réponse du juge change : elle baisse (utile), reste la même (neutre) ou s'améliore (gênant).
-          </p>
-
-          <div class="zone-barre">
-            <p class="libelle-barre">Tous les retraits testés</p>
-            <div class="cadre-coins cadre-barre">
-              <div
-                class="barre-chunks"
-                data-barre="complet"
-                role="group"
-                aria-label={`Répartition des ${results.chunks.retraits.length} retraits de chunk par effet sur la note`}
-              >
-                {
-                  groupesChunks.map((groupe) => (
-                    <div
-                      class="groupe-chunks"
-                      data-statut={groupe.statut}
-                      style={`flex-grow: ${groupe.tokens}`}
-                    >
-                      {groupe.items.map((retrait) => (
-                        <span
-                          class="bloc-chunk"
-                          data-statut={retrait.statut}
-                          style={`flex-grow: ${retrait.tokens}`}
-                          title={`${retrait.chunk_id}, question ${retrait.qid} : ${retrait.tokens} tokens`}
-                        />
-                      ))}
-                    </div>
-                  ))
-                }
-              </div>
-            </div>
-          </div>
-
-          <div class="zone-barre" data-zone="sans-neutres" hidden>
-            <p class="libelle-barre">Sans les neutres</p>
-            <div class="cadre-coins cadre-barre">
-              <div
-                class="barre-chunks"
-                data-barre="sans-neutres"
-                data-rempli="false"
-                hidden
-                role="group"
-                aria-label={`Répartition des ${totalRetraitsSansNeutres} retraits utiles ou gênants (${pctRestants} % des tokens testés)`}
-              >
-                {
-                  groupesSansNeutres.map((groupe) => (
-                    <div
-                      class="groupe-chunks"
-                      data-statut={groupe.statut}
-                      style={`flex-grow: ${groupe.tokens}`}
-                    >
-                      {groupe.items.map((retrait) => (
-                        <span
-                          class="bloc-chunk"
-                          data-statut={retrait.statut}
-                          style={`flex-grow: ${retrait.tokens}`}
-                          title={`${retrait.chunk_id}, question ${retrait.qid} : ${retrait.tokens} tokens`}
-                        />
-                      ))}
-                    </div>
-                  ))
-                }
-                <span class="reste-barre" style={`flex-grow: ${tokensNeutres}`} />
-              </div>
-            </div>
-          </div>
-
-          <ul class="legende-chunks">
-            {
-              groupesChunks.map((groupe) => (
-                <li class="entree-legende-chunk">
-                  <span class="pastille-chunk" data-statut={groupe.statut} aria-hidden="true" />
-                  <span>
-                    <strong>{groupe.libelle}</strong> : {groupe.nombre} retraits, {groupe.tokensFormates} tokens, {groupe.pctFormate} %
-                  </span>
-                </li>
-              ))
-            }
-          </ul>
-
-          <div class="barre-actions-chunks">
-            <button type="button" aria-pressed="false" class="btn-retirer" hidden>
-              <span class="btn-retirer-texte">Retirer les neutres</span>
-              <kbd class="touche">N</kbd>
-            </button>
-            <p class="etat-barre-chunks" data-etat="complet">
-              Barre complète : {totalTokensChunks.toLocaleString("fr-FR")} tokens testés sur {results.chunks.retraits.length} retraits.
-            </p>
-            <p class="etat-barre-chunks" data-etat="sans-neutres" hidden>
-              Sans les neutres, il reste {pctRestants} % des tokens testés.
-            </p>
-          </div>
-
-          <p class="avertissement-chunks">
-            Mesuré un chunk à la fois : retirer plusieurs chunks neutres ensemble n'est pas garanti sans effet. C'est ce que testent les trois méthodes de l'écran 4.
-          </p>
-        </div>
-
-        <script is:inline>
-          (() => {
-            const ecran = document.getElementById("ecran-3");
-            const zone = ecran?.querySelector('[data-zone="sans-neutres"]');
-            const barre = zone?.querySelector('[data-barre="sans-neutres"]');
-            const btn = ecran?.querySelector(".btn-retirer");
-            const libelle = btn?.querySelector(".btn-retirer-texte");
-            const etats = ecran ? ecran.querySelectorAll(".etat-barre-chunks") : [];
-            if (!zone || !barre || !btn || !libelle || etats.length !== 2) return;
-            const reduit = window.matchMedia("(prefers-reduced-motion: reduce)");
-            let timer;
-            const cacher = (v) => { zone.hidden = v; barre.hidden = v; };
-            btn.hidden = false;
-            const basculer = () => {
-              clearTimeout(timer);
-              const ouvert = btn.getAttribute("aria-pressed") !== "true";
-              btn.setAttribute("aria-pressed", String(ouvert));
-              libelle.textContent = ouvert ? "Remettre les neutres" : "Retirer les neutres";
-              etats[0].hidden = ouvert; etats[1].hidden = !ouvert;
-              if (!ouvert) { barre.dataset.rempli = "false"; timer = reduit.matches ? cacher(true) : setTimeout(() => cacher(true), 700); return; }
-              cacher(false);
-              if (reduit.matches) { barre.dataset.rempli = "true"; return; }
-              void barre.offsetWidth;
-              requestAnimationFrame(() => { if (btn.getAttribute("aria-pressed") === "true") barre.dataset.rempli = "true"; });
-            };
-            btn.addEventListener("click", basculer);
-            window.addEventListener("keydown", (e) => {
-              if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === "n" && !(e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) basculer();
-            });
-          })();
-        </script>
-      </section>
-
-      <section id="ecran-4" class="ecran">
+      <section id="ecran-5" class="ecran">
         <div class="conteneur">
           <h2 class="titre-ecran">
             <span class="surligne">Ce que chaque méthode fait perdre</span>
@@ -881,8 +972,6 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
             Pour chaque méthode, les questions où le juge a changé sa note par rapport à l'agent de base. Une baisse est un coût ; une hausse est un gain. Avec seulement {totalQuestions} questions, ces écarts restent des observations, pas des lois.
           </p>
 
-          <GrapheAgent maxTours={projet.agent.max_tours} />
-
           <div class="grille-fiches">
             {
               cartesPolitiques.map((carte) => (
@@ -890,33 +979,6 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
                   <div class="nom-politique">
                     <span class="marqueur-methode" aria-hidden="true">{carte.glyphe}</span>
                     <span>{carte.nom}</span>
-                  </div>
-                  
-
-                  <div
-                    class="mini-schema-agent"
-                    data-politique={carte.politique}
-                    role="img"
-                    aria-label={carte.schema.ariaLabel}
-                  >
-                    <div class="rangee-mini-schema">
-                      <span class="pastille-mini">planifier</span>
-                      <span class="fleche-mini" aria-hidden="true">→</span>
-                      <span class="pastille-mini">récupérer</span>
-                      <span class="fleche-mini" aria-hidden="true">→</span>
-                      {
-                        carte.schema.fusionnee ? (
-                          <span class="pastille-mini pastille-mini-fusion">évaluer + répondre</span>
-                        ) : (
-                          <>
-                            <span class="pastille-mini pastille-mini-filtre">évaluer</span>
-                            <span class="fleche-mini" aria-hidden="true">→</span>
-                            <span class="pastille-mini">répondre</span>
-                          </>
-                        )
-                      }
-                    </div>
-                    <span class="etiquette-mini-schema">{carte.schema.etiquette}</span>
                   </div>
 
                   <p class="bilan-fiche">
@@ -956,10 +1018,16 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
               ))
             }
           </div>
+          <a href="#ecran-6" class="suite-ecran">
+            <span class="suite-etiquette">Suite</span>
+            <span class="suite-question">{SUITES[5]}</span>
+            <span class="suite-fleche" aria-hidden="true">↓</span>
+            <kbd class="touche">6</kbd>
+          </a>
         </div>
       </section>
 
-      <section id="ecran-5" class="ecran">
+      <section id="ecran-6" class="ecran">
         <div class="conteneur">
           <h2 class="titre-ecran">
             <span class="surligne">Les preuves, question par question</span>
@@ -1024,6 +1092,7 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
             <li class="entree-legende-chunk"><span class="pastille-note" data-note="juste" data-differe="true" aria-hidden="true" /><span>note différente de l'agent de base</span></li>
           </ul>
 
+          <div class="pied-ligne">
           {
             bruitBase !== null && (
               <p class="alerte-bruit">
@@ -1031,16 +1100,27 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
               </p>
             )
           }
+          <a href="#ecran-7" class="suite-ecran">
+            <span class="suite-etiquette">Suite</span>
+            <span class="suite-question">{SUITES[6]}</span>
+            <span class="suite-fleche" aria-hidden="true">↓</span>
+            <kbd class="touche">7</kbd>
+          </a>
+          </div>
         </div>
       </section>
 
-      <section id="ecran-6" class="ecran">
+      <section id="ecran-7" class="ecran">
         <div class="conteneur">
           <h2 class="titre-ecran">
-            <span class="surligne">Méthode et limites</span>
+            <span class="surligne">Méthode, limites et conclusion</span>
           </h2>
           <p class="intro-ecran">
             Ce qui rend les mesures crédibles, et ce qu'elles ne permettent pas de conclure.
+          </p>
+          <p class="conclusion-ecran">
+            <span class="resultat-etiquette">En bref</span>
+            {methodeSansPerte && `${methodeSansPerte.nom} garde la même note moyenne que l'agent de base (${methodeSansPerte.noteFormatee}) avec ${methodeSansPerte.gainFormate} % de tokens en moins. `}Avec {totalQuestions} questions, on mesure un gain de tokens ; on ne démontre pas l'absence de perte de qualité.
           </p>
 
           <div class="grille-methode">
@@ -1054,7 +1134,7 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
                   Une comparaison appariée : chaque méthode est comparée à l'agent de base sur les mêmes {totalQuestions} questions.
                 </li>
                 <li>
-                  Un chunk à la fois : chacun des {results.chunks.retraits.length} retraits de l'écran 3 enlève un seul chunk, puis rejoue la réponse.
+                  Un chunk à la fois : chacun des {results.chunks.retraits.length} retraits du constat sur les chunks enlève un seul chunk, puis rejoue la réponse.
                 </li>
                 <li>
                   Un bruit mesuré, de deux façons : rejouer deux fois le même prompt d'une étape change la note sur {methode.bruit_repetition.notes_differentes} questions sur {methode.bruit_repetition.questions} ; deux exécutions complètes de l'agent de base diffèrent sur {bruitBase} questions sur {totalQuestions}.
@@ -1102,7 +1182,7 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
         window.addEventListener("keydown", (event) => {
           if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
           if (event.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
-          if (event.key >= "1" && event.key <= "6") {
+          if (event.key >= "1" && event.key <= "7") {
             const cible = document.getElementById(`ecran-${event.key}`);
             if (cible) {
               event.preventDefault();

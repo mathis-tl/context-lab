@@ -45,7 +45,7 @@ main {
   scroll-snap-align: start;
   display: flex;
   align-items: center;
-  padding: clamp(1.5rem, 3.5vw, 3rem) clamp(1.25rem, 5vw, 4.5rem);
+  padding: clamp(0.75rem, 2.6vh, 2rem) clamp(1.25rem, 5vw, 4.5rem);
   padding-right: clamp(4.25rem, 7vw, 6.5rem);
   border-bottom: 1px dashed rgba(29, 29, 27, 0.14);
 }
@@ -112,43 +112,17 @@ main {
   outline-offset: 3px;
 }
 
-.nav-ecrans {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.8rem;
-  color: var(--muted);
-}
 
-.nav-ecrans a {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.7rem;
-  height: 1.7rem;
-  border: 1.5px solid var(--ink);
-  border-radius: var(--rayon);
-  color: var(--ink);
-  text-decoration: none;
-  font-weight: 700;
-  background: #ffffff;
-  transition: transform 120ms ease, background-color 120ms ease;
-}
 
-.nav-ecrans a:hover,
-.nav-ecrans a:focus-visible {
-  background: var(--highlight);
-  transform: translate(-1px, -1px);
-}
 
 /* --- Titre principal avec surlignage tracé à la main --- */
 .titre-principal {
   margin: 0 0 clamp(1.25rem, 3vh, 2rem);
-  font-size: clamp(1.65rem, 3.4vw, 2.95rem);
-  line-height: 1.22;
+  font-size: clamp(1.5rem, 2.7vw, 2.4rem);
+  line-height: 1.2;
   font-weight: 850;
   letter-spacing: -0.025em;
-  max-width: 28ch;
+  max-width: none;
 }
 
 .surligne {
@@ -264,7 +238,7 @@ main {
 }
 
 #ecran-1 .texte-projet {
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.4rem;
 }
 
 #ecran-1 .grille-definitions {
@@ -479,8 +453,8 @@ main {
 }
 
 .question-exemple-etiquette {
-  display: block;
-  margin-bottom: 0.1rem;
+  display: inline-block;
+  margin-right: 0.4rem;
   font-size: 0.78rem;
   font-weight: 800;
   text-transform: uppercase;
@@ -543,7 +517,7 @@ main {
 
 .definition {
   min-width: 0;
-  padding: 0.6rem 0.9rem;
+  padding: 0.45rem 0.8rem;
   background: #ffffff;
 }
 
@@ -556,8 +530,8 @@ main {
 
 .definition dd {
   margin: 0;
-  font-size: 0.92rem;
-  line-height: 1.4;
+  font-size: 0.9rem;
+  line-height: 1.35;
   color: var(--ink);
 }
 
@@ -642,6 +616,7 @@ main {
   gap: 1rem;
 }
 
+.suite-ecran,
 .btn-preuve {
   display: inline-flex;
   align-items: center;
@@ -658,6 +633,8 @@ main {
   transition: transform 120ms ease, box-shadow 120ms ease;
 }
 
+.suite-ecran:hover,
+.suite-ecran:focus-visible,
 .btn-preuve:hover,
 .btn-preuve:focus-visible {
   transform: translate(2px, 2px);
@@ -712,8 +689,8 @@ main {
 }
 
 .intro-ecran {
-  margin: 0 0 0.9rem;
-  max-width: 66ch;
+  margin: 0 0 0.7rem;
+  max-width: 104ch;
   font-size: 0.95rem;
   color: var(--ink);
 }
@@ -1043,7 +1020,7 @@ main {
 }
 
 /* --- Écran 4 : Ce que chaque méthode fait perdre --- */
-#ecran-4 {
+#ecran-5 {
   padding-top: 1.25rem;
   padding-bottom: 1.25rem;
 }
@@ -1702,4 +1679,177 @@ main {
   .bulle-texte {
     transition: none;
   }
+}
+
+/* --- Fil conducteur : lien « Suite » au pied de chaque écran --- */
+.suite-ecran {
+  margin-top: 0.8rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.95rem;
+}
+
+.suite-etiquette {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.suite-question {
+  font-weight: 800;
+}
+
+.suite-fleche {
+  font-weight: 800;
+}
+
+.suite-ecran:focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* --- Résultat annoncé (écran 1) et conclusion (écran 7) --- */
+.resultat-annonce,
+.conclusion-ecran {
+  margin: 0 0 0.6rem;
+  padding: 0.45rem 0.8rem;
+  max-width: none;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
+  background: #ffffff;
+  border: 2px solid var(--ink);
+  border-radius: var(--rayon);
+}
+
+.resultat-etiquette {
+  display: inline-block;
+  margin-right: 0.5rem;
+  padding: 0 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  background: var(--highlight);
+}
+
+/* --- Écran 3 : les trois méthodes expliquées --- */
+.grille-explications {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.carte-explication {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.8rem 1rem;
+}
+
+.carte-explication .nom-politique {
+  margin: 0;
+}
+
+.carte-explication .mecanisme {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+@media (max-width: 900px) {
+  .grille-explications {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Le bouton de version occupe le coin libre de la barre du haut (écran 1). */
+#ecran-1 .barre-haut .btn-version {
+  padding: 0.35rem 0.8rem;
+  font-size: 0.9rem;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+/* Pied d'écran : note et lien « Suite » sur une même ligne. */
+.pied-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+
+.pied-ligne .alerte-bruit {
+  flex: 1 1 28rem;
+  margin: 0.6rem 0 0;
+}
+
+.pied-ligne .suite-ecran,
+.pied-resultats .suite-ecran {
+  margin-top: 0;
+}
+
+/* Écrans de faible hauteur : le défilement par aimantation devient indicatif, rien n'est coupé. */
+@media (max-height: 760px), (max-width: 900px) {
+  html {
+    scroll-snap-type: y proximity;
+  }
+}
+
+/* --- Rail des étapes : sept repères numérotés le long du fil de la mascotte --- */
+.rail-etapes {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rail-etapes li {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--i) * (100% - 52px) / 6 + 26px);
+  transform: translate(-50%, -50%);
+}
+
+.rail-etapes a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--ink);
+  text-decoration: none;
+  background: #ffffff;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--rayon);
+  pointer-events: auto;
+}
+
+.rail-etapes a:hover,
+.rail-etapes a:focus-visible,
+.rail-etapes a[aria-current="step"] {
+  background: var(--highlight);
+}
+
+.rail-etapes a:focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Étiquette de tête de carte (écran 7) */
+.etiquette-clair {
+  display: inline-block;
+  margin-bottom: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink);
 }
