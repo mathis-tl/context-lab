@@ -96,6 +96,38 @@ const lignesGrilleY = Array.from({ length: 10 }, (_, idx) => {
     majeure: k % 3 === 0,
   };
 });
+
+const STATUTS_CHUNKS = [
+  { statut: "utile", libelle: "utiles" },
+  { statut: "neutre", libelle: "neutres" },
+  { statut: "genant", libelle: "gênants" },
+] as const;
+
+const totalTokensChunks = results.chunks.tokens.total;
+const tokensUtilesEtGenants = results.chunks.tokens.utile + results.chunks.tokens.genant;
+const pctRestants = ((100 * tokensUtilesEtGenants) / totalTokensChunks).toLocaleString("fr-FR", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+const groupesChunks = STATUTS_CHUNKS.map(({ statut, libelle }) => {
+  const items = results.chunks.retraits.filter((r) => r.statut === statut);
+  const nombre = results.chunks.resume[statut];
+  const tokens = results.chunks.tokens[statut];
+  const pct = ((100 * tokens) / totalTokensChunks).toLocaleString("fr-FR", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  return {
+    statut,
+    libelle,
+    items,
+    nombre,
+    tokensFormates: tokens.toLocaleString("fr-FR"),
+    tokens,
+    pctFormate: pct,
+  };
+});
 ---
 
 <!doctype html>
@@ -339,12 +371,97 @@ const lignesGrilleY = Array.from({ length: 10 }, (_, idx) => {
 
       <section id="ecran-3" class="ecran">
         <div class="conteneur">
-          <article class="cadre-coins carte-a-venir">
-            <span class="numero-ecran">Écran 3 / 6</span>
-            <h2>Pourquoi on peut alléger</h2>
-            <p class="badge-a-venir">À venir</p>
-          </article>
+          <h2 class="titre-ecran">
+            <span class="surligne">Pourquoi on peut alléger</span>
+          </h2>
+          <p class="intro-ecran">
+            Pour chaque question, on a retiré un extrait de texte (un chunk) à la fois et regardé si la réponse du juge change : elle baisse (utile), reste la même (neutre) ou s'améliore (gênant).
+          </p>
+
+          <div class="cadre-coins cadre-barre">
+            <div
+              class="barre-chunks"
+              data-sans-neutres="false"
+              role="group"
+              aria-label={`Répartition des ${results.chunks.retraits.length} retraits de chunk par effet sur la note`}
+            >
+              {
+                groupesChunks.map((groupe) => (
+                  <div
+                    class="groupe-chunks"
+                    data-statut={groupe.statut}
+                    style={`flex-grow: ${groupe.tokens}`}
+                  >
+                    {groupe.items.map((retrait) => (
+                      <span
+                        class="bloc-chunk"
+                        data-statut={retrait.statut}
+                        style={`flex-grow: ${retrait.tokens}`}
+                        title={`${retrait.chunk_id}, question ${retrait.qid} : ${retrait.tokens} tokens`}
+                      />
+                    ))}
+                  </div>
+                ))
+              }
+            </div>
+          </div>
+
+          <ul class="legende-chunks">
+            {
+              groupesChunks.map((groupe) => (
+                <li class="entree-legende-chunk">
+                  <span class="pastille-chunk" data-statut={groupe.statut} aria-hidden="true" />
+                  <span>
+                    <strong>{groupe.libelle}</strong> : {groupe.nombre} retraits, {groupe.tokensFormates} tokens, {groupe.pctFormate} %
+                  </span>
+                </li>
+              ))
+            }
+          </ul>
+
+          <div class="barre-actions-chunks">
+            <button type="button" aria-pressed="false" class="btn-retirer" hidden>
+              <span class="btn-retirer-texte">Retirer les neutres</span>
+              <kbd class="touche">N</kbd>
+            </button>
+            <p class="etat-barre-chunks" data-etat="complet">
+              Barre complète : {totalTokensChunks.toLocaleString("fr-FR")} tokens testés sur {results.chunks.retraits.length} retraits.
+            </p>
+            <p class="etat-barre-chunks" data-etat="sans-neutres" hidden>
+              Sans les neutres, il reste {pctRestants} % des tokens testés.
+            </p>
+          </div>
+
+          <p class="avertissement-chunks">
+            Mesuré un chunk à la fois : retirer plusieurs chunks neutres ensemble n'est pas garanti sans effet. C'est ce que testent les trois méthodes de l'écran 4.
+          </p>
         </div>
+
+        <script is:inline>
+          (() => {
+            const ecran = document.getElementById("ecran-3");
+            const barre = ecran?.querySelector(".barre-chunks");
+            const btn = ecran?.querySelector(".btn-retirer");
+            const libelle = btn?.querySelector(".btn-retirer-texte");
+            const etats = ecran ? ecran.querySelectorAll(".etat-barre-chunks") : [];
+            if (!barre || !btn || !libelle || etats.length !== 2) return;
+            btn.hidden = false;
+            const basculer = () => {
+              const suivant = btn.getAttribute("aria-pressed") !== "true";
+              btn.setAttribute("aria-pressed", String(suivant));
+              barre.setAttribute("data-sans-neutres", String(suivant));
+              libelle.textContent = suivant ? "Remettre les neutres" : "Retirer les neutres";
+              etats[0].hidden = suivant;
+              etats[1].hidden = !suivant;
+            };
+            btn.addEventListener("click", basculer);
+            window.addEventListener("keydown", (e) => {
+              if (e.metaKey || e.ctrlKey || e.altKey || e.key.toLowerCase() !== "n") return;
+              if (e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+              basculer();
+            });
+          })();
+        </script>
       </section>
 
       <section id="ecran-4" class="ecran">

@@ -271,8 +271,8 @@ def test_site_cadre_coins_usage() -> None:
     assert sum(1 for cls in avec_cadre_coins if "carte-definition" in cls) == 2, (
         "Les 2 cartes-definition doivent porter cadre-coins"
     )
-    assert sum(1 for cls in avec_cadre_coins if "carte-a-venir" in cls) == 4, (
-        "Les 4 cartes-a-venir restantes (écrans 3 à 6) doivent porter cadre-coins"
+    assert sum(1 for cls in avec_cadre_coins if "carte-a-venir" in cls) == 3, (
+        "Les 3 cartes-a-venir restantes (écrans 4 à 6) doivent porter cadre-coins"
     )
     assert all("carte" not in cls for cls in avec_cadre_coins), (
         "Aucun élément cadre-coins ne doit conserver la classe carte"
@@ -519,7 +519,7 @@ def test_site_ecran2_structure() -> None:
         d'un <svg role="img" aria-label=...> avec viewBox="0 0 640 400", la classe
         cadre-coins, 3 liens href="#ecran-4" contenant chacun un <title>, les textes
         « L'agent de base » et « axe tronqué », l'absence de carte-a-venir dans #ecran-2,
-        et la présence d'une carte-a-venir dans chacun des écrans 3 à 6.
+        et la présence d'une carte-a-venir dans chacun des écrans 4 à 6.
     Sortie : None (lève AssertionError si la structure d'une section diverge).
     """
     assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
@@ -556,7 +556,7 @@ def test_site_ecran2_structure() -> None:
         "Balise <title> manquante dans le lien <a href=\"#ecran-4\"> de #ecran-2"
     )
 
-    for num in range(3, 7):
+    for num in range(4, 7):
         cle = f"ecran-{num}"
         assert cle in sections, f"Section {cle} absente"
         assert "carte-a-venir" in sections[cle], f"carte-a-venir manquante dans #{cle}"
@@ -598,4 +598,197 @@ def test_site_ecran2_mouvement() -> None:
     assert len(lignes) < 20, f"Script de #ecran-2 trop long : {len(lignes)} lignes (max 19)"
     assert "fetch(" not in script and not re.search(r"https?://", script), (
         "Appel réseau ou URL interdit dans le script de #ecran-2"
+    )
+
+
+def test_site_ecran3_donnees() -> None:
+    """Vérifie H1 (M6-E3) : effectifs et tokens de chunks.retraits cohérents et lus dans index.astro.
+
+    Entrée : aucun paramètre.
+    Comment : recalcule les effectifs et sommes de tokens par statut sur les
+        187 retraits de data/site/results.json, vérifie l'égalité avec resume et
+        tokens, puis contrôle que index.astro lit chunks.retraits, chunks.resume
+        et chunks.tokens.
+    Sortie : None (lève AssertionError si les totaux ou lectures divergent).
+    """
+    results = json.loads((ROOT / "data" / "site" / "results.json").read_text(encoding="utf-8"))
+    chunks = results["chunks"]
+    retraits = chunks["retraits"]
+    assert len(retraits) == 187, f"Attendu 187 retraits, trouvé {len(retraits)}"
+
+    statuts_attendus = ("utile", "neutre", "genant")
+    effectifs = {s: 0 for s in statuts_attendus}
+    sommes_tokens = {s: 0 for s in statuts_attendus}
+    for item in retraits:
+        statut = item["statut"]
+        assert statut in statuts_attendus, f"Statut inconnu : {statut!r}"
+        effectifs[statut] += 1
+        sommes_tokens[statut] += item["tokens"]
+
+    assert effectifs == chunks["resume"], (
+        f"Effectifs recalculés {effectifs} != resume {chunks['resume']}"
+    )
+    attendu_tokens = {**sommes_tokens, "total": sum(sommes_tokens.values())}
+    assert attendu_tokens == chunks["tokens"], (
+        f"Tokens recalculés {attendu_tokens} != tokens {chunks['tokens']}"
+    )
+
+    assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
+    index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
+    for expr in ("chunks.retraits", "chunks.resume", "chunks.tokens"):
+        assert expr in index_txt, f"Expression {expr!r} non lue dans index.astro"
+
+
+def test_site_ecran3_structure() -> None:
+    """Vérifie H2 (M6-E3) : barre, groupes, bouton, légende et avertissement dans #ecran-3.
+
+    Entrée : aucun paramètre.
+    Comment : découpe index.astro par section, vérifie dans #ecran-3 la présence
+        de cadre-coins, des 3 groupes (utile, neutre, genant), des blocs .bloc-chunk,
+        du bouton avec aria-pressed, de la légende, de l'avertissement et l'absence
+        de carte-a-venir ; puis vérifie que #ecran-4 à #ecran-6 gardent carte-a-venir.
+    Sortie : None (lève AssertionError si la structure d'une section diverge).
+    """
+    assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
+    sections = _extraire_sections(INDEX_ASTRO.read_text(encoding="utf-8"))
+    assert "ecran-3" in sections, "Section ecran-3 absente de index.astro"
+    e3 = sections["ecran-3"]
+
+    assert "cadre-coins" in e3, "Classe cadre-coins manquante dans #ecran-3"
+    assert "carte-a-venir" not in e3, "carte-a-venir doit être retirée de #ecran-3"
+    assert "Pourquoi on peut alléger" in e3, "Titre manquant dans #ecran-3"
+    assert "Mesuré un chunk à la fois" in e3, "Avertissement d'honnêteté manquant dans #ecran-3"
+
+    index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
+    pos_statuts = [index_txt.index(f'statut: "{s}"') for s in ("utile", "neutre", "genant")]
+    assert pos_statuts == sorted(pos_statuts), (
+        "Les 3 statuts doivent être ordonnés utile, neutre, genant"
+    )
+    assert 'class="groupe-chunks"' in e3 and "data-statut=" in e3, (
+        "Groupes .groupe-chunks avec data-statut manquants dans #ecran-3"
+    )
+    assert 'class="bloc-chunk"' in e3 and "flex-grow" in e3 and "title=" in e3, (
+        "Blocs .bloc-chunk avec flex-grow et title manquants dans #ecran-3"
+    )
+    assert re.search(r"<button\b[^>]*aria-pressed=", e3), (
+        "Bouton avec aria-pressed manquant dans #ecran-3"
+    )
+    assert "legende-chunks" in e3, "Légende .legende-chunks manquante dans #ecran-3"
+
+    for num in range(4, 7):
+        cle = f"ecran-{num}"
+        assert cle in sections, f"Section {cle} absente"
+        assert "carte-a-venir" in sections[cle], f"carte-a-venir manquante dans #{cle}"
+
+
+def test_site_ecran3_couleurs() -> None:
+    """Vérifie H2 (M6-E3b) : neutres en gris plein #c4c4be, utile vert et gênant rouge.
+
+    Entrée : aucun paramètre.
+    Comment : vérifie dans global.css les 3 variables --chunk-* (--chunk-neutre
+        à #c4c4be, utile et gênant inchangés), la présence de var(--chunk-neutre)
+        et l'absence de repeating-linear-gradient dans les règles .bloc-chunk et
+        .pastille-chunk, l'absence de #eef27c sur .bloc-chunk et de #d9d9d3/#f06aa8
+        dans site/src/.
+    Sortie : None (lève AssertionError si une couleur ou règle diverge).
+    """
+    assert GLOBAL_CSS.is_file(), f"Fichier absent : {GLOBAL_CSS}"
+    css = GLOBAL_CSS.read_text(encoding="utf-8")
+    attendues = {
+        "--chunk-utile": "var(--pol-fusion)",
+        "--chunk-neutre": "#c4c4be",
+        "--chunk-genant": "var(--pol-evaluer)",
+    }
+    for var, val_attendue in attendues.items():
+        m = re.search(rf"{re.escape(var)}\s*:\s*([^;]+);", css)
+        assert m, f"Variable {var} absente de global.css"
+        assert m.group(1).strip().lower() == val_attendue, (
+            f"Pour {var}, attendu {val_attendue!r}, trouvé {m.group(1).strip()!r}"
+        )
+
+    m_neutre = re.search(
+        r'\.bloc-chunk\[data-statut="neutre"\][^\{]*\{([^}]*)\}',
+        css,
+        re.DOTALL,
+    )
+    assert m_neutre, 'Règle .bloc-chunk[data-statut="neutre"] absente de global.css'
+    assert "var(--chunk-neutre)" in m_neutre.group(1), (
+        "var(--chunk-neutre) manquant sur .bloc-chunk neutre"
+    )
+    assert "box-shadow" not in m_neutre.group(1), (
+        "box-shadow doit être supprimé sur .bloc-chunk neutre"
+    )
+    assert "background-image" not in m_neutre.group(1), (
+        "background-image doit être supprimé sur .bloc-chunk neutre"
+    )
+
+    m_pastille = re.search(
+        r'\.pastille-chunk\[data-statut="neutre"\][^\{]*\{([^}]*)\}',
+        css,
+        re.DOTALL,
+    )
+    assert m_pastille, 'Règle .pastille-chunk[data-statut="neutre"] absente de global.css'
+    assert "var(--chunk-neutre)" in m_pastille.group(1), (
+        "var(--chunk-neutre) manquant sur .pastille-chunk neutre"
+    )
+
+    for regle in re.finditer(r"([^{]*\.(?:bloc-chunk|pastille-chunk)[^{]*)\{([^}]*)\}", css, re.DOTALL):
+        selecteur, corps = regle.group(1).strip(), regle.group(2)
+        assert "repeating-linear-gradient" not in corps, (
+            f"Hachure repeating-linear-gradient interdite dans {selecteur}"
+        )
+        assert "#eef27c" not in corps.lower(), (
+            f"Ancienne couleur #eef27c interdite dans {selecteur}"
+        )
+
+    for chemin in sorted(SRC_DIR.rglob("*")):
+        if chemin.is_file():
+            texte = chemin.read_text(encoding="utf-8").lower()
+            for interdit in ("#d9d9d3", "#f06aa8"):
+                assert interdit not in texte, f"Couleur écartée {interdit} trouvée dans {chemin}"
+
+
+def test_site_ecran3_mouvement() -> None:
+    """Vérifie H4 (M6-E3) : transition flex-grow, reduced-motion, focus et script < 25 lignes.
+
+    Entrée : aucun paramètre.
+    Comment : vérifie dans global.css la transition sur flex-grow pour .bloc-chunk,
+        sa désactivation sous prefers-reduced-motion: reduce et :focus-visible sur
+        .btn-retirer ; puis vérifie que le script de #ecran-3 compte moins de 25
+        lignes sans fetch( ni URL.
+    Sortie : None (lève AssertionError si une contrainte d'animation ou d'accessibilité manque).
+    """
+    assert GLOBAL_CSS.is_file(), f"Fichier absent : {GLOBAL_CSS}"
+    css = GLOBAL_CSS.read_text(encoding="utf-8")
+
+    m_bloc = re.search(r"(?:^|\n)\.bloc-chunk\s*\{([^}]*)\}", css, re.DOTALL)
+    assert m_bloc, "Règle .bloc-chunk absente de global.css"
+    assert re.search(r"transition\s*:[^;]*flex-grow", m_bloc.group(1)), (
+        "transition sur flex-grow manquante pour .bloc-chunk dans global.css"
+    )
+
+    m_reduced = re.search(
+        r"@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)\s*\{(.*)\}\s*$",
+        css,
+        re.DOTALL,
+    )
+    assert m_reduced, "Bloc @media (prefers-reduced-motion: reduce) manquant dans global.css"
+    assert ".bloc-chunk" in m_reduced.group(1) and "transition" in m_reduced.group(1), (
+        "Désactivation de la transition de .bloc-chunk manquante sous prefers-reduced-motion"
+    )
+
+    assert re.search(r"\.btn-retirer[^{]*:focus-visible[^{]*\{[^}]+\}", css, re.DOTALL), (
+        "Style :focus-visible manquant pour .btn-retirer dans global.css"
+    )
+
+    assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
+    sections = _extraire_sections(INDEX_ASTRO.read_text(encoding="utf-8"))
+    e3 = sections.get("ecran-3", "")
+    scripts = re.findall(r"<script\b[^>]*>(.*?)</script>", e3, re.DOTALL)
+    assert len(scripts) == 1, f"Attendu 1 <script> dans #ecran-3, trouvé {len(scripts)}"
+    script = scripts[0]
+    lignes = [ligne for ligne in script.splitlines() if ligne.strip()]
+    assert len(lignes) < 25, f"Script de #ecran-3 trop long : {len(lignes)} lignes (max 24)"
+    assert "fetch(" not in script and not re.search(r"https?://", script), (
+        "Appel réseau ou URL interdit dans le script de #ecran-3"
     )
