@@ -275,6 +275,7 @@ def _construire_projet(
         "agent": {
             "modele": str(agent_config.AGENT_LLM["model"]),
             "k": int(agent_config.AGENT_K),
+            "max_tours": int(agent_config.MAX_TOURS),
             "variante": variante,
         },
         "embeddings": {

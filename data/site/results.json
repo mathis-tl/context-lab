@@ -2475,6 +2475,7 @@
     "agent": {
       "modele": "gemini-3.5-flash-lite",
       "k": 5,
+      "max_tours": 2,
       "variante": "fixed-1600"
     },
     "embeddings": {

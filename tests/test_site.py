@@ -1603,3 +1603,98 @@ def test_site_bruit_mesure() -> None:
         assert ancien not in e5 + e6, f"Ancienne formulation {ancien!r} encore présente"
     for e in (e2, e5, e6):
         assert not re.search(r"\baucune\b", re.sub(r"\{[^}]*\}", "", e), re.IGNORECASE)
+
+
+GRAPHE_AGENT_ASTRO = SRC_DIR / "components" / "GrapheAgent.astro"
+AGENT_GRAPH_PY = ROOT / "agent" / "graph.py"
+
+
+def _noeuds_aretes_agent() -> tuple[set[str], set[tuple[str, str]]]:
+    """Lit agent/graph.py et en extrait les nœuds et les arêtes du graphe LangGraph.
+
+    Entrée : aucun paramètre (lit AGENT_GRAPH_PY).
+    Comment : regex sur `add_node("x"`, `add_edge(a, b)` (START et END normalisés) et sur les
+        dictionnaires cibles des `add_conditional_edges("source", route, {...})`.
+    Sortie : (ensemble des nœuds, ensemble des arêtes (source, cible)).
+    Piège : une arête conditionnelle présente seulement pour certaines politiques est comptée.
+    """
+    src = AGENT_GRAPH_PY.read_text(encoding="utf-8")
+    noeuds = set(re.findall(r'add_node\("(\w+)"', src))
+    aretes: set[tuple[str, str]] = set()
+    for a, b in re.findall(r'add_edge\(\s*([\w"]+)\s*,\s*([\w"]+)\s*\)', src):
+        aretes.add((a.strip('"'), b.strip('"')))
+    for m in re.finditer(r'add_conditional_edges\(\s*"(\w+)"\s*,\s*\w+\s*,\s*\{([^}]*)\}', src, re.DOTALL):
+        source, corps = m.group(1), m.group(2)
+        for cible in re.findall(r':\s*("?\w+"?)\s*[,}]?', corps):
+            aretes.add((source, cible.strip('"')))
+    return noeuds, aretes
+
+
+def test_site_graphe_agent_fidele() -> None:
+    """Vérifie que le graphe dessiné à l'écran 4 reproduit exactement celui de agent/graph.py.
+
+    Entrée : aucun paramètre.
+    Comment : extrait les nœuds et arêtes de agent/graph.py (add_node, add_edge,
+        add_conditional_edges) et ceux déclarés dans GrapheAgent.astro (NOEUDS, ARETES) puis
+        compare les deux ensembles ; vérifie aussi que chaque arête a un chemin SVG
+        data-arete, que les nœuds appelant le modèle (planifier, évaluer, répondre) portent
+        l'étiquette LLM et que les deux autres non, et que les arêtes pointillées sont
+        exactement les deux arêtes conditionnelles propres aux méthodes d'allègement.
+    Sortie : None (lève AssertionError si le dessin et le code divergent).
+    """
+    noeuds_code, aretes_code = _noeuds_aretes_agent()
+    assert noeuds_code == {"planifier", "recuperer", "evaluer", "outil", "repondre"}, noeuds_code
+
+    comp = GRAPHE_AGENT_ASTRO.read_text(encoding="utf-8")
+    noeuds_dessin = set(re.findall(r'\{\s*id:\s*"(\w+)",\s*libelle', comp))
+    assert noeuds_dessin == noeuds_code, (noeuds_dessin, noeuds_code)
+
+    aretes_dessin = {
+        (a, b) for a, b in re.findall(r'\{\s*de:\s*"(\w+)",\s*vers:\s*"(\w+)",\s*conditionnelle', comp)
+    }
+    aretes_code_norm = {(("START" if a == "START" else a), ("END" if b == "END" else b)) for a, b in aretes_code}
+    assert aretes_dessin == aretes_code_norm, (aretes_dessin ^ aretes_code_norm)
+
+    for a, b in aretes_dessin:
+        assert f'data-arete="{a}-{b}"' in comp, f"Chemin SVG manquant pour l'arête {a}-{b}"
+    pointillees = set(re.findall(r'data-arete="(\w+-\w+)"[^>]*stroke-dasharray', comp))
+    assert pointillees == {"recuperer-repondre", "evaluer-END"}, pointillees
+
+    llm = set(re.findall(r'\{\s*id:\s*"(\w+)"[^}]*llm:\s*true', comp))
+    assert llm == {"planifier", "evaluer", "repondre"}, llm
+
+
+def test_site_graphe_agent_structure() -> None:
+    """Vérifie que le graphe de l'agent est dans l'écran 4, accessible, sans nombre en dur.
+
+    Entrée : aucun paramètre.
+    Comment : vérifie dans index.astro l'import et l'usage de <GrapheAgent maxTours={projet.agent.max_tours} />
+        dans #ecran-4 avant les fiches ; dans GrapheAgent.astro un <svg role="img" aria-label>, une
+        région à défilement clavier (tabindex), la légende expliquant « LLM » et « appels », les
+        marqueurs ● ■ ◆, l'usage de {maxTours} (jamais « 2 tours » écrit en dur) ; dans results.json
+        projet.agent.max_tours égal à MAX_TOURS de agent/config.py ; et dans global.css une largeur
+        minimale du SVG de 760 px pour rester lisible sur mobile.
+    Sortie : None (lève AssertionError si un élément manque).
+    """
+    index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
+    assert 'import GrapheAgent from "../components/GrapheAgent.astro"' in index_txt
+    e4 = _extraire_sections(index_txt)["ecran-4"]
+    assert "<GrapheAgent maxTours={projet.agent.max_tours} />" in e4
+    assert e4.index("<GrapheAgent") < e4.index("grille-fiches")
+
+    comp = GRAPHE_AGENT_ASTRO.read_text(encoding="utf-8")
+    assert re.search(r"<svg\b[^>]*role=\"img\"[^>]*aria-label=", comp, re.DOTALL)
+    assert 'tabindex="0"' in comp and "défilement horizontal" in comp
+    assert "un appel au modèle de langage" in comp and "« appels »" in comp
+    for marqueur in ("●", "■", "◆"):
+        assert marqueur in comp
+    assert "{maxTours}" in comp
+    assert not re.search(r"\b2 tours\b|\bdeux tours\b", re.sub(r'aria-label="[^"]*"', "", comp)), "plafond de tours écrit en dur"
+
+    results = json.loads((ROOT / "data" / "site" / "results.json").read_text(encoding="utf-8"))
+    config = (ROOT / "agent" / "config.py").read_text(encoding="utf-8")
+    max_tours = int(re.search(r"^MAX_TOURS\s*=\s*(\d+)", config, re.MULTILINE).group(1))
+    assert results["projet"]["agent"]["max_tours"] == max_tours
+
+    css = GLOBAL_CSS.read_text(encoding="utf-8")
+    assert re.search(r"\.graphe-agent-svg\s*\{[^}]*min-width:\s*760px", css, re.DOTALL)

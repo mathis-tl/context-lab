@@ -1,6 +1,6 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-19 (soir) : `m6-bruit` : encadré de bruit à l'écran 2, 39 tests du site, ne jamais écrire « aucune méthode » dans le texte visible.
+Mis à jour : 2026-12-19 (soir) : `m6-graphe-agent` : composant `GrapheAgent.astro`, `projet.agent.max_tours` dans `results.json`, 41 tests du site ; si `agent/graph.py` change, `test_site_graphe_agent_fidele` échoue : redessiner le composant.
 
 
 
