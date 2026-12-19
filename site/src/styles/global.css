@@ -291,7 +291,7 @@ main {
 }
 
 .visuel-pas {
-  min-height: 44px;
+  min-height: 62px;
   display: flex;
   align-items: center;
   gap: 0.35rem;
@@ -1878,4 +1878,125 @@ main {
   margin: 0.35rem 0 0;
   font-size: 0.82rem;
   color: var(--ink);
+}
+
+/* --- Bouton et panneau « Liste des questions » (toutes les pages) --- */
+.btn-liste-questions {
+  position: fixed;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 30;
+  padding: 0.35rem 0.8rem;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: #ffffff;
+  border: 2px solid var(--ink);
+  border-radius: var(--rayon);
+  box-shadow: 3px 3px 0 var(--ink);
+  cursor: pointer;
+}
+
+.btn-liste-questions:hover {
+  background: var(--highlight);
+}
+
+.btn-liste-questions:focus-visible,
+.btn-fermer-panneau:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.panneau-questions {
+  margin: 0 0 0 auto;
+  width: min(34rem, 100vw);
+  height: 100vh;
+  max-height: 100vh;
+  padding: 1rem 1.25rem 1.5rem;
+  box-sizing: border-box;
+  color: var(--ink);
+  background: var(--bg);
+  border: 0;
+  border-left: 3px solid var(--ink);
+  overflow-y: auto;
+}
+
+.panneau-questions::backdrop {
+  background: rgba(29, 29, 27, 0.45);
+}
+
+.entete-panneau {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.titre-panneau {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.btn-fermer-panneau {
+  padding: 0.3rem 0.7rem;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  background: #ffffff;
+  border: 2px solid var(--ink);
+  border-radius: var(--rayon);
+  cursor: pointer;
+}
+
+.texte-langfuse {
+  margin: 0.75rem 0;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.92rem;
+  line-height: 1.4;
+  background: #ffffff;
+  border: 2px solid var(--ink);
+}
+
+.liste-questions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ligne-question {
+  display: grid;
+  grid-template-columns: 2.6rem 1fr auto;
+  gap: 0.5rem;
+  align-items: baseline;
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.num-question {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 800;
+}
+
+@media (max-width: 760px) {
+  .btn-liste-questions {
+    top: 0.4rem;
+    right: 0.4rem;
+    font-size: 0.8rem;
+    padding: 0.25rem 0.55rem;
+  }
+}
+
+/* Schéma de l'écran 1 : la barre de l'étape 4 est centrée comme celle de l'étape 3, la note flotte dessous. */
+.visuel-banc {
+  position: relative;
+}
+
+.visuel-banc .note-juge-schema {
+  position: absolute;
+  top: calc(50% + 14px);
+  left: 0;
 }

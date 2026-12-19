@@ -1990,3 +1990,48 @@ def test_site_questions_libelles() -> None:
     libelles = [f"q{int(q['qid'][1:])}" for q in results["questions"]]
     assert len(set(libelles)) == len(results["questions"]) == 30
     assert libelles[6] == "q7" and libelles[14] == "q15"
+
+
+def test_site_liste_questions() -> None:
+    """Vérifie le bouton « Liste des questions » (toutes pages) et son panneau latéral avec Langfuse.
+
+    Entrée : aucun paramètre.
+    Comment : exige dans index.astro un seul bouton #btn-liste-questions (hors des sections, donc
+        visible sur chaque écran, `hidden` tant que le script n'a pas confirmé la prise en charge
+        de <dialog>), un <dialog> aria-labelledby ouvert par showModal (Échap, focus et masquage
+        du reste gérés par le navigateur), la fermeture au clic sur le fond et par un bouton,
+        une liste générée depuis results.questions avec un lien trace Langfuse par question,
+        l'explication de Langfuse, l'absence d'appel réseau ; et dans global.css un bouton fixe
+        en haut à droite et un panneau collé à droite.
+    Sortie : None (lève AssertionError si un élément manque).
+    """
+    index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
+    sections = _extraire_sections(index_txt)
+    assert index_txt.count('id="btn-liste-questions"') == 1
+    assert all("btn-liste-questions" not in s for s in sections.values()), "le bouton est global, pas dans un écran"
+    assert re.search(r'<button[^>]*id="btn-liste-questions"[^>]*\bhidden\b', index_txt, re.DOTALL)
+    assert re.search(r'<dialog[^>]*id="panneau-questions"[^>]*aria-labelledby="titre-panneau-questions"', index_txt, re.DOTALL)
+    assert "showModal()" in index_txt and "e.target === panneau" in index_txt and "panneau.close()" in index_txt
+    assert "questionsPanneau.map" in index_txt and 'aria-label={`Trace Langfuse de la question ${q.libelle}`}' in index_txt
+    assert "Langfuse" in index_txt.split('<dialog')[1].split("</dialog>")[0]
+    assert "fetch(" not in index_txt
+    css = GLOBAL_CSS.read_text(encoding="utf-8")
+    assert re.search(r"\.btn-liste-questions\s*\{[^}]*position:\s*fixed;[^}]*top:[^}]*right:", css, re.DOTALL)
+    assert re.search(r"\.panneau-questions\s*\{[^}]*margin:\s*0 0 0 auto", css, re.DOTALL)
+
+
+def test_site_ecran1_schema_alignement() -> None:
+    """Vérifie que la barre de l'étape 4 reste alignée sur celle de l'étape 3 dans le schéma de l'écran 1.
+
+    Entrée : aucun paramètre.
+    Comment : exige dans global.css que .visuel-pas réserve une hauteur minimale d'au moins 60 px
+        (pour loger la note du juge sous la barre) et que la note de l'étape 4 soit positionnée
+        en absolu sous la barre (position: absolute), de sorte que la barre garde le même centre
+        vertical que celle de l'étape 3.
+    Sortie : None (lève AssertionError si la note repousse la barre).
+    """
+    css = GLOBAL_CSS.read_text(encoding="utf-8")
+    hauteur = int(re.search(r"\.visuel-pas\s*\{[^}]*min-height:\s*(\d+)px", css, re.DOTALL).group(1))
+    assert hauteur >= 60, hauteur
+    assert re.search(r"\.visuel-banc \.note-juge-schema\s*\{[^}]*position:\s*absolute", css, re.DOTALL)
+    assert re.search(r"\.visuel-banc\s*\{[^}]*position:\s*relative", css, re.DOTALL)

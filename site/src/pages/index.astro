@@ -95,6 +95,15 @@ const LIBELLE_BASE = "L'agent de base";
 /** Libellé court d'une question : « mNN » devient « qN » (jamais de qid écrit en dur). */
 const libelleQuestion = (qid: string) => `q${Number(qid.replace(/^m/, ""))}`;
 
+const runBasePanneau = results.runs.find((r) => r.politique === "aucune");
+if (!runBasePanneau) {
+  throw new Error("Aucune exécution de l'agent de base dans results.runs");
+}
+const questionsPanneau = results.questions.map((q) => {
+  const runsQ = q.runs as Record<string, { trace_url: string }>;
+  return { libelle: libelleQuestion(q.qid), question: q.question, url: runsQ[runBasePanneau.run].trace_url };
+});
+
 const lignesPreuves = results.runs.map((run, indexRun) => {
   const paire = results.paires.find((p) => p.run === run.run);
   const reference = paire ? paire.reference : null;
@@ -327,6 +336,29 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
   </head>
   <body>
     <Mascotte />
+    <button type="button" class="btn-liste-questions" id="btn-liste-questions" aria-haspopup="dialog" aria-controls="panneau-questions" hidden>
+      Liste des questions
+    </button>
+    <dialog id="panneau-questions" class="panneau-questions" aria-labelledby="titre-panneau-questions">
+      <div class="entete-panneau">
+        <h2 id="titre-panneau-questions" class="titre-panneau">Les {totalQuestions} questions posées à l'agent</h2>
+        <button type="button" class="btn-fermer-panneau" id="btn-fermer-panneau" aria-label="Fermer la liste des questions">Fermer</button>
+      </div>
+      <p class="texte-langfuse">
+        Chaque réponse de l'agent est enregistrée dans <strong>Langfuse</strong> : la requête qu'il écrit, les chunks reçus, la réponse et les tokens utilisés. Le lien « trace » de chaque question ouvre l'enregistrement de l'agent de base.
+      </p>
+      <ol class="liste-questions">
+        {
+          questionsPanneau.map((q) => (
+            <li class="ligne-question">
+              <span class="num-question">{q.libelle}</span>
+              <span class="texte-question">{q.question}</span>
+              <a class="lien-trace" href={q.url} target="_blank" rel="noopener noreferrer" aria-label={`Trace Langfuse de la question ${q.libelle}`}>trace</a>
+            </li>
+          ))
+        }
+      </ol>
+    </dialog>
     <main>
       <section id="ecran-1" class="ecran">
         <div class="conteneur">
@@ -1212,6 +1244,9 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
           </div>
 
           <p class="liens-projet">
+            Chaque réponse notée est consultable dans Langfuse (outil d'observation des appels du modèle) : bouton « Liste des questions » en haut à droite.
+          </p>
+          <p class="liens-projet">
             Code, données et pistes abandonnées :{" "}
             <a href="https://github.com/mathis-tl/context-lab" target="_blank" rel="noopener noreferrer">dépôt GitHub du projet</a>.
           </p>
@@ -1220,6 +1255,19 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
     </main>
 
     <script is:inline>
+      (() => {
+        const panneau = document.getElementById("panneau-questions");
+        const ouvrir = document.getElementById("btn-liste-questions");
+        const fermer = document.getElementById("btn-fermer-panneau");
+        if (panneau && ouvrir && fermer && typeof panneau.showModal === "function") {
+          ouvrir.hidden = false;
+          ouvrir.addEventListener("click", () => panneau.showModal());
+          fermer.addEventListener("click", () => panneau.close());
+          panneau.addEventListener("click", (e) => {
+            if (e.target === panneau) panneau.close();
+          });
+        }
+      })();
       (() => {
         const reduit = window.matchMedia("(prefers-reduced-motion: reduce)");
         window.addEventListener("keydown", (event) => {
