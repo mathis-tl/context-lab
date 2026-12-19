@@ -1,6 +1,6 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-19 (M6-E6 : écran 6 « Méthode et limites » codé par l'architecte à la demande de Mathis ; 37 tests du site, bloc `methode` dans `results.json`).
+Mis à jour : 2026-12-19 (soir) : `m6-couleurs` : `--pol-*` supprimées, `--bon`/`--mauvais`, marqueurs de méthodes, symboles de notes, lignes de base numérotées (« mesure 1/2 »), 38 tests du site.
 
 
 
