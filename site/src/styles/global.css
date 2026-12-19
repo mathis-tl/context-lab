@@ -30,6 +30,11 @@ html {
   -webkit-font-smoothing: antialiased;
 }
 
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   margin: 0;
   background: var(--bg);
@@ -1781,6 +1786,101 @@ main {
     right: 0.4rem;
     font-size: 0.8rem;
     padding: 0.25rem 0.55rem;
+  }
+
+  .ecran,
+  #ecran-1 {
+    padding-top: 2.75rem;
+  }
+
+  .surligne {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  .pastille-agent {
+    white-space: normal;
+    max-width: 100%;
+  }
+
+  .visuel-agent {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 600px) {
+  .tableau-resultats {
+    display: block;
+    border-spacing: 0;
+  }
+
+  .tableau-resultats thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .tableau-resultats tbody {
+    display: block;
+  }
+
+  .tableau-resultats tr {
+    display: block;
+    padding: 0.75rem 0;
+    border-bottom: 1.5px solid var(--ink);
+  }
+
+  .tableau-resultats tr:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .tableau-resultats th[scope="row"],
+  .tableau-resultats td {
+    display: block;
+    width: 100%;
+    padding: 0;
+    margin-bottom: 0.5rem;
+  }
+
+  .tableau-resultats td:last-child {
+    margin-bottom: 0;
+  }
+
+  .tableau-resultats td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: var(--ink);
+    margin-bottom: 0.2rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .pas-schema {
+    grid-template-columns: 1fr;
+  }
+}
+
+.geste-tactile {
+  display: none;
+}
+
+@media (hover: none) {
+  .geste-souris {
+    display: none;
+  }
+
+  .geste-tactile {
+    display: inline;
   }
 }
 

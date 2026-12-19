@@ -1566,7 +1566,7 @@ def test_site_bruit_mesure() -> None:
     assert "bulle-prudence" in e2 and "Lire avec prudence" in e2 and "alerte-bruit" not in e2
     for expr in ("bruitBase", "moyenneBaseFormatee", "maxChangementsMethode", "methode.bruit_repetition"):
         assert expr in e2, f"Expression {expr!r} absente de #ecran-4"
-    assert "exécutions complètes" in e5 and "mesure 1" in e5
+    assert "exécutions complètes" in e5 and "Base 1" in e5 and "Base 2" in e5
     assert "exécutions complètes" in e6
     for ancien in ("lignes 1 et 3", "Point d'honnêteté"):
         assert ancien not in e5 + e6, f"Ancienne formulation {ancien!r} encore présente"
@@ -1968,7 +1968,7 @@ def test_site_liste_questions() -> None:
     assert all("btn-liste-questions" not in s for s in sections.values()), "le bouton est global, pas dans un écran"
     assert re.search(r'<button[^>]*id="btn-liste-questions"[^>]*\bhidden\b', index_txt, re.DOTALL)
     assert re.search(r'<dialog[^>]*id="panneau-questions"[^>]*aria-labelledby="titre-panneau-questions"', index_txt, re.DOTALL)
-    assert "showModal()" in index_txt and "e.target === panneau" in index_txt and "panneau.close()" in index_txt
+    assert "showModal()" in index_txt and "getBoundingClientRect()" in index_txt and "panneau.close()" in index_txt
     assert "questionsPanneau.map" in index_txt and 'aria-label={`Trace Langfuse de la question ${q.libelle}`}' in index_txt
     assert "Langfuse" in index_txt.split('<dialog')[1].split("</dialog>")[0]
     assert "fetch(" not in index_txt
@@ -1992,3 +1992,229 @@ def test_site_ecran1_schema_alignement() -> None:
     assert hauteur >= 60, hauteur
     assert re.search(r"\.visuel-banc \.note-juge-schema\s*\{[^}]*position:\s*absolute", css, re.DOTALL)
     assert re.search(r"\.visuel-banc\s*\{[^}]*position:\s*relative", css, re.DOTALL)
+
+
+def test_site_meta_partage() -> None:
+    """Vérifie les métadonnées de partage et le favicon SVG carré dans <head> (hors Vercel).
+
+    Entrée : aucun paramètre.
+    Comment : extrait la balise <head> de index.astro et vérifie la présence d'une meta
+        description (120 à 160 caractères, sans chiffre), og:title, og:description,
+        og:type="website", og:locale="fr_FR", twitter:card="summary", et d'un favicon
+        data:image/svg+xml carré (sans rx, couleurs #eef27c et #1d1d1b encodées en %23) ;
+        interdit og:url et og:image (réservés à l'étape Vercel).
+    Sortie : None (lève AssertionError si une balise manque ou si une balise Vercel apparaît).
+    """
+    index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
+    m_head = re.search(r"<head>(.*?)</head>", index_txt, re.DOTALL)
+    assert m_head, "Balise <head> absente de index.astro"
+    head = m_head.group(1)
+
+    m_desc = re.search(r'<meta\b[^>]*name="description"[^>]*content="([^"]+)"', head)
+    assert m_desc, "Meta description absente de <head>"
+    desc = m_desc.group(1).strip()
+    assert 120 <= len(desc) <= 160, f"Meta description hors plage 120-160 ({len(desc)} car.) : {desc!r}"
+    assert not re.search(r"\d", desc), f"Chiffre interdit dans la meta description : {desc!r}"
+
+    for prop in ("og:title", "og:description"):
+        m_prop = re.search(rf'<meta\b[^>]*property="{re.escape(prop)}"[^>]*content="([^"]+)"', head)
+        assert m_prop and m_prop.group(1).strip(), f"Meta {prop} absente ou vide"
+    assert re.search(r'<meta\b[^>]*property="og:type"[^>]*content="website"', head)
+    assert re.search(r'<meta\b[^>]*property="og:locale"[^>]*content="fr_FR"', head)
+    assert re.search(r'<meta\b[^>]*name="twitter:card"[^>]*content="summary"', head)
+
+    m_icon = re.search(
+        r'<link\b[^>]*rel="icon"[^>]*type="image/svg\+xml"[^>]*href="(data:image/svg\+xml,[^"]+)"',
+        head,
+    )
+    assert m_icon, "Favicon SVG en ligne (data:image/svg+xml) absent de <head>"
+    href_icon = m_icon.group(1)
+    assert "rx=" not in href_icon.lower() and "rx%3d" not in href_icon.lower(), "Favicon avec coin arrondi (rx) interdit"
+    assert "%23eef27c" in href_icon.lower() and "%231d1d1b" in href_icon.lower(), (
+        "Couleurs #eef27c et #1d1d1b encodées en %23 attendues dans le favicon SVG"
+    )
+    assert "og:url" not in head, "og:url ne doit pas être défini dans ce ticket (réservé à Vercel)"
+    assert "og:image" not in head, "og:image ne doit pas être défini dans ce ticket (réservé à Vercel)"
+
+
+def test_site_debordement_horizontal() -> None:
+    """Vérifie les règles CSS contre le débordement horizontal (bureau et mobile <= 760 px).
+
+    Entrée : aucun paramètre.
+    Comment : vérifie dans global.css la déclaration overflow-x: clip sur html et body
+        (ou sur .ecran en cas de repli H2), la présence d'un bloc @media (max-width: 760px)
+        réservant au moins 2.75rem de padding-top sur .ecran, les retours à la ligne
+        autorisés sur .surligne et .pastille-agent (et flex-wrap: wrap sur .visuel-agent),
+        ainsi que le passage de .pas-schema en 1 colonne sous 520 px.
+    Sortie : None (lève AssertionError si une règle anti-débordement manque).
+    """
+    css = GLOBAL_CSS.read_text(encoding="utf-8")
+    clip_html_body = re.search(r"html\s*,\s*body\s*\{[^}]*overflow-x\s*:\s*clip", css, re.DOTALL)
+    clip_ecran = re.search(r"\.ecran\s*\{[^}]*overflow-x\s*:\s*clip", css, re.DOTALL)
+    assert clip_html_body or clip_ecran, "overflow-x: clip manquant sur html, body (ou .ecran)"
+
+    blocs_760 = re.findall(r"@media\s*\(\s*max-width\s*:\s*760px\s*\)\s*\{((?:[^{}]|\{[^{}]*\})*)\}", css, re.DOTALL)
+    assert blocs_760, "Bloc @media (max-width: 760px) absent de global.css"
+    css_760 = "\n".join(blocs_760)
+
+    m_pad = re.search(r"\.ecran[^{]*\{[^}]*padding-top\s*:\s*([\d.]+)rem", css_760, re.DOTALL)
+    assert m_pad and float(m_pad.group(1)) >= 2.75, (
+        "padding-top >= 2.75rem manquant sur .ecran dans @media (max-width: 760px)"
+    )
+    assert re.search(r"\.surligne[^{]*\{[^}]*max-width\s*:\s*100%", css_760, re.DOTALL), (
+        ".surligne doit avoir max-width: 100% sous 760 px"
+    )
+    assert re.search(r"\.pastille-agent[^{]*\{[^}]*white-space\s*:\s*normal", css_760, re.DOTALL), (
+        ".pastille-agent doit autoriser les retours à la ligne (white-space: normal) sous 760 px"
+    )
+    assert re.search(r"\.visuel-agent[^{]*\{[^}]*flex-wrap\s*:\s*wrap", css_760, re.DOTALL), (
+        ".visuel-agent doit passer en flex-wrap: wrap sous 760 px"
+    )
+
+    blocs_520 = re.findall(r"@media\s*\(\s*max-width\s*:\s*520px\s*\)\s*\{((?:[^{}]|\{[^{}]*\})*)\}", css, re.DOTALL)
+    assert blocs_520 and re.search(r"\.pas-schema[^{]*\{[^}]*grid-template-columns\s*:\s*1fr", "\n".join(blocs_520), re.DOTALL), (
+        ".pas-schema doit passer en 1 colonne sous 520 px"
+    )
+
+
+def test_site_mobile_tableau_resultats() -> None:
+    """Vérifie le passage en cartes empilées du tableau de l'écran 4 sous 600 px.
+
+    Entrée : aucun paramètre.
+    Comment : vérifie dans #ecran-4 de index.astro la présence des 3 attributs data-label
+        attendus sur les <td> du tableau .tableau-resultats (« Tokens de prompt »,
+        « Note moyenne du juge », « Notes identiques »), puis vérifie dans global.css un
+        bloc @media (max-width: 600px) contenant display: block sur tr et td, le masquage
+        visuel de thead et content: attr(data-label) sur td::before.
+    Sortie : None (lève AssertionError si un attribut ou une règle mobile manque).
+    """
+    e4 = _extraire_sections(INDEX_ASTRO.read_text(encoding="utf-8"))["ecran-4"]
+    labels = re.findall(r'<td\b[^>]*\bdata-label=["\']([^"\']+)["\']', e4)
+    assert labels == ["Tokens de prompt", "Note moyenne du juge", "Notes identiques"], (
+        f"data-label inattendus sur les <td> de #ecran-4 : {labels}"
+    )
+
+    css = GLOBAL_CSS.read_text(encoding="utf-8")
+    blocs_600 = re.findall(r"@media\s*\(\s*max-width\s*:\s*600px\s*\)\s*\{((?:[^{}]|\{[^{}]*\})*)\}", css, re.DOTALL)
+    assert blocs_600, "Bloc @media (max-width: 600px) absent de global.css"
+    css_600 = "\n".join(blocs_600)
+
+    assert re.search(r"\.tableau-resultats\s+thead\b[^{]*\{[^}]*clip\s*:", css_600, re.DOTALL), (
+        "thead de .tableau-resultats doit être masqué visuellement (accessible) sous 600 px"
+    )
+    assert re.search(r"\.tableau-resultats\s+tr\b[^{]*\{[^}]*display\s*:\s*block", css_600, re.DOTALL) or re.search(
+        r"\.tableau-resultats\b[^{]*\btr\b[^{]*\{[^}]*display\s*:\s*block", css_600, re.DOTALL
+    ), "tr de .tableau-resultats doit être en display: block sous 600 px"
+    assert re.search(r"\.tableau-resultats\s+td\b[^{]*\{[^}]*display\s*:\s*block", css_600, re.DOTALL) or re.search(
+        r"\.tableau-resultats\b[^{]*\btd\b[^{]*\{[^}]*display\s*:\s*block", css_600, re.DOTALL
+    ), "td de .tableau-resultats doit être en display: block sous 600 px"
+    assert re.search(r"td::before\s*\{[^}]*content\s*:\s*attr\(data-label\)", css_600, re.DOTALL), (
+        "td::before { content: attr(data-label) } manquant sous 600 px"
+    )
+
+
+def test_site_clavier_dialog() -> None:
+    """Vérifie que les raccourcis clavier ignorent un dialogue ouvert et que le clic teste le rectangle.
+
+    Entrée : aucun paramètre.
+    Comment : inspecte les deux gestionnaires globaux window.addEventListener("keydown", ...)
+        dans index.astro (touche T et touches 1 à 7) et exige un test document.querySelector("dialog[open]")
+        avant toute action ; inspecte le gestionnaire de clic de #panneau-questions et exige
+        getBoundingClientRect() ainsi que la suppression de e.target === panneau.
+    Sortie : None (lève AssertionError si un garde manque ou si l'ancien test de clic subsiste).
+    """
+    index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
+    handlers = re.findall(
+        r'window\.addEventListener\(\s*["\']keydown["\']\s*,\s*\([^)]*\)\s*=>\s*\{(.*?)\}\s*\)\s*;',
+        index_txt,
+        re.DOTALL,
+    )
+    assert len(handlers) == 2, f"Attendu 2 gestionnaires globaux keydown, trouvé {len(handlers)}"
+    for corps in handlers:
+        assert 'dialog[open]' in corps, f"Test dialog[open] manquant dans un gestionnaire keydown : {corps!r}"
+        pos_garde = corps.index("dialog[open]")
+        action = re.search(r"basculer\(|scrollIntoView\(", corps)
+        assert action and pos_garde < action.start(), (
+            "Le test dialog[open] doit précéder toute action dans le gestionnaire keydown"
+        )
+
+    assert "e.target === panneau" not in index_txt, (
+        "L'ancien test e.target === panneau doit être remplacé par getBoundingClientRect()"
+    )
+    m_clic = re.search(r'panneau\.addEventListener\(\s*["\']click["\'](.*?)\}\s*\)\s*;', index_txt, re.DOTALL)
+    assert m_clic and "getBoundingClientRect" in m_clic.group(1), (
+        "Le gestionnaire de clic de #panneau-questions doit utiliser getBoundingClientRect()"
+    )
+
+
+def test_site_mascotte_coins_carres() -> None:
+    """Vérifie H5 : aucun attribut rx= dans Mascotte.astro (coins carrés partout).
+
+    Entrée : aucun paramètre.
+    Comment : lit site/src/components/Mascotte.astro et interdit toute occurrence de rx=.
+    Sortie : None (lève AssertionError si un attribut rx= subsiste).
+    """
+    texte = MASCOTTE_ASTRO.read_text(encoding="utf-8")
+    assert "rx=" not in texte, "Attribut rx= interdit dans Mascotte.astro (coins carrés requis)"
+
+
+def test_site_libelles_series() -> None:
+    """Vérifie H6 : cohérence des libellés « Base 1 » et « Base 2 » dans l'écran 6 et nomMethode.
+
+    Entrée : aucun paramètre.
+    Comment : vérifie dans index.astro l'absence de « mesure 1 » et « mesure 2 » dans
+        #ecran-6 et dans la définition de nomMethode, et la présence de « Base 1 » et
+        « Base 2 » dans #ecran-6 ainsi que « (Base ${rangBase}) » dans nomMethode.
+    Sortie : None (lève AssertionError si un ancien libellé subsiste ou si Base 1/2 manque).
+    """
+    index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
+    m_nom = re.search(r"const nomMethode\s*=\s*([^;]+);", index_txt)
+    assert m_nom, "Définition de nomMethode absente de index.astro"
+    assert "mesure" not in m_nom.group(1).lower(), f"« mesure » interdit dans nomMethode : {m_nom.group(1)!r}"
+    assert "(Base ${rangBase})" in m_nom.group(1), (
+        f"nomMethode doit employer « (Base ${{rangBase}}) », trouvé : {m_nom.group(1)!r}"
+    )
+
+    e6 = _extraire_sections(index_txt)["ecran-6"]
+    assert "mesure 1" not in e6.lower() and "mesure 2" not in e6.lower(), (
+        "« mesure 1 » et « mesure 2 » doivent être remplacés par « Base 1 » et « Base 2 » dans #ecran-6"
+    )
+    assert "Base 1" in e6 and "Base 2" in e6, "« Base 1 » et « Base 2 » requis dans #ecran-6"
+
+
+def test_site_geste_tactile() -> None:
+    """Vérifie H7 : adaptation tactile « Survole » / « Touche » via @media (hover: none).
+
+    Entrée : aucun paramètre.
+    Comment : retire le frontmatter et les balises <script> de index.astro, vérifie que
+        chaque occurrence de « survole » / « Survole » est contenue dans un
+        <span class="geste-souris">, qu'il y a autant de spans .geste-tactile que de
+        .geste-souris (au moins 6), et que global.css cache .geste-tactile par défaut
+        puis inverse sous @media (hover: none).
+    Sortie : None (lève AssertionError si une occurrence reste brute ou si le CSS manque).
+    """
+    index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
+    html = re.sub(r"^---\n.*?\n---\s*", "", index_txt, count=1, flags=re.DOTALL)
+    html = re.sub(r"<script\b[^>]*>.*?</script>", "", html, flags=re.DOTALL)
+
+    souris = re.findall(r'<span class="geste-souris">([Ss]urvole)</span>', html)
+    tactile = re.findall(r'<span class="geste-tactile">([Tt]ouche)</span>', html)
+    assert len(souris) >= 6, f"Attendu au moins 6 spans .geste-souris, trouvé {len(souris)}"
+    assert len(tactile) == len(souris), (
+        f"Nombre de spans .geste-tactile ({len(tactile)}) != .geste-souris ({len(souris)})"
+    )
+
+    html_sans_souris = re.sub(r'<span class="geste-souris">[Ss]urvole</span>', "", html)
+    assert not re.search(r"\bsurvole\b", html_sans_souris, re.IGNORECASE), (
+        "Occurrence brute de « survole » trouvée hors d'un <span class=\"geste-souris\">"
+    )
+
+    css = GLOBAL_CSS.read_text(encoding="utf-8")
+    assert re.search(r"\.geste-tactile\s*\{[^}]*display\s*:\s*none", css, re.DOTALL), (
+        ".geste-tactile { display: none; } manquant dans global.css"
+    )
+    m_hover = re.search(r"@media\s*\(\s*hover\s*:\s*none\s*\)\s*\{((?:[^{}]|\{[^{}]*\})*)\}", css, re.DOTALL)
+    assert m_hover, "Bloc @media (hover: none) manquant dans global.css"
+    corps_hover = m_hover.group(1)
+    assert re.search(r"\.geste-souris\s*\{[^}]*display\s*:\s*none", corps_hover, re.DOTALL)
+    assert re.search(r"\.geste-tactile\s*\{[^}]*display\s*:\s*inline", corps_hover, re.DOTALL)

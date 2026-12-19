@@ -103,7 +103,7 @@ const lignesPreuves = results.runs.map((run, indexRun) => {
   const reference = paire ? paire.reference : null;
   const estBase = !NOMS_METHODES[run.politique];
   const rangBase = results.runs.slice(0, indexRun + 1).filter((r) => !NOMS_METHODES[r.politique]).length;
-  const nomMethode = estBase ? `${LIBELLE_BASE}, mesure ${rangBase}` : NOMS_METHODES[run.politique].nom;
+  const nomMethode = estBase ? `${LIBELLE_BASE} (Base ${rangBase})` : NOMS_METHODES[run.politique].nom;
   const glyphe = estBase ? "" : (MARQUEURS_METHODES[run.politique]?.glyphe ?? "");
   const pourMethodes = results.paires
     .filter((p) => p.reference === run.run)
@@ -317,6 +317,23 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>ContextLab — mesurer ce qui sert dans le contexte d'un agent RAG</title>
+    <meta
+      name="description"
+      content="Banc d'essai d'un agent RAG sur les règles du football : mesurer quels extraits du contexte servent vraiment pour garder la qualité avec moins de tokens."
+    />
+    <meta property="og:title" content="ContextLab — mesurer ce qui sert dans le contexte d'un agent RAG" />
+    <meta
+      property="og:description"
+      content="Banc d'essai d'un agent RAG sur les règles du football : mesurer quels extraits du contexte servent vraiment pour garder la qualité avec moins de tokens."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta name="twitter:card" content="summary" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' fill='%23eef27c' stroke='%231d1d1b' stroke-width='4'/%3E%3C/svg%3E"
+    />
   </head>
   <body>
     <Mascotte />
@@ -377,7 +394,7 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
           </h2>
 
           <p class="mots-cles">
-            <span class="mots-cles-etiquette">Trois mots à connaître <span class="mots-cles-aide">(survole)</span></span>
+            <span class="mots-cles-etiquette">Trois mots à connaître <span class="mots-cles-aide">(<span class="geste-souris">survole</span><span class="geste-tactile">touche</span>)</span></span>
             <span class="bulle" tabindex="0"><span class="surligne">Agent RAG</span><span class="bulle-texte" role="tooltip">Un programme qui cherche des extraits dans des documents puis répond avec eux.</span></span>
             <span class="bulle" tabindex="0"><span class="surligne">Token</span><span class="bulle-texte" role="tooltip">L'unité de texte envoyée au modèle (environ trois quarts d'un mot) : elle fixe le coût.</span></span>
             <span class="bulle" tabindex="0"><span class="surligne">Chunk</span><span class="bulle-texte" role="tooltip">Un extrait du règlement, découpé pour la recherche : de {tokensChunkMin} à {tokensChunkMax} tokens ici.</span></span>
@@ -543,10 +560,8 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
         <script is:inline>
           (() => {
             const ecran = document.getElementById("ecran-1");
-            const btn = ecran?.querySelector(".btn-version");
-            const lib = btn?.querySelector(".btn-version-texte");
-            const tech = ecran?.querySelector(".version-technique");
-            const simp = ecran?.querySelector(".version-simple");
+            const btn = ecran?.querySelector(".btn-version"), lib = btn?.querySelector(".btn-version-texte");
+            const tech = ecran?.querySelector(".version-technique"), simp = ecran?.querySelector(".version-simple");
             if (!btn || !lib || !tech || !simp) return;
             btn.hidden = false;
             const basculer = () => {
@@ -558,6 +573,7 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
             };
             btn.addEventListener("click", basculer);
             window.addEventListener("keydown", (e) => {
+              if (document.querySelector("dialog[open]")) return;
               if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === "t" && !(e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) basculer();
             });
           })();
@@ -605,7 +621,7 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
                   }
                 </div>
               </div>
-              <p class="indice-survol">Survole un chunk pour le détail.</p>
+              <p class="indice-survol"><span class="geste-souris">Survole</span><span class="geste-tactile">Touche</span> un chunk pour le détail.</p>
             </li>
 
             <li class="temps-mesure">
@@ -655,7 +671,7 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
                   </div>
                 </div>
               </div>
-              <p class="indice-survol">Survole la barre pour le détail de chaque couleur.</p>
+              <p class="indice-survol"><span class="geste-souris">Survole</span><span class="geste-tactile">Touche</span> la barre pour le détail de chaque couleur.</p>
             </li>
 
             <li class="temps-mesure">
@@ -712,7 +728,7 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
                   </div>
                 </div>
               </div>
-              <p class="indice-survol">Survole la barre pour le détail ; la partie vide correspond aux neutres retirés.</p>
+              <p class="indice-survol"><span class="geste-souris">Survole</span><span class="geste-tactile">Touche</span> la barre pour le détail ; la partie vide correspond aux neutres retirés.</p>
             </li>
           </ol>
 
@@ -845,7 +861,7 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
                 </span>
               )
             }
-            <span class="indice-survol">Survole un nom de méthode pour son détail.</span>
+            <span class="indice-survol"><span class="geste-souris">Survole</span><span class="geste-tactile">Touche</span> un nom de méthode pour son détail.</span>
           </p>
 
           <div class="cadre-coins cadre-resultats">
@@ -869,19 +885,19 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
                           <span class="bulle-texte" role="tooltip">{ligne.detail}</span>
                         </a>
                       </th>
-                      <td>
+                      <td data-label="Tokens de prompt">
                         <div class="barre-valeur" data-type="tokens">
                           <span class="remplissage" style={`width: ${ligne.pctTokens.toFixed(1)}%`}></span>
                         </div>
                         <span class="valeur-barre">{ligne.deltaFormate}</span>
                       </td>
-                      <td>
+                      <td data-label="Note moyenne du juge">
                         <div class="barre-valeur" data-type="note">
                           <span class="remplissage" style={`width: ${(ligne.note * 100).toFixed(1)}%`}></span>
                         </div>
                         <span class="valeur-barre">{formaterNote(ligne.note)}</span>
                       </td>
-                      <td class="cellule-identiques">
+                      <td class="cellule-identiques" data-label="Notes identiques">
                         {ligne.notesIdentiques === null ? "référence" : `${ligne.notesIdentiques} sur ${totalQuestions}`}
                       </td>
                     </tr>
@@ -976,7 +992,7 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
             <span class="surligne">Les preuves, question par question</span>
           </h2>
           <p class="intro-ecran">
-            Chaque case est une réponse de l'agent notée par le juge : {lignesPreuves.length} séries de mesures sur {totalQuestions} questions, soit {totalCasesPreuves} réponses. Un cadre noir épais signale une note différente de celle de l'agent de base de la même série. Survole un nom de série pour son détail, clique sur une case pour ouvrir la trace Langfuse de la réponse.
+            Chaque case est une réponse de l'agent notée par le juge : {lignesPreuves.length} séries de mesures sur {totalQuestions} questions, soit {totalCasesPreuves} réponses. Un cadre noir épais signale une note différente de celle de l'agent de base de la même série. <span class="geste-souris">Survole</span><span class="geste-tactile">Touche</span> un nom de série pour son détail, clique sur une case pour ouvrir la trace Langfuse de la réponse.
           </p>
 
           <div class="cadre-coins cadre-preuves">
@@ -1035,7 +1051,7 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
           {
             bruitBase !== null && (
               <p class="alerte-bruit">
-                Pour lire cette grille : les lignes « mesure 1 » et « mesure 2 » sont deux exécutions complètes du même agent de base. Elles diffèrent sur {bruitBase} questions sur {totalQuestions}, alors que chaque méthode change au plus {maxChangementsMethode} notes par rapport à sa référence.
+                Pour lire cette grille : les lignes « Base 1 » et « Base 2 » sont deux exécutions complètes du même agent de base. Elles diffèrent sur {bruitBase} questions sur {totalQuestions}, alors que chaque méthode change au plus {maxChangementsMethode} notes par rapport à sa référence.
               </p>
             )
           }
@@ -1128,13 +1144,15 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
           ouvrir.addEventListener("click", () => panneau.showModal());
           fermer.addEventListener("click", () => panneau.close());
           panneau.addEventListener("click", (e) => {
-            if (e.target === panneau) panneau.close();
+            const r = panneau.getBoundingClientRect();
+            if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) panneau.close();
           });
         }
       })();
       (() => {
         const reduit = window.matchMedia("(prefers-reduced-motion: reduce)");
         window.addEventListener("keydown", (event) => {
+          if (document.querySelector("dialog[open]")) return;
           if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
           if (event.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
           if (event.key >= "1" && event.key <= "7") {
