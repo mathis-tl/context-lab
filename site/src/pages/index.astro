@@ -542,7 +542,7 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
               if (!entries.some((e) => e.isIntersecting)) return;
               requestAnimationFrame(() => schema.setAttribute("data-lecture", "true"));
               obs.disconnect();
-            }, { threshold: 0.5 });
+            }, { threshold: 0.2 });
             obs.observe(ecran);
           })();
         </script>
@@ -757,7 +757,7 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
               void barre.offsetWidth;
               requestAnimationFrame(() => { barre.dataset.rempli = "true"; });
               obs.disconnect();
-            }, { threshold: 0.6 });
+            }, { threshold: 0.2 });
             obs.observe(ecran);
           })();
         </script>

@@ -2227,3 +2227,17 @@ def test_site_geste_tactile() -> None:
     corps_hover = m_hover.group(1)
     assert re.search(r"\.geste-souris\s*\{[^}]*display\s*:\s*none", corps_hover, re.DOTALL)
     assert re.search(r"\.geste-tactile\s*\{[^}]*display\s*:\s*inline", corps_hover, re.DOTALL)
+
+
+def test_site_seuils_observateurs_mobile() -> None:
+    """Vérifie que les animations d'entrée se déclenchent aussi sur petit écran.
+
+    Entrée : aucun paramètre.
+    Comment : lit chaque `threshold` des IntersectionObserver de index.astro ; sur mobile
+        l'écran 2 mesure environ 1176 px pour 700 px de fenêtre (au plus 0,6 visible), donc
+        un seuil supérieur à 0,3 ne se déclenche jamais et laisse la barre vide.
+    Sortie : None (lève AssertionError si un seuil dépasse 0,3 ou s'il n'y en a aucun).
+    """
+    seuils = [float(s) for s in re.findall(r"threshold\s*:\s*([\d.]+)", INDEX_ASTRO.read_text(encoding="utf-8"))]
+    assert seuils, "Aucun IntersectionObserver trouvé dans index.astro"
+    assert all(s <= 0.3 for s in seuils), f"Seuil trop haut pour un écran plus grand que la fenêtre : {seuils}"
