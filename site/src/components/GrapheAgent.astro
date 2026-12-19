@@ -1,65 +1,111 @@
 ---
 /**
- * Graphe complet de l'agent LangGraph (agent/graph.py), dessiné en SVG statique.
+ * Graphe de l'agent LangGraph (agent/graph.py), dessiné en SVG statique, une variante par méthode.
  *
- * Les nœuds et les arêtes ci-dessous reproduisent exactement ceux de agent/graph.py
- * (build_agent_graph) : le test test_site_graphe_agent_fidele compare les deux fichiers.
+ * La propriété `methode` choisit la variante : « aucune » est l'agent d'origine ; les trois autres
+ * ajoutent des arêtes en pointillé et modifient l'étape « évaluer » (contour épais et marqueur).
+ * Les nœuds, les arêtes et leur appartenance à chaque variante reproduisent agent/graph.py
+ * (build_agent_graph) : test_site_graphe_agent_fidele compare les deux fichiers.
  * Seul le plafond de tours vient des données (results.projet.agent.max_tours).
  */
 interface Props {
   maxTours: number;
+  methode: "aucune" | "evaluer-m5" | "fusion" | "fusion-2";
 }
 
-const { maxTours } = Astro.props;
+const { maxTours, methode } = Astro.props;
 
 const NOEUDS = [
-  { id: "planifier", libelle: "planifier", detail: "écrit la requête", llm: true, x: 100, y: 62 },
-  { id: "recuperer", libelle: "récupérer", detail: "cherche des chunks", llm: false, x: 262, y: 62 },
-  { id: "evaluer", libelle: "évaluer", detail: "assez d'infos ?", llm: true, x: 424, y: 62 },
-  { id: "outil", libelle: "outil", detail: "lire, chercher", llm: false, x: 424, y: 168 },
-  { id: "repondre", libelle: "répondre", detail: "cite ses sources", llm: true, x: 600, y: 62 },
+  { id: "planifier", libelle: "planifier", llm: true, x: 100, y: 62 },
+  { id: "recuperer", libelle: "récupérer", llm: false, x: 262, y: 62 },
+  { id: "evaluer", libelle: "évaluer", llm: true, x: 424, y: 62 },
+  { id: "outil", libelle: "outil", llm: false, x: 424, y: 168 },
+  { id: "repondre", libelle: "répondre", llm: true, x: 600, y: 62 },
 ];
 
+/** pour : « toutes » = les 4 variantes ; « methodes » = les 3 méthodes ; « fusions » = raccourci et raccourci prudent. */
 const ARETES = [
-  { de: "START", vers: "planifier", conditionnelle: false },
-  { de: "planifier", vers: "recuperer", conditionnelle: false },
-  { de: "recuperer", vers: "evaluer", conditionnelle: false },
-  { de: "recuperer", vers: "repondre", conditionnelle: true },
-  { de: "evaluer", vers: "repondre", conditionnelle: false },
-  { de: "evaluer", vers: "outil", conditionnelle: false },
-  { de: "evaluer", vers: "END", conditionnelle: true },
-  { de: "outil", vers: "recuperer", conditionnelle: false },
-  { de: "repondre", vers: "END", conditionnelle: false },
+  { de: "START", vers: "planifier", pour: "toutes" },
+  { de: "planifier", vers: "recuperer", pour: "toutes" },
+  { de: "recuperer", vers: "evaluer", pour: "toutes" },
+  { de: "recuperer", vers: "repondre", pour: "methodes" },
+  { de: "evaluer", vers: "repondre", pour: "toutes" },
+  { de: "evaluer", vers: "outil", pour: "toutes" },
+  { de: "evaluer", vers: "END", pour: "fusions" },
+  { de: "outil", vers: "recuperer", pour: "toutes" },
+  { de: "repondre", vers: "END", pour: "toutes" },
 ];
 
+const CHEMINS: Record<string, string> = {
+  "START-planifier": "M 24 62 H 44",
+  "planifier-recuperer": "M 156 62 H 206",
+  "recuperer-evaluer": "M 318 62 H 368",
+  "evaluer-repondre": "M 480 62 H 544",
+  "evaluer-outil": "M 424 85 V 145",
+  "outil-recuperer": "M 368 168 H 262 V 85",
+  "recuperer-repondre": "M 262 39 V 14 H 600 V 39",
+  "evaluer-END": "M 460 85 V 118 H 756 V 82",
+  "repondre-END": "M 656 62 H 738",
+};
+
+const VARIANTES: Record<string, { glyphe: string; aria: string; etiquetteFin: string; etiquetteAssez: string }> = {
+  aucune: {
+    glyphe: "",
+    aria: `Agent d'origine : la question arrive à planifier, puis récupérer, puis évaluer. Si l'agent a assez d'informations, il passe à répondre ; sinon il utilise un outil et retourne à récupérer, au plus ${maxTours} tours.`,
+    etiquetteFin: "",
+    etiquetteAssez: "assez",
+  },
+  "evaluer-m5": {
+    glyphe: "●",
+    aria: "Le tri : comme l'original, avec un raccourci quand le plafond de tours est atteint (récupérer va directement à répondre) et, au premier tour, une étape évaluer qui ne lit que les chunks les plus proches de la question.",
+    etiquetteFin: "",
+    etiquetteAssez: "assez",
+  },
+  fusion: {
+    glyphe: "■",
+    aria: "Le raccourci : comme l'original, avec un raccourci quand le plafond de tours est atteint et une étape évaluer qui rédige aussi la réponse quand elle en sait assez, ce qui évite l'étape répondre.",
+    etiquetteFin: "évaluer répond directement",
+    etiquetteAssez: "repli",
+  },
+  "fusion-2": {
+    glyphe: "◆",
+    aria: "Le raccourci prudent : comme le raccourci, mais l'étape évaluer ne rédige la réponse qu'à partir du deuxième tour ; le premier tour reste identique à l'original.",
+    etiquetteFin: "dès le 2e tour : évaluer répond",
+    etiquetteAssez: "assez",
+  },
+};
+
+const FUSIONS = ["fusion", "fusion-2"];
+const METHODES = ["evaluer-m5", "fusion", "fusion-2"];
+const dansVariante = (pour: string) =>
+  pour === "toutes" || (pour === "methodes" && METHODES.includes(methode)) || (pour === "fusions" && FUSIONS.includes(methode));
+
+const aretes = ARETES.filter((a) => dansVariante(a.pour));
+const variante = VARIANTES[methode];
+const estMethode = methode !== "aucune";
 const LARGEUR = 118;
 const HAUTEUR = 46;
 ---
 
-<div class="graphe-agent">
+<div class="graphe-agent" data-methode={methode}>
   <div class="graphe-agent-defilement" role="region" aria-label="Graphe de l'agent, défilement horizontal possible" tabindex="0">
-    <svg
-      class="graphe-agent-svg"
-      viewBox="0 0 790 198"
-      role="img"
-      aria-label="Graphe complet de l'agent : la question arrive à planifier, puis récupérer, puis évaluer. Si l'agent a assez d'informations, il passe à répondre ; sinon il utilise un outil et retourne à récupérer, au plus deux tours. Les raccourcis permettent à évaluer de rédiger directement la réponse, et le plafond de tours envoie récupérer directement à répondre."
-    >
+    <svg class="graphe-agent-svg" viewBox="0 0 790 198" role="img" aria-label={variante.aria}>
       <defs>
-        <marker id="fleche-graphe" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <marker id={`fleche-graphe-${methode}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
           <path d="M0 0 L10 5 L0 10 z" fill="#1d1d1b"></path>
         </marker>
       </defs>
 
-      <g class="aretes" fill="none" stroke="#1d1d1b" stroke-width="2" marker-end="url(#fleche-graphe)">
-        <path data-arete="START-planifier" d="M 24 62 H 44"></path>
-        <path data-arete="planifier-recuperer" d="M 156 62 H 206"></path>
-        <path data-arete="recuperer-evaluer" d="M 318 62 H 368"></path>
-        <path data-arete="evaluer-repondre" d="M 480 62 H 544"></path>
-        <path data-arete="evaluer-outil" d="M 424 85 V 145"></path>
-        <path data-arete="outil-recuperer" d="M 368 168 H 262 V 85"></path>
-        <path data-arete="recuperer-repondre" d="M 262 39 V 14 H 600 V 39" stroke-dasharray="6 5"></path>
-        <path data-arete="evaluer-END" d="M 460 85 V 118 H 756 V 82" stroke-dasharray="6 5"></path>
-        <path data-arete="repondre-END" d="M 656 62 H 738"></path>
+      <g class="aretes" fill="none" stroke="#1d1d1b" stroke-width="2" marker-end={`url(#fleche-graphe-${methode})`}>
+        {
+          aretes.map((a) => (
+            <path
+              data-arete={`${a.de}-${a.vers}`}
+              d={CHEMINS[`${a.de}-${a.vers}`]}
+              stroke-dasharray={a.pour === "toutes" ? undefined : "6 5"}
+            ></path>
+          ))
+        }
       </g>
 
       <g class="terminaux">
@@ -72,7 +118,7 @@ const HAUTEUR = 46;
 
       {
         NOEUDS.map((n) => (
-          <g class="noeud-agent" data-noeud={n.id} data-llm={n.llm ? "true" : "false"}>
+          <g class="noeud-agent" data-noeud={n.id} data-llm={n.llm ? "true" : "false"} data-change={estMethode && n.id === "evaluer" ? "true" : "false"}>
             <rect
               x={n.x - LARGEUR / 2}
               y={n.y - HAUTEUR / 2}
@@ -80,10 +126,9 @@ const HAUTEUR = 46;
               height={HAUTEUR}
               fill={n.llm ? "#eef27c" : "#ffffff"}
               stroke="#1d1d1b"
-              stroke-width="2"
+              stroke-width={estMethode && n.id === "evaluer" ? 4.5 : 2}
             ></rect>
-            <text x={n.x} y={n.y - 2} text-anchor="middle" class="graphe-texte-noeud">{n.libelle}</text>
-            <text x={n.x} y={n.y + 14} text-anchor="middle" class="graphe-texte-petit">{n.detail}</text>
+            <text x={n.x} y={n.y + 6} text-anchor="middle" class="graphe-texte-noeud">{n.libelle}</text>
             {n.llm && (
               <g>
                 <rect x={n.x - LARGEUR / 2} y={n.y - HAUTEUR / 2 - 14} width="34" height="14" fill="#1d1d1b"></rect>
@@ -95,20 +140,14 @@ const HAUTEUR = 46;
       }
 
       <text x="416" y="112" text-anchor="end" class="graphe-etiquette">pas assez</text>
-      <text x="512" y="52" text-anchor="middle" class="graphe-etiquette">assez</text>
-      <text x="315" y="160" text-anchor="middle" class="graphe-etiquette">au plus {maxTours} tours</text>
-      <text x="431" y="10" text-anchor="middle" class="graphe-etiquette">plafond de {maxTours} tours atteint</text>
-      <text x="608" y="136" text-anchor="middle" class="graphe-etiquette">évaluer rédige la réponse lui-même</text>
+      <text x="512" y="52" text-anchor="middle" class="graphe-etiquette">{variante.etiquetteAssez}</text>
+      <text x="315" y="160" text-anchor="middle" class="graphe-etiquette">{maxTours} tours au plus</text>
+      {estMethode && <text x="431" y="10" text-anchor="middle" class="graphe-etiquette">plafond atteint : évaluer sauté</text>}
+      {variante.etiquetteFin && <text x="608" y="110" text-anchor="middle" class="graphe-etiquette">{variante.etiquetteFin}</text>}
+      {estMethode && <text x="466" y="34" class="graphe-repere" aria-hidden="true">{variante.glyphe}</text>}
 
-      <g class="repere-methode" aria-hidden="true">
-        <text x="452" y="34" class="graphe-repere">●</text>
-        <text x="668" y="112" class="graphe-repere">■ ◆</text>
-      </g>
+      <text x="2" y="190" class="graphe-texte-petit">LLM : un appel au modèle de langage</text>
+
     </svg>
   </div>
-
-  <p class="graphe-agent-legende">
-    <span class="legende-llm">LLM</span> = un appel au modèle de langage : c'est ce que compte « appels » dans les fiches.
-    Les boîtes sans cette étiquette n'appellent pas le modèle. Les flèches en pointillé ne sont empruntées qu'avec les méthodes d'allègement. Les marqueurs ● ■ ◆ montrent où chacune intervient (fiches ci-dessous).
-  </p>
 </div>

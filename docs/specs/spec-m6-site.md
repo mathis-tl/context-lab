@@ -248,6 +248,64 @@
 
 • **GitHub :** logo cliquable (`IconeGithub.astro`, SVG en ligne) à côté de la marque, `rel="noopener noreferrer"`, zone de 30 px. Test : `test_site_lien_github`. Le lien en bas de l'écran 6 est conservé.
 
+### Squelette et fil conducteur (décision du 19/12 nuit)
+
+• **Ordre des 7 écrans** (un récit en questions) : **1** Le projet (+ résultat annoncé) → **2** Le constat (chunks, ancien écran 3) → **3** Trois façons d'alléger l'agent (nouveau : graphe complet + 3 méthodes expliquées + mini-schémas) → **4** Moins de tokens, quelle qualité ? (résultats, ancien écran 2) → **5** Ce que chaque méthode fait perdre (ancien écran 4, sans graphe ni mini-schémas) → **6** Les preuves (ancien écran 5) → **7** Méthode, limites et conclusion (ancien écran 6 + « En bref »). **Les sections de cette spec écrites avant cette date gardent l'ancienne numérotation** : correspondance ancien → nouveau : 1→1, 2→4, 3→2, 4→5, 5→6, 6→7.
+
+• **Transitions :** chaque écran 1 à 6 se termine par un lien « Suite » portant la question qui relance (table `SUITES`) et la touche de l'écran suivant ; aucun texte ne cite un numéro d'écran (la numérotation peut changer). Le résultat est annoncé à l'écran 1 puis détaillé à l'écran 4 par la même phrase calculée (`gainMin`, `gainMax`, `maxChangementsMethode`, `bruitBase`) ; la conclusion « En bref » de l'écran 7 vient de `methodeSansPerte` (méthode dont la note moyenne ne baisse pas, avec le plus grand gain).
+
+• **Navigation :** le rail de la mascotte porte 7 repères numérotés cliquables (`.rail-etapes`, nom accessible « Écran N : … », repère de l'écran courant par `aria-current`) ; l'ancienne ligne « Touches 1 à 6 » de l'écran 1 est supprimée ; les touches 1 à 7 sont gérées. Le bouton de version tech / non-tech est dans la barre du haut de l'écran 1.
+
+• **Tout tient dans la fenêtre :** hauteur de contenu mesurée (Chrome headless, `.conteneur` + marges) pour une fenêtre utile de 780 px : 729, 490, 744, 765, 510, 716, 617 px (écrans 1 à 7) ; à 900 px : 729, 496, 751, 771, 510, 723, 623 ; à 720 px de large : mêmes ordres de grandeur. Sous 760 px de haut ou 900 px de large, l'aimantation du défilement devient `proximity` : rien n'est coupé. Cette mesure est manuelle (Chrome), pas un test automatique : à refaire après toute modification d'un écran. Marge d'erreur : la barre du navigateur retire 90 à 130 px de la fenêtre ; une fenêtre utile inférieure à 765 px fait déborder l'écran 4.
+
+• **Tests :** `test_site_fil_conducteur`, `test_site_ecran3_methodes`, `test_site_sept_sections`, `test_site_mascotte` (rail), `test_site_squelette_titres` (7 titres).
+
+### Retours des écrans 1 et 2 (19/12, nuit, suite du squelette)
+
+• **Écran 1 :** le bloc « Résultat » est supprimé (le résultat reste annoncé à l'écran 4 et conclu à l'écran 7) ; les trois définitions deviennent une ligne « Trois mots à connaître » placée avant le texte d'explication : **Agent RAG**, **Token**, **Chunk**, chacun surligné (le terme, pas le texte), définition dans une bulle au survol, au focus clavier et au toucher (`.mots-cles`, `.bulle`) ; les grosses flèches entre les 4 pas du schéma sont supprimées (les petites flèches de la chaîne de l'agent restent). Hauteur mesurée (fenêtre utile de 780 px) : 600 px.
+
+• **Écran 2 : récit de mesure en trois temps, sans bouton ni touche N** (`<ol class="recit-mesure">`) : **1** Mesurer sur une question (on pose une question, l'agent cherche des chunks, on en retire un, on rejoue, le juge note ; question d'exemple et barre de ses 10 chunks, légende utile / neutre / gênant) ; **2** Répéter sur toutes les questions (187 retraits, barre complète et légende des comptes) ; **3** Le gain idéal et son piège (barre « sans les neutres » animée à l'arrivée sur l'écran, 23,0 % des tokens testés suffiraient ; les neutres ne se connaissent qu'après les avoir tous testés un par un, et chaque mesure retire un seul chunk). Question « Suite » : « Comment alléger l'agent sans connaître les neutres à l'avance ? ». Tous les nombres viennent de `results.json`. Hauteur mesurée : 652 px.
+
+• **Précision d'honnêteté :** le texte ne dit pas que les méthodes « devinent » les neutres : seul « Le tri » écarte des chunks, les deux raccourcis suppriment une étape de l'agent.
+
+• **Tests :** `test_site_ecran2_recit` (nouveau), `test_site_ecran3_structure` (réécrit pour le récit ; noms hérités de l'ancienne numérotation), `test_site_ecran1_schema_structure` (plus de grosse flèche), `test_site_bulles_survol`, `test_site_fil_conducteur`, `test_site_cadre_coins_usage` (8 cadres). Contrôle par mutation : un bouton remis à l'écran 2, une grosse flèche remise, ou le bloc Résultat remis à l'écran 1 font échouer les tests.
+
+### Retours des écrans 1, 2 et 3 (19/12, nuit, deuxième passe)
+
+• **Écran 1 :** la mention est « (survole) » ; les définitions n'apparaissent qu'au survol (le focus clavier les affiche aussi, invisible dans le libellé) ; plus d'air (0,9 rem) entre le texte et la ligne « Exemple ».
+
+• **Écran 2 :** espace de 1,5 rem entre les trois temps ; les légendes visibles sont supprimées : chaque chunk de la barre d'exemple et chaque groupe des deux autres barres porte une bulle au survol (`.bulle.zone-survol`, calque `.survol-groupes` aligné sur la barre car celle-ci coupe ce qui dépasse), avec une phrase « Survole … » sous chaque barre. Les définitions utile / neutre / gênant restent écrites une fois dans le temps 1.
+
+• **Écran 3 :** les trois cartes et leurs mini-schémas sont supprimés. Quatre onglets (`role="tablist"`) : « L'agent de base » (sélectionné au départ), « Le tri », « Le raccourci », « Le raccourci prudent » ; un panneau par onglet avec un `GrapheAgent` (prop `methode`) et une phrase « Ce qui change ». Navigation aux flèches gauche et droite (les chiffres restent réservés à la navigation entre écrans). Ce que montre chaque graphe, d'après `agent/graph.py` : les trois méthodes partagent l'arête pointillée récupérer vers répondre au plafond de tours ; le tri filtre seulement ce que lit évaluer au 1er tour (répondre reçoit tous les chunks) ; le raccourci ajoute l'arête pointillée évaluer vers la fin ; le raccourci prudent la limite au 2e tour. Correction : l'ancien texte du tri attribuait à tort la limite de tours à cette seule méthode.
+
+• **Preuves :** `test_site_graphe_agent_fidele` (arêtes dessinées = arêtes du code, gardes de politique lues dans le code, `"repondu": True` unique dans la branche fusionnée), `test_site_ecran3_methodes`, `test_site_graphe_agent_structure`, `test_site_ecran3_structure` (légendes remplacées par bulles), tous dans `check.sh` ; mutations vérifiées (arête retirée, `role="tab"` cassé, légende remise : chacune fait échouer un test).
+
+• **Hauteurs mesurées** (fenêtre utile 780 px, Chrome headless, mesure manuelle) : écrans 1 à 7 = 608, 718, 598, 765, 510, 716, 617 px.
+
+### Retours du 19/12 (soir) : libellés qN, liste des questions, écran 4 en tableau, écran 3 expliqué
+
+• **Libellés :** `libelleQuestion(qid)` donne `q7` pour `m07` (grille des preuves, fiches de pertes, panneau). Test : `test_site_questions_libelles`.
+
+• **Grille des preuves (écran 6) :** colonne de série en nom court (« Base 1 », « Le tri »…), le détail (référence, nombre de justes/partielles/fausses) en `title` au survol ; cases sans coche ni croix : couleur pleine (juste, faux) et trame rayée (partiel), cadre épais pour une note différente. Limite assumée : sans glyphe, juste et faux ne se distinguent que par la couleur (vert / rouge) ; le survol et le nom accessible de la case donnent la note.
+
+• **Bouton « Liste des questions » (toutes pages, haut à droite)** : `<dialog>` ouvert par `showModal()` (panneau latéral, Échap natif, clic sur le fond, bouton Fermer), 30 lignes `qN` + énoncé + lien « trace » Langfuse de la première exécution de l'agent de base ; en tête, 2 phrases expliquant Langfuse ; une ligne reprise à l'écran 7. Aucune donnée ni appel ajouté. Test : `test_site_liste_questions`.
+
+• **Écran 4, tableau à barres** (remplace les 3 cartes et le nuage) : 4 lignes (agent de base à 100 %, puis les 3 méthodes), barre de tokens de prompt (% de la propre référence de la paire), barre de note moyenne sur l'échelle complète 0 à 1 (axe non tronqué), notes identiques ; le détail de la méthode (mécanisme, baisses/hausses, code) au survol du nom ; « ? Lire avec prudence » en bulle. Tests : `test_site_ecran2_structure` (tableau), `test_site_ecran2_mouvement` (accessibilité du survol), `test_site_bruit_mesure`.
+
+• **Écran 3 :** une phrase d'explication (`EXPLICATIONS_METHODES`) au-dessus de chaque graphe ; graphes allégés (plus de sous-texte dans les nœuds, plus de note interne, étiquettes raccourcies). Fidélité au code inchangée (`test_site_graphe_agent_fidele`).
+
+• **Écran 1 :** barre de l'étape 4 alignée sur celle de l'étape 3 (note du juge en absolu sous la barre, `.visuel-pas` à 62 px). Test : `test_site_ecran1_schema_alignement`.
+
+• **Hauteurs mesurées** (fenêtre utile 780 px, mesure manuelle) : écrans 1 à 7 = 626, 718, 631, 629, 510, 569, 639 px.
+
+### Retours d'audit pré-production (M6-F, hors Vercel)
+
+• **Métadonnées & favicon :** `<meta name="description">` (153 caractères, sans chiffre), `og:title`, `og:description`, `og:type="website"`, `og:locale="fr_FR"`, `twitter:card="summary"`, favicon SVG en ligne carré (`#eef27c` / `#1d1d1b` encodés en `%23`, sans `rx`), sans `og:url` ni `og:image` (réservés à Vercel). Test : `test_site_meta_partage`.
+
+• **Débordement horizontal & mobile :** `html, body { overflow-x: clip; }` (vérifié sans casser `scroll-snap-type: y mandatory` sur `#ecran-3` : `scrollY == offsetTop == 1560` à 1440×867). Sous `760 px` : `padding-top: 2.75rem` sur `.ecran` et `#ecran-1` (dégage le bouton « Liste des questions »), `.surligne` et `.pastille-agent` autorisent les retours à la ligne, `.visuel-agent` passe en `flex-wrap: wrap`. Sous `600 px` : `.tableau-resultats` passe en cartes empilées (`thead` masqué visuellement, `tr`/`td` en `display: block`, `td::before { content: attr(data-label) }`). Sous `520 px` : `.pas-schema` en 1 colonne. Mesures manuelles Chrome headless : `SW=1366` à 1366 px (avant 1552), `SW=500` à 500 px (avant 805 ; substitut de 390 px non mesurable en headless), hauteurs inchangées à 1440×867 (`626/718/631/629/510/569/639` ≤ 780 px). Tests : `test_site_debordement_horizontal`, `test_site_mobile_tableau_resultats`.
+
+• **Clavier, dialogue, mascotte, libellés et tactile :** les deux gestionnaires globaux `keydown` (touche `T` et touches `1`–`7`) ignorent les frappes quand `dialog[open]` est ouvert ; le clic extérieur sur `#panneau-questions` teste `getBoundingClientRect()`. `Mascotte.astro` n'a plus d'attribut `rx=`. Les séries de base s'appellent « Base 1 » / « Base 2 » partout (`nomMethode` et texte de `#ecran-6`). Les 6 indications « Survole » / « survole » basculent vers « Touche » / « touche » sous `@media (hover: none)`. Tests : `test_site_clavier_dialog`, `test_site_mascotte_coins_carres`, `test_site_libelles_series`, `test_site_geste_tactile`.
+
 ### Tests et limites assumées
 
 • **Écran 1, Le projet (« Le projet : un agent et son banc d'essai ») :** `site/src/pages/index.astro` choisit au build `qidDemo` (max de retraits dans `results.chunks.retraits`, première en cas d'égalité), `blocsDemo`, `questionDemo` et `noteRef` (run `politique === "aucune"`). Le cadre `article.cadre-coins.schema-projet` (`h3.sr-seulement`, `ol.pas-schema` 4 colonnes / 2×2 sous `800 px`, flèches `→` en CSS) affiche : 1) « Le règlement » (pile de feuilles → 12 barres représentatives), 2) « L'agent » (4 pastilles `planifier → récupérer (k chunks) → évaluer → répondre`), 3) « Le contexte reçu » (`blocsDemo` en `.bloc-schema`), 4) « Le banc d'essai » (retrait des `neutre` en `flex-grow` + `note du juge : {noteRef}`), puis `questionDemo` tronquée à 2 lignes (`title` complet). Script inline `<= 15` lignes (`IntersectionObserver`, seuil `0,5`, une fois) posant `data-lecture="true"` ; état final visible sans JS ou sous `prefers-reduced-motion: reduce`. Hauteur mesurée à `1440 x 900` : section `900 px`, schéma `140,8 px`.
@@ -259,3 +317,5 @@
 • **Limite H9 (rendu visuel) :** non testable automatiquement ; validé visuellement par Mathis via `npm run dev`.
 
 > **Cadres validés par Mathis le 19/12 :** cadre fin à équerres épaisses (`cadre-coins`) et contour épais avec ombre dure coexistent ; coins carrés partout.
+
+• **Partie Vercel (architecte, 19/12) :** projet `contextlab` déjà réglé (Root Directory `site`, preset Astro, `npm ci` / `npm run build`, sortie `dist`) et non relié à Git : les déploiements partent de la CLI, depuis la racine du dépôt, donc ni `vercel.json` ni option « fichiers hors racine » ne sont nécessaires tant que Git n'est pas branché (s'il l'est un jour, activer « Include source files outside of the Root Directory » pour que `data/site/results.json` reste lu). `og:url` et `og:image` pointent vers `https://contextlab.vercel.app/` (image `site/public/og.png`, 1200x630, carte sans chiffre) ; `twitter:card` = `summary_large_image`. Test : `test_site_meta_partage`.

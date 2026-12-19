@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-19 (nuit) : PR #30 à #32 fusionnées ; branche `m6-ecran1-retours` (PR ouverte, non fusionnée, en attente de ton accord sur l'aperçu) : retours écran 1 (texte pleine largeur, définitions, schéma, noir, lien GitHub) ; restent les écrans 2, 3, 5, 6 puis la production.
+Mis à jour : 2026-12-19 (M6-F) : `m6-fil-conducteur` : 7 correctifs d'audit pré-production hors Vercel (meta/favicon SVG carré, `overflow-x: clip` sans casser scroll-snap, mobile ≤ 760/600/520 px, garde `dialog[open]` + `getBoundingClientRect`, mascotte coins carrés, libellés Base 1/2, geste tactile) ; 489 tests verts ; `SW=1366` et `SW=500`, hauteurs 626/718/631/629/510/569/639 px ; non commité, en attente de revue et d'étape Vercel.
 
 
 

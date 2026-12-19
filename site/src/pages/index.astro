@@ -8,11 +8,11 @@ import results from "../../../data/site/results.json";
 const NOMS_METHODES: Record<string, { nom: string; mecanisme: string }> = {
   "evaluer-m5": {
     nom: "Le tri",
-    mecanisme: "L'agent écarte les extraits peu pertinents avant de les lire et limite sa recherche à deux tours.",
+    mecanisme: "Au premier tour, l'étape évaluer ne lit que les chunks les plus proches de la question ; répondre reçoit toujours tous les chunks.",
   },
   "fusion": {
     nom: "Le raccourci",
-    mecanisme: "L'agent juge qu'il en sait assez et rédige la réponse dans le même appel : une étape en moins.",
+    mecanisme: "Quand il en sait assez, l'étape évaluer rédige aussi la réponse dans le même appel : l'étape répondre est sautée.",
   },
   "fusion-2": {
     nom: "Le raccourci prudent",
@@ -26,34 +26,10 @@ const MARQUEURS_METHODES: Record<string, { forme: "cercle" | "carre" | "losange"
   "fusion-2": { forme: "losange", glyphe: "◆" },
 };
 
-const DECALAGES_ETIQUETTES: Record<string, number> = {
-  "evaluer-m5": -14,
-  "fusion": -14,
-  "fusion-2": -30,
-};
-
 const RANG_NOTE: Record<string, number> = {
   faux: 0,
   partiel: 1,
   juste: 2,
-};
-
-const SCHEMA_METHODES: Record<string, { fusionnee: boolean; etiquette: string; ariaLabel: string }> = {
-  "evaluer-m5": {
-    fusionnee: false,
-    etiquette: "tri des extraits",
-    ariaLabel: "Agent à quatre étapes : planifier, récupérer, évaluer avec tri des extraits, puis répondre",
-  },
-  "fusion": {
-    fusionnee: true,
-    etiquette: "1 appel en moins",
-    ariaLabel: "Agent à trois étapes : planifier, récupérer, puis évaluer et répondre fusionnés en un appel en moins",
-  },
-  "fusion-2": {
-    fusionnee: true,
-    etiquette: "à partir du 2e tour",
-    ariaLabel: "Agent à trois étapes à partir du deuxième tour : planifier, récupérer, puis évaluer et répondre fusionnés",
-  },
 };
 
 const totalQuestions = results.questions.length;
@@ -65,10 +41,6 @@ const cartesPolitiques = results.paires.map((paire) => {
   const methode = NOMS_METHODES[paire.politique];
   if (!methode) {
     throw new Error(`Politique inconnue dans NOMS_METHODES : ${paire.politique}`);
-  }
-  const schema = SCHEMA_METHODES[paire.politique];
-  if (!schema) {
-    throw new Error(`Schéma inconnu dans SCHEMA_METHODES : ${paire.politique}`);
   }
   const valeurAbsolue = Math.abs(paire.delta_tokens_pct).toLocaleString("fr-FR", {
     minimumFractionDigits: 1,
@@ -106,7 +78,6 @@ const cartesPolitiques = results.paires.map((paire) => {
     mecanisme: methode.mecanisme,
     deltaFormate: `${signe}${valeurAbsolue} %`,
     notesIdentiques: paire.notes_identiques,
-    schema,
     changements,
     nbBaisses,
     nbHausses,
@@ -115,12 +86,24 @@ const cartesPolitiques = results.paires.map((paire) => {
 
 const LIBELLE_BASE = "L'agent de base";
 
+/** Libellé court d'une question : « mNN » devient « qN » (jamais de qid écrit en dur). */
+const libelleQuestion = (qid: string) => `q${Number(qid.replace(/^m/, ""))}`;
+
+const runBasePanneau = results.runs.find((r) => r.politique === "aucune");
+if (!runBasePanneau) {
+  throw new Error("Aucune exécution de l'agent de base dans results.runs");
+}
+const questionsPanneau = results.questions.map((q) => {
+  const runsQ = q.runs as Record<string, { trace_url: string }>;
+  return { libelle: libelleQuestion(q.qid), question: q.question, url: runsQ[runBasePanneau.run].trace_url };
+});
+
 const lignesPreuves = results.runs.map((run, indexRun) => {
   const paire = results.paires.find((p) => p.run === run.run);
   const reference = paire ? paire.reference : null;
   const estBase = !NOMS_METHODES[run.politique];
   const rangBase = results.runs.slice(0, indexRun + 1).filter((r) => !NOMS_METHODES[r.politique]).length;
-  const nomMethode = estBase ? `${LIBELLE_BASE}, mesure ${rangBase}` : NOMS_METHODES[run.politique].nom;
+  const nomMethode = estBase ? `${LIBELLE_BASE} (Base ${rangBase})` : NOMS_METHODES[run.politique].nom;
   const glyphe = estBase ? "" : (MARQUEURS_METHODES[run.politique]?.glyphe ?? "");
   const pourMethodes = results.paires
     .filter((p) => p.reference === run.run)
@@ -136,6 +119,7 @@ const lignesPreuves = results.runs.map((run, indexRun) => {
     const noteRef = reference ? runsQ[reference]?.note : undefined;
     return {
       qid: q.qid,
+      libelle: libelleQuestion(q.qid),
       question: q.question,
       note: cellule.note,
       url: cellule.trace_url,
@@ -143,7 +127,8 @@ const lignesPreuves = results.runs.map((run, indexRun) => {
     };
   });
   const bilan = run.notes as Record<string, number>;
-  return { run: run.run, nom: nomMethode, glyphe, sousLibelle, cases, bilan };
+  const nomCourt = estBase ? `Base ${rangBase}` : nomMethode;
+  return { run: run.run, nom: nomMethode, nomCourt, glyphe, sousLibelle, cases, bilan };
 });
 const runsBase = results.runs.filter((r) => r.politique === "aucune");
 const bruitBase = runsBase.length >= 2
@@ -169,55 +154,84 @@ const moyennesBase = runsBase.map((r) => {
 const moyenneBaseFormatee = moyennesBase.length >= 2 && moyennesBase.every((m) => Math.abs(m - moyennesBase[0]) < 1e-9)
   ? moyennesBase[0].toLocaleString("fr-FR", { minimumFractionDigits: 3 })
   : null;
+/** Une phrase sans jargon par méthode, affichée au-dessus de son graphe. */
+const EXPLICATIONS_METHODES: Record<string, string> = {
+  "evaluer-m5": "Avant de juger s'il en sait assez, l'agent écarte les chunks les moins proches de la question : il lit moins de texte.",
+  "fusion": "Quand l'agent juge qu'il en sait assez, il rédige tout de suite la réponse, sans faire un appel de plus pour répondre.",
+  "fusion-2": "Même idée, mais l'agent ne répond directement qu'à partir du deuxième tour : le premier tour reste celui de l'agent de base.",
+};
+
+const ONGLETS_METHODES: { id: "aucune" | "evaluer-m5" | "fusion" | "fusion-2"; nom: string; glyphe: string; explication: string; resume: string }[] = [
+  {
+    id: "aucune",
+    nom: "L'agent de base",
+    glyphe: "",
+    explication: `L'agent cherche des chunks, juge s'il en sait assez, puis répond ; sinon il relance une recherche, ${projet.agent.max_tours} tours au plus.`,
+    resume: "rien : c'est l'original. À chaque tour, évaluer lit tous les chunks, puis l'agent répond ou relance une recherche.",
+  },
+  ...cartesPolitiques.map((c) => ({
+    id: c.politique as "evaluer-m5" | "fusion" | "fusion-2",
+    nom: c.nom,
+    glyphe: c.glyphe,
+    explication: EXPLICATIONS_METHODES[c.politique],
+    resume: c.mecanisme,
+  })),
+];
+
 const maxChangementsMethode = Math.max(...cartesPolitiques.map((c) => c.changements.length));
+const gainsAbsolus = results.paires.map((p) => Math.abs(p.delta_tokens_pct));
+const gainMin = Math.min(...gainsAbsolus).toLocaleString("fr-FR", { maximumFractionDigits: 0 });
+const gainMax = Math.max(...gainsAbsolus).toLocaleString("fr-FR", { maximumFractionDigits: 0 });
+
+const pairesSansPerte = results.paires
+  .filter((p) => p.note_moyenne >= p.note_moyenne_reference)
+  .sort((x, y) => x.delta_tokens_pct - y.delta_tokens_pct);
+const methodeSansPerte = pairesSansPerte.length > 0
+  ? {
+      nom: NOMS_METHODES[pairesSansPerte[0].politique].nom,
+      noteFormatee: pairesSansPerte[0].note_moyenne.toLocaleString("fr-FR", { minimumFractionDigits: 3 }),
+      gainFormate: Math.abs(pairesSansPerte[0].delta_tokens_pct).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+    }
+  : null;
+
+/** Étapes du récit : question qui relance, affichée au pied de chaque écran (clé = numéro de l'écran qui la porte). */
+const SUITES: Record<number, string> = {
+  1: "Qu'est-ce qui sert vraiment dans ce contexte ?",
+  2: "Comment alléger l'agent sans connaître les neutres à l'avance ?",
+  3: "Que donne chacune de ces méthodes ?",
+  4: "Où la qualité baisse-t-elle ?",
+  5: "Peut-on le vérifier question par question ?",
+  6: "Que retenir, et avec quelles limites ?",
+};
 const totalCasesPreuves = lignesPreuves.reduce((somme, l) => somme + l.cases.length, 0);
 
-const X_MIN = 50;
-const X_MAX = 105;
-const Y_MIN = 0.5;
-const Y_MAX = 0.8;
-const PLOT_X0 = 86;
-const PLOT_X1 = 598;
-const PLOT_Y0 = 58;
-const PLOT_Y1 = 328;
-
-const xVersPx = (pct: number) =>
-  PLOT_X0 + ((pct - X_MIN) / (X_MAX - X_MIN)) * (PLOT_X1 - PLOT_X0);
-const yVersPx = (note: number) =>
-  PLOT_Y1 - ((note - Y_MIN) / (Y_MAX - Y_MIN)) * (PLOT_Y1 - PLOT_Y0);
-
-const noteReference = results.paires[0].note_moyenne_reference;
-const xReference = xVersPx(100);
-const yReference = yVersPx(noteReference);
-
-const pointsGraphique = results.paires.map((paire, index) => {
-  const carte = cartesPolitiques[index];
-  const pctTokens = (100 * paire.tokens_prompt) / paire.tokens_prompt_reference;
-  const x = xVersPx(pctTokens);
-  const y = yVersPx(paire.note_moyenne);
-  const decalageEtiquette = DECALAGES_ETIQUETTES[paire.politique] ?? -14;
-  return {
-    politique: paire.politique,
-    nom: carte.nom,
-    forme: MARQUEURS_METHODES[paire.politique].forme,
-    glyphe: MARQUEURS_METHODES[paire.politique].glyphe,
-    x,
-    y,
-    departX: Number((xReference - x).toFixed(1)),
-    yEtiquette: y + decalageEtiquette,
-    titre: `${carte.nom} : ${carte.deltaFormate} de tokens, ${carte.notesIdentiques} notes identiques sur ${totalQuestions}`,
-  };
-});
-
-const graduationsX = [50, 60, 70, 80, 90, 100];
-const graduationsY = [0.5, 0.6, 0.7, 0.8];
-const lignesGrilleY = Array.from({ length: 10 }, (_, idx) => {
-  const k = 15 + idx;
-  return {
-    y: yVersPx(k / 30),
-    majeure: k % 3 === 0,
-  };
-});
+/** Lignes du tableau de l'écran 4 : l'agent de base (100 %) puis chaque méthode, tokens en % de sa propre référence. */
+const formaterNote = (x: number) => x.toLocaleString("fr-FR", { minimumFractionDigits: 3 });
+const lignesResultats = [
+  {
+    politique: "aucune",
+    nom: LIBELLE_BASE,
+    glyphe: "",
+    pctTokens: 100,
+    deltaFormate: "référence",
+    note: results.paires[0].note_moyenne_reference,
+    notesIdentiques: null as number | null,
+    detail: "Point de comparaison : chaque méthode est mesurée face à une exécution complète de l'agent de base.",
+  },
+  ...results.paires.map((paire, index) => {
+    const carte = cartesPolitiques[index];
+    return {
+      politique: paire.politique,
+      nom: carte.nom,
+      glyphe: carte.glyphe,
+      pctTokens: (100 * paire.tokens_prompt) / paire.tokens_prompt_reference,
+      deltaFormate: carte.deltaFormate,
+      note: paire.note_moyenne,
+      notesIdentiques: paire.notes_identiques as number | null,
+      detail: `${carte.mecanisme} ${carte.nbBaisses} ${carte.nbBaisses > 1 ? "baisses" : "baisse"} et ${carte.nbHausses} ${carte.nbHausses > 1 ? "hausses" : "hausse"} de note ; code : ${carte.politique}.`,
+    };
+  }),
+];
 
 const STATUTS_CHUNKS = [
   { statut: "utile", libelle: "utiles" },
@@ -232,6 +246,12 @@ const pctRestants = ((100 * tokensUtilesEtGenants) / totalTokensChunks).toLocale
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 });
+
+const EFFETS_CHUNKS: Record<string, string> = {
+  utile: "sans lui, la note baisse",
+  neutre: "sans lui, la note ne change pas",
+  genant: "sans lui, la note monte",
+};
 
 const groupesChunks = STATUTS_CHUNKS.map(({ statut, libelle }) => {
   const items = results.chunks.retraits.filter((r) => r.statut === statut);
@@ -297,9 +317,54 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>ContextLab — mesurer ce qui sert dans le contexte d'un agent RAG</title>
+    <meta
+      name="description"
+      content="Banc d'essai d'un agent RAG sur les règles du football : mesurer quels extraits du contexte servent vraiment pour garder la qualité avec moins de tokens."
+    />
+    <meta property="og:title" content="ContextLab — mesurer ce qui sert dans le contexte d'un agent RAG" />
+    <meta
+      property="og:description"
+      content="Banc d'essai d'un agent RAG sur les règles du football : mesurer quels extraits du contexte servent vraiment pour garder la qualité avec moins de tokens."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:url" content="https://contextlab.vercel.app/" />
+    <meta property="og:image" content="https://contextlab.vercel.app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="ContextLab : mesurer ce qui sert vraiment dans le contexte d'un agent RAG" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' fill='%23eef27c' stroke='%231d1d1b' stroke-width='4'/%3E%3C/svg%3E"
+    />
   </head>
   <body>
     <Mascotte />
+    <button type="button" class="btn-liste-questions" id="btn-liste-questions" aria-haspopup="dialog" aria-controls="panneau-questions" hidden>
+      Liste des questions
+    </button>
+    <dialog id="panneau-questions" class="panneau-questions" aria-labelledby="titre-panneau-questions">
+      <div class="entete-panneau">
+        <h2 id="titre-panneau-questions" class="titre-panneau">Les {totalQuestions} questions posées à l'agent</h2>
+        <button type="button" class="btn-fermer-panneau" id="btn-fermer-panneau" aria-label="Fermer la liste des questions">Fermer</button>
+      </div>
+      <p class="texte-langfuse">
+        Chaque réponse de l'agent est enregistrée dans <strong>Langfuse</strong> : la requête qu'il écrit, les chunks reçus, la réponse et les tokens utilisés. Le lien « trace » de chaque question ouvre l'enregistrement de l'agent de base.
+      </p>
+      <ol class="liste-questions">
+        {
+          questionsPanneau.map((q) => (
+            <li class="ligne-question">
+              <span class="num-question">{q.libelle}</span>
+              <span class="texte-question">{q.question}</span>
+              <a class="lien-trace" href={q.url} target="_blank" rel="noopener noreferrer" aria-label={`Trace Langfuse de la question ${q.libelle}`}>trace</a>
+            </li>
+          ))
+        }
+      </ol>
+    </dialog>
     <main>
       <section id="ecran-1" class="ecran">
         <div class="conteneur">
@@ -317,15 +382,10 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
                 <IconeGithub taille={20} />
               </a>
             </div>
-            <nav class="nav-ecrans" aria-label="Accès rapide aux écrans">
-              <span>Touches</span>
-              <a href="#ecran-1">1</a>
-              <a href="#ecran-2">2</a>
-              <a href="#ecran-3">3</a>
-              <a href="#ecran-4">4</a>
-              <a href="#ecran-5">5</a>
-              <a href="#ecran-6">6</a>
-            </nav>
+            <button type="button" class="btn-version" aria-pressed="false" hidden>
+              <span class="btn-version-texte">Version non-tech</span>
+              <kbd class="touche">T</kbd>
+            </button>
           </div>
 
           <h1 class="titre-principal">
@@ -338,11 +398,14 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
             <span class="surligne">Le projet : un agent et son banc d'essai</span>
           </h2>
 
+          <p class="mots-cles">
+            <span class="mots-cles-etiquette">Trois mots à connaître <span class="mots-cles-aide">(<span class="geste-souris">survole</span><span class="geste-tactile">touche</span>)</span></span>
+            <span class="bulle" tabindex="0"><span class="surligne">Agent RAG</span><span class="bulle-texte" role="tooltip">Un programme qui cherche des extraits dans des documents puis répond avec eux.</span></span>
+            <span class="bulle" tabindex="0"><span class="surligne">Token</span><span class="bulle-texte" role="tooltip">L'unité de texte envoyée au modèle (environ trois quarts d'un mot) : elle fixe le coût.</span></span>
+            <span class="bulle" tabindex="0"><span class="surligne">Chunk</span><span class="bulle-texte" role="tooltip">Un extrait du règlement, découpé pour la recherche : de {tokensChunkMin} à {tokensChunkMax} tokens ici.</span></span>
+          </p>
+
           <div class="texte-projet">
-            <button type="button" class="btn-version" aria-pressed="false" hidden>
-              <span class="btn-version-texte">Version non-tech</span>
-              <kbd class="touche">T</kbd>
-            </button>
             <div class="version-technique">
               <p>
                 Ce projet cherche ce qui sert vraiment dans le contexte d'un agent RAG, c'est-à-dire le paquet de texte envoyé au modèle à chaque étape.
@@ -367,24 +430,8 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
             </div>
           </div>
 
-          <dl class="grille-definitions">
-            <div class="definition cadre-coins">
-              <dt>Agent RAG ?</dt>
-              <dd>Un programme qui cherche des extraits pertinents dans des documents avant de formuler une réponse appuyée sur ces sources.</dd>
-            </div>
-            <div class="definition cadre-coins">
-              <dt>Token ?</dt>
-              <dd>L'unité de texte envoyée au modèle de langage, environ trois quarts d'un mot en français, qui détermine coût et latence.</dd>
-            </div>
-            <div class="definition cadre-coins">
-              <dt>Chunk ?</dt>
-              <dd>Un extrait du règlement, découpé pour que l'agent le retrouve par la recherche : de {tokensChunkMin} à {tokensChunkMax} tokens dans nos mesures.</dd>
-            </div>
-          </dl>
-
           <p class="question-exemple">
-            <span class="question-exemple-etiquette">Exemple</span>
-            « {questionDemo} »
+            <span class="question-exemple-etiquette">Exemple</span> « {questionDemo} »
           </p>
 
           <article class="cadre-coins schema-projet" aria-labelledby="titre-schema-projet">
@@ -478,6 +525,12 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
               </li>
             </ol>
           </article>
+          <a href="#ecran-2" class="suite-ecran">
+            <span class="suite-etiquette">Suite</span>
+            <span class="suite-question">{SUITES[1]}</span>
+            <span class="suite-fleche" aria-hidden="true">↓</span>
+            <kbd class="touche">2</kbd>
+          </a>
         </div>
         <script is:inline>
           (() => {
@@ -489,7 +542,7 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
               if (!entries.some((e) => e.isIntersecting)) return;
               requestAnimationFrame(() => schema.setAttribute("data-lecture", "true"));
               obs.disconnect();
-            }, { threshold: 0.5 });
+            }, { threshold: 0.2 });
             obs.observe(ecran);
           })();
         </script>
@@ -512,10 +565,8 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
         <script is:inline>
           (() => {
             const ecran = document.getElementById("ecran-1");
-            const btn = ecran?.querySelector(".btn-version");
-            const lib = btn?.querySelector(".btn-version-texte");
-            const tech = ecran?.querySelector(".version-technique");
-            const simp = ecran?.querySelector(".version-simple");
+            const btn = ecran?.querySelector(".btn-version"), lib = btn?.querySelector(".btn-version-texte");
+            const tech = ecran?.querySelector(".version-technique"), simp = ecran?.querySelector(".version-simple");
             if (!btn || !lib || !tech || !simp) return;
             btn.hidden = false;
             const basculer = () => {
@@ -527,6 +578,7 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
             };
             btn.addEventListener("click", basculer);
             window.addEventListener("keydown", (e) => {
+              if (document.querySelector("dialog[open]")) return;
               if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === "t" && !(e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) basculer();
             });
           })();
@@ -536,199 +588,176 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
       <section id="ecran-2" class="ecran">
         <div class="conteneur">
           <h2 class="titre-ecran">
-            <span class="surligne">Trois façons d'alléger l'agent, comparées</span>
+            <span class="surligne">Beaucoup de chunks ne changent rien</span>
           </h2>
-          <p class="sous-titre-ecran">Moins de contexte, même qualité ?</p>
-          <p class="intro-ecran">
-            Chaque point est une méthode : plus il est à gauche, moins il consomme de tokens ; plus il est haut, meilleures sont les notes du juge.
-          </p>
 
-          <div class="grille-resultats">
-            <div class="grille-politiques">
-              {
-                cartesPolitiques.map((carte) => (
-                  <article class="carte carte-politique" data-politique={carte.politique}>
-                    <div class="nom-politique">
-                      <span class="marqueur-methode" aria-hidden="true">{carte.glyphe}</span>
-                      <span>{carte.nom}</span>
-                    </div>
-                    <p class="mecanisme">{carte.mecanisme}</p>
-                    <p class="delta-tokens">{carte.deltaFormate}</p>
-                    <p class="sous-titre-delta">de tokens de prompt vs l'agent de base</p>
-                    <p class="ligne-identiques">
-                      {carte.notesIdentiques} notes du juge identiques sur {totalQuestions}
-                    </p>
-                    <p class="code-technique">code : {carte.politique}</p>
-                  </article>
-                ))
-              }
-            </div>
-
-            <div class="colonne-graphique">
-              <div class="cadre-coins cadre-graphique">
-            <span class="mention-axe-tronque">axe tronqué</span>
-            <svg
-              class="graphique-qualite-tokens"
-              viewBox="0 0 640 400"
-              role="img"
-              aria-label="Graphique qualité contre tokens de prompt pour l'agent de base et les trois méthodes"
-            >
-              {
-                lignesGrilleY.map((ligne) => (
-                  <line
-                    x1={PLOT_X0}
-                    y1={ligne.y}
-                    x2={PLOT_X1}
-                    y2={ligne.y}
-                    class={ligne.majeure ? "grille-majeure" : "grille-horizontale"}
-                  />
-                ))
-              }
-
-              <line
-                x1={xReference}
-                y1={PLOT_Y0}
-                x2={xReference}
-                y2={PLOT_Y1}
-                class="repere-ref"
-              />
-
-              <line x1={PLOT_X0} y1={PLOT_Y0} x2={PLOT_X0} y2={PLOT_Y1} class="axe-ligne" />
-              <line x1={PLOT_X0} y1={PLOT_Y1} x2={PLOT_X1} y2={PLOT_Y1} class="axe-ligne" />
-
-              {
-                graduationsX.map((pct) => {
-                  const gx = xVersPx(pct);
-                  return (
-                    <g>
-                      <line x1={gx} y1={PLOT_Y1} x2={gx} y2={PLOT_Y1 + 6} class="axe-ligne" />
-                      <text x={gx} y={PLOT_Y1 + 22} text-anchor="middle" class="graduation-texte">
-                        {pct} %
-                      </text>
-                    </g>
-                  );
-                })
-              }
-
-              {
-                graduationsY.map((note) => {
-                  const gy = yVersPx(note);
-                  const etiquette = note.toLocaleString("fr-FR", {
-                    minimumFractionDigits: 1,
-                    maximumFractionDigits: 1,
-                  });
-                  return (
-                    <g>
-                      <line x1={PLOT_X0 - 6} y1={gy} x2={PLOT_X0} y2={gy} class="axe-ligne" />
-                      <text x={PLOT_X0 - 11} y={gy + 4} text-anchor="end" class="graduation-texte">
-                        {etiquette}
-                      </text>
-                    </g>
-                  );
-                })
-              }
-
-              <text x={(PLOT_X0 + PLOT_X1) / 2} y={382} text-anchor="middle" class="axe-titre">
-                tokens de prompt, en % de la référence
-              </text>
-              <text
-                x={22}
-                y={(PLOT_Y0 + PLOT_Y1) / 2}
-                text-anchor="middle"
-                transform={`rotate(-90 22 ${(PLOT_Y0 + PLOT_Y1) / 2})`}
-                class="axe-titre"
-              >
-                note moyenne du juge (0 = faux, 1 = juste)
-              </text>
-
-              <g class="point-reference">
-                <rect
-                  x={xReference - 7}
-                  y={yReference - 7}
-                  width="14"
-                  height="14"
-                  fill="var(--ref)"
-                  stroke="var(--ink)"
-                  stroke-width="1.5"
-                />
-                <text
-                  x={xReference}
-                  y={yReference - 14}
-                  text-anchor="middle"
-                  class="point-etiquette-ref"
-                >
-                  L'agent de base
-                </text>
-              </g>
-
-              {
-                pointsGraphique.map((pt) => (
-                  <a href="#ecran-4" class="point-lien">
-                    <title>{pt.titre}</title>
-                    <g class="point-methode" data-depart-x={pt.departX}>
-                      {pt.forme === "cercle" && (
-                        <circle class="point-carre" cx={pt.x} cy={pt.y} r="8" fill="var(--ink)" stroke="var(--ink)" stroke-width="1.5" />
-                      )}
-                      {pt.forme === "carre" && (
-                        <rect class="point-carre" x={pt.x - 7} y={pt.y - 7} width="14" height="14" fill="var(--ink)" stroke="var(--ink)" stroke-width="1.5" />
-                      )}
-                      {pt.forme === "losange" && (
-                        <polygon class="point-carre" points={`${pt.x},${pt.y - 10} ${pt.x + 10},${pt.y} ${pt.x},${pt.y + 10} ${pt.x - 10},${pt.y}`} fill="var(--ink)" stroke="var(--ink)" stroke-width="1.5" />
-                      )}
-                      <text
-                        x={pt.x}
-                        y={pt.yEtiquette}
-                        text-anchor="middle"
-                        class="point-etiquette"
-                      >
-                        {pt.nom}
-                      </text>
-                    </g>
-                  </a>
-                ))
-              }
-            </svg>
-            </div>
-
-              <p class="legende-graphique">
-                Sur le graphique, un déplacement vers la gauche est un gain de tokens ; un point plus bas que la référence est une perte de qualité mesurée par le juge (un cran de grille = 1 question sur 30).
+          <ol class="recit-mesure">
+            <li class="temps-mesure">
+              <div class="entete-pas">
+                <span class="numero-pas" aria-hidden="true">1</span>
+                <h3 class="titre-pas">Mesurer sur une question</h3>
+              </div>
+              <p class="texte-temps">
+                On pose une question à l'agent. Il cherche des chunks (des extraits du règlement) pour y répondre. Pour savoir lesquels servent vraiment, on en retire un, on rejoue la réponse, et le juge la note à nouveau. Un chunk est utile (vert) si, sans lui, la note baisse ; neutre (gris) si elle ne change pas ; gênant (rouge) si elle monte.
               </p>
+              <p class="question-exemple">
+                <span class="question-exemple-etiquette">Question</span> « {questionDemo} »
+              </p>
+              <div class="cadre-coins cadre-barre cadre-barre-exemple">
+                <div
+                  class="barre-chunks barre-exemple"
+                  data-barre="exemple"
+                  role="group"
+                  aria-label={`Les ${blocsDemo.length} chunks reçus pour cette question : ${nbUtilesDemo} utiles, ${nbNeutresDemo} neutres`}
+                >
+                  {
+                    blocsDemo.map((bloc) => (
+                      <span
+                        class="bloc-chunk bulle zone-survol"
+                        data-statut={bloc.statut}
+                        style={`flex-grow: ${bloc.tokens}`}
+                        tabindex="0"
+                      >
+                        <span class="bulle-texte" role="tooltip">
+                          {bloc.tokens} tokens, {STATUTS_CHUNKS.find((s) => s.statut === bloc.statut)?.libelle.replace(/s$/, "")} : {EFFETS_CHUNKS[bloc.statut]}
+                        </span>
+                      </span>
+                    ))
+                  }
+                </div>
+              </div>
+              <p class="indice-survol"><span class="geste-souris">Survole</span><span class="geste-tactile">Touche</span> un chunk pour le détail.</p>
+            </li>
 
-              {
-                bruitBase !== null && (
-                  <aside class="alerte-bruit" aria-label="Lire avec prudence">
-                    <strong>Lire avec prudence.</strong> Deux exécutions complètes de l'agent de base sur les mêmes {totalQuestions} questions donnent des notes différentes sur {bruitBase} questions{moyenneBaseFormatee !== null && ` (note moyenne identique : ${moyenneBaseFormatee})`}. Chaque méthode change au plus {maxChangementsMethode} notes : ces écarts ne sont pas plus grands que le bruit de mesure. Rejouer deux fois le même prompt d'une étape en change déjà {methode.bruit_repetition.notes_differentes}.
-                  </aside>
-                )
-              }
-            </div>
-          </div>
+            <li class="temps-mesure">
+              <div class="entete-pas">
+                <span class="numero-pas" aria-hidden="true">2</span>
+                <h3 class="titre-pas">Répéter sur toutes les questions</h3>
+              </div>
+              <p class="texte-temps">
+                Même mesure pour chacune des {totalQuestions} questions : {results.chunks.retraits.length} retraits au total, chacun suivi d'un rejeu de la réponse. Chaque trait ci-dessous est un chunk, d'autant plus large qu'il contient de tokens.
+              </p>
+              <div class="cadre-coins cadre-barre">
+                <div class="zone-survol-barre">
+                  <div
+                    class="barre-chunks"
+                    data-barre="complet"
+                    role="group"
+                    aria-label={`Répartition des ${results.chunks.retraits.length} retraits de chunk par effet sur la note`}
+                  >
+                    {
+                      groupesChunks.map((groupe) => (
+                        <div
+                          class="groupe-chunks"
+                          data-statut={groupe.statut}
+                          style={`flex-grow: ${groupe.tokens}`}
+                        >
+                          {groupe.items.map((retrait) => (
+                            <span
+                              class="bloc-chunk"
+                              data-statut={retrait.statut}
+                              style={`flex-grow: ${retrait.tokens}`}
+                            />
+                          ))}
+                        </div>
+                      ))
+                    }
+                  </div>
+                  <div class="survol-groupes">
+                    {
+                      groupesChunks.map((groupe) => (
+                        <span class="bulle zone-survol" tabindex="0" style={`flex-grow: ${groupe.tokens}`}>
+                          <span class="bulle-texte" role="tooltip">
+                            {groupe.libelle} : {groupe.nombre} retraits, {groupe.tokensFormates} tokens, {groupe.pctFormate} % des tokens testés ({EFFETS_CHUNKS[groupe.statut]})
+                          </span>
+                        </span>
+                      ))
+                    }
+                  </div>
+                </div>
+              </div>
+              <p class="indice-survol"><span class="geste-souris">Survole</span><span class="geste-tactile">Touche</span> la barre pour le détail de chaque couleur.</p>
+            </li>
 
-          <div class="pied-resultats">
-            <a href="#ecran-5" class="btn-preuve">
-              <span>Voir la preuve ↓</span>
-              <kbd class="touche">5</kbd>
-            </a>
-            <p class="mention-ref">
-              <span class="puce-ref" />
-              Comparaison appariée sur {totalQuestions} questions face à l'agent de base.
-            </p>
-          </div>
+            <li class="temps-mesure">
+              <div class="entete-pas">
+                <span class="numero-pas" aria-hidden="true">3</span>
+                <h3 class="titre-pas">Le gain idéal, et son piège</h3>
+              </div>
+              <p class="texte-temps">
+                Retirer tous les neutres serait le gain idéal : {pctRestants} % des tokens testés suffiraient (barre ci-dessous). Mais on ne connaît les neutres qu'après les avoir tous testés un par un, et chaque mesure retire un seul chunk : en retirer plusieurs ensemble n'est pas garanti sans effet.
+              </p>
+              <div class="cadre-coins cadre-barre">
+                <div class="zone-survol-barre">
+                  <div
+                    class="barre-chunks"
+                    data-barre="sans-neutres"
+                    data-rempli="false"
+                    role="group"
+                    aria-label={`Répartition des ${totalRetraitsSansNeutres} retraits utiles ou gênants (${pctRestants} % des tokens testés)`}
+                  >
+                    {
+                      groupesSansNeutres.map((groupe) => (
+                        <div
+                          class="groupe-chunks"
+                          data-statut={groupe.statut}
+                          style={`flex-grow: ${groupe.tokens}`}
+                        >
+                          {groupe.items.map((retrait) => (
+                            <span
+                              class="bloc-chunk"
+                              data-statut={retrait.statut}
+                              style={`flex-grow: ${retrait.tokens}`}
+                            />
+                          ))}
+                        </div>
+                      ))
+                    }
+                    <span class="reste-barre" style={`flex-grow: ${tokensNeutres}`} />
+                  </div>
+                  <div class="survol-groupes">
+                    {
+                      groupesSansNeutres.map((groupe) => (
+                        <span class="bulle zone-survol" tabindex="0" style={`flex-grow: ${groupe.tokens}`}>
+                          <span class="bulle-texte" role="tooltip">
+                            {groupe.libelle} : {groupe.nombre} retraits, {groupe.tokensFormates} tokens ({groupe.pctFormate} % des tokens testés)
+                          </span>
+                        </span>
+                      ))
+                    }
+                    <span class="bulle zone-survol" tabindex="0" style={`flex-grow: ${tokensNeutres}`}>
+                      <span class="bulle-texte" role="tooltip">
+                        neutres retirés : {groupesChunks.find((g) => g.statut === "neutre")?.nombre} retraits, {groupesChunks.find((g) => g.statut === "neutre")?.tokensFormates} tokens, qui ne seraient pas envoyés
+                      </span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <p class="indice-survol"><span class="geste-souris">Survole</span><span class="geste-tactile">Touche</span> la barre pour le détail ; la partie vide correspond aux neutres retirés.</p>
+            </li>
+          </ol>
+
+          <a href="#ecran-3" class="suite-ecran">
+            <span class="suite-etiquette">Suite</span>
+            <span class="suite-question">{SUITES[2]}</span>
+            <span class="suite-fleche" aria-hidden="true">↓</span>
+            <kbd class="touche">3</kbd>
+          </a>
         </div>
 
         <script is:inline>
           (() => {
             const ecran = document.getElementById("ecran-2");
-            if (!ecran || !("IntersectionObserver" in window)) return;
-            if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-            const pts = ecran.querySelectorAll(".point-methode[data-depart-x]");
-            pts.forEach((p) => { p.style.transition = "none"; p.style.transform = `translateX(${p.dataset.departX}px)`; });
+            const barre = ecran?.querySelector('[data-barre="sans-neutres"]');
+            if (!ecran || !barre) return;
+            const reduit = window.matchMedia("(prefers-reduced-motion: reduce)");
+            if (reduit.matches || !("IntersectionObserver" in window)) { barre.dataset.rempli = "true"; return; }
             const obs = new IntersectionObserver((entries) => {
               if (!entries.some((e) => e.isIntersecting)) return;
-              void ecran.offsetWidth;
-              pts.forEach((p) => { p.style.transition = ""; p.style.transform = "translateX(0px)"; });
+              void barre.offsetWidth;
+              requestAnimationFrame(() => { barre.dataset.rempli = "true"; });
               obs.disconnect();
-            }, { threshold: 0.25 });
+            }, { threshold: 0.2 });
             obs.observe(ecran);
           })();
         </script>
@@ -737,142 +766,168 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
       <section id="ecran-3" class="ecran">
         <div class="conteneur">
           <h2 class="titre-ecran">
-            <span class="surligne">Beaucoup de chunks ne changent rien</span>
+            <span class="surligne">Trois façons d'alléger l'agent</span>
           </h2>
           <p class="intro-ecran">
-            Pour chaque question, on a retiré un extrait de texte (un chunk) à la fois et regardé si la réponse du juge change : elle baisse (utile), reste la même (neutre) ou s'améliore (gênant).
+            Choisis une méthode : son graphe montre ce qui change par rapport à l'agent de base (traits en pointillé et contour épais).
+            Un <span class="bulle" tabindex="0">tour<span class="bulle-texte" role="tooltip">Un tour : l'agent cherche des chunks, puis évalue s'il en sait assez. Il s'arrête après {projet.agent.max_tours} tours au plus.</span></span> est un aller-retour de la boucle.
           </p>
 
-          <div class="zone-barre">
-            <p class="libelle-barre">Tous les retraits testés</p>
-            <div class="cadre-coins cadre-barre">
-              <div
-                class="barre-chunks"
-                data-barre="complet"
-                role="group"
-                aria-label={`Répartition des ${results.chunks.retraits.length} retraits de chunk par effet sur la note`}
-              >
-                {
-                  groupesChunks.map((groupe) => (
-                    <div
-                      class="groupe-chunks"
-                      data-statut={groupe.statut}
-                      style={`flex-grow: ${groupe.tokens}`}
-                    >
-                      {groupe.items.map((retrait) => (
-                        <span
-                          class="bloc-chunk"
-                          data-statut={retrait.statut}
-                          style={`flex-grow: ${retrait.tokens}`}
-                          title={`${retrait.chunk_id}, question ${retrait.qid} : ${retrait.tokens} tokens`}
-                        />
-                      ))}
-                    </div>
-                  ))
-                }
-              </div>
+          <div class="onglets-methodes" id="onglets-methodes">
+            <div class="liste-onglets" role="tablist" aria-label="Méthode à afficher">
+              {
+                ONGLETS_METHODES.map((o, index) => (
+                  <button
+                    type="button"
+                    class="onglet-methode"
+                    role="tab"
+                    id={`onglet-${o.id}`}
+                    aria-controls={`panneau-${o.id}`}
+                    aria-selected={index === 0 ? "true" : "false"}
+                    tabindex={index === 0 ? 0 : -1}
+                    data-onglet={o.id}
+                  >
+                    {o.glyphe && <span class="marqueur-methode" aria-hidden="true">{o.glyphe}</span>}
+                    <span>{o.nom}</span>
+                  </button>
+                ))
+              }
             </div>
-          </div>
-
-          <div class="zone-barre" data-zone="sans-neutres" hidden>
-            <p class="libelle-barre">Sans les neutres</p>
-            <div class="cadre-coins cadre-barre">
-              <div
-                class="barre-chunks"
-                data-barre="sans-neutres"
-                data-rempli="false"
-                hidden
-                role="group"
-                aria-label={`Répartition des ${totalRetraitsSansNeutres} retraits utiles ou gênants (${pctRestants} % des tokens testés)`}
-              >
-                {
-                  groupesSansNeutres.map((groupe) => (
-                    <div
-                      class="groupe-chunks"
-                      data-statut={groupe.statut}
-                      style={`flex-grow: ${groupe.tokens}`}
-                    >
-                      {groupe.items.map((retrait) => (
-                        <span
-                          class="bloc-chunk"
-                          data-statut={retrait.statut}
-                          style={`flex-grow: ${retrait.tokens}`}
-                          title={`${retrait.chunk_id}, question ${retrait.qid} : ${retrait.tokens} tokens`}
-                        />
-                      ))}
-                    </div>
-                  ))
-                }
-                <span class="reste-barre" style={`flex-grow: ${tokensNeutres}`} />
-              </div>
-            </div>
-          </div>
-
-          <ul class="legende-chunks">
             {
-              groupesChunks.map((groupe) => (
-                <li class="entree-legende-chunk">
-                  <span class="pastille-chunk" data-statut={groupe.statut} aria-hidden="true" />
-                  <span>
-                    <strong>{groupe.libelle}</strong> : {groupe.nombre} retraits, {groupe.tokensFormates} tokens, {groupe.pctFormate} %
-                  </span>
-                </li>
+              ONGLETS_METHODES.map((o, index) => (
+                <div
+                  class="panneau-methode"
+                  role="tabpanel"
+                  id={`panneau-${o.id}`}
+                  aria-labelledby={`onglet-${o.id}`}
+                  data-panneau={o.id}
+                  hidden={index === 0 ? undefined : true}
+                >
+                  <p class="explication-methode">{o.explication}</p>
+                  <GrapheAgent maxTours={projet.agent.max_tours} methode={o.id} />
+                  <p class="ce-qui-change"><strong>Ce qui change :</strong> {o.resume}</p>
+                </div>
               ))
             }
-          </ul>
-
-          <div class="barre-actions-chunks">
-            <button type="button" aria-pressed="false" class="btn-retirer" hidden>
-              <span class="btn-retirer-texte">Retirer les neutres</span>
-              <kbd class="touche">N</kbd>
-            </button>
-            <p class="etat-barre-chunks" data-etat="complet">
-              Barre complète : {totalTokensChunks.toLocaleString("fr-FR")} tokens testés sur {results.chunks.retraits.length} retraits.
-            </p>
-            <p class="etat-barre-chunks" data-etat="sans-neutres" hidden>
-              Sans les neutres, il reste {pctRestants} % des tokens testés.
-            </p>
+            <p class="commun-methodes">Commun aux trois méthodes : quand le plafond de {projet.agent.max_tours} tours est atteint, l'agent va directement de récupérer à répondre, sans le dernier évaluer.</p>
           </div>
 
-          <p class="avertissement-chunks">
-            Mesuré un chunk à la fois : retirer plusieurs chunks neutres ensemble n'est pas garanti sans effet. C'est ce que testent les trois méthodes de l'écran 4.
-          </p>
-        </div>
+          <script is:inline>
+            (() => {
+              const bloc = document.getElementById("onglets-methodes");
+              if (!bloc) return;
+              const onglets = [...bloc.querySelectorAll("[role=tab]")];
+              const choisir = (cible, focus) => {
+                onglets.forEach((o) => {
+                  const actif = o === cible;
+                  o.setAttribute("aria-selected", actif ? "true" : "false");
+                  o.tabIndex = actif ? 0 : -1;
+                  bloc.querySelector("#" + o.getAttribute("aria-controls")).hidden = !actif;
+                });
+                if (focus) cible.focus();
+              };
+              onglets.forEach((o, i) => {
+                o.addEventListener("click", () => choisir(o, false));
+                o.addEventListener("keydown", (e) => {
+                  const pas = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+                  if (!pas) return;
+                  e.preventDefault();
+                  choisir(onglets[(i + pas + onglets.length) % onglets.length], true);
+                });
+              });
+            })();
+          </script>
 
-        <script is:inline>
-          (() => {
-            const ecran = document.getElementById("ecran-3");
-            const zone = ecran?.querySelector('[data-zone="sans-neutres"]');
-            const barre = zone?.querySelector('[data-barre="sans-neutres"]');
-            const btn = ecran?.querySelector(".btn-retirer");
-            const libelle = btn?.querySelector(".btn-retirer-texte");
-            const etats = ecran ? ecran.querySelectorAll(".etat-barre-chunks") : [];
-            if (!zone || !barre || !btn || !libelle || etats.length !== 2) return;
-            const reduit = window.matchMedia("(prefers-reduced-motion: reduce)");
-            let timer;
-            const cacher = (v) => { zone.hidden = v; barre.hidden = v; };
-            btn.hidden = false;
-            const basculer = () => {
-              clearTimeout(timer);
-              const ouvert = btn.getAttribute("aria-pressed") !== "true";
-              btn.setAttribute("aria-pressed", String(ouvert));
-              libelle.textContent = ouvert ? "Remettre les neutres" : "Retirer les neutres";
-              etats[0].hidden = ouvert; etats[1].hidden = !ouvert;
-              if (!ouvert) { barre.dataset.rempli = "false"; timer = reduit.matches ? cacher(true) : setTimeout(() => cacher(true), 700); return; }
-              cacher(false);
-              if (reduit.matches) { barre.dataset.rempli = "true"; return; }
-              void barre.offsetWidth;
-              requestAnimationFrame(() => { if (btn.getAttribute("aria-pressed") === "true") barre.dataset.rempli = "true"; });
-            };
-            btn.addEventListener("click", basculer);
-            window.addEventListener("keydown", (e) => {
-              if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === "n" && !(e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) basculer();
-            });
-          })();
-        </script>
+          <a href="#ecran-4" class="suite-ecran">
+            <span class="suite-etiquette">Suite</span>
+            <span class="suite-question">{SUITES[3]}</span>
+            <span class="suite-fleche" aria-hidden="true">↓</span>
+            <kbd class="touche">4</kbd>
+          </a>
+        </div>
       </section>
 
       <section id="ecran-4" class="ecran">
+        <div class="conteneur">
+          <h2 class="titre-ecran">
+            <span class="surligne">Moins de tokens, quelle qualité ?</span>
+          </h2>
+          <p class="sous-titre-ecran">
+            En envoyant {gainMin} % à {gainMax} % de tokens en moins, chaque méthode change au plus {maxChangementsMethode} notes sur {totalQuestions}, alors que deux exécutions de l'agent de base en changent {bruitBase}.
+          </p>
+          <p class="ligne-prudence">
+            {
+              bruitBase !== null && (
+                <span class="bulle bulle-prudence" tabindex="0">
+                  ? Lire avec prudence
+                  <span class="bulle-texte" role="tooltip">
+                    Deux exécutions complètes de l'agent de base diffèrent sur {bruitBase} questions sur {totalQuestions}{moyenneBaseFormatee !== null && ` alors que leur note moyenne est identique (${moyenneBaseFormatee})`} ; rejouer deux fois le même prompt d'une étape en change déjà {methode.bruit_repetition.notes_differentes}.
+                  </span>
+                </span>
+              )
+            }
+            <span class="indice-survol"><span class="geste-souris">Survole</span><span class="geste-tactile">Touche</span> un nom de méthode pour son détail.</span>
+          </p>
+
+          <div class="cadre-coins cadre-resultats">
+            <table class="tableau-resultats">
+              <caption class="sr-seulement">Tokens de prompt et note moyenne du juge, par méthode, face à l'agent de base</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Méthode</th>
+                  <th scope="col">Tokens de prompt <span class="unite-colonne">(agent de base = 100 %)</span></th>
+                  <th scope="col">Note moyenne du juge <span class="unite-colonne">(échelle de 0 à 1)</span></th>
+                  <th scope="col">Notes identiques</th>
+                </tr>
+              </thead>
+              <tbody>
+                {
+                  lignesResultats.map((ligne) => (
+                    <tr class="ligne-resultat" data-politique={ligne.politique}>
+                      <th scope="row">
+                        <a href="#ecran-5" class="bulle nom-methode-ligne">
+                          {ligne.glyphe && <span class="marqueur-methode" aria-hidden="true">{ligne.glyphe} </span>}{ligne.nom}
+                          <span class="bulle-texte" role="tooltip">{ligne.detail}</span>
+                        </a>
+                      </th>
+                      <td data-label="Tokens de prompt">
+                        <div class="barre-valeur" data-type="tokens">
+                          <span class="remplissage" style={`width: ${ligne.pctTokens.toFixed(1)}%`}></span>
+                        </div>
+                        <span class="valeur-barre">{ligne.deltaFormate}</span>
+                      </td>
+                      <td data-label="Note moyenne du juge">
+                        <div class="barre-valeur" data-type="note">
+                          <span class="remplissage" style={`width: ${(ligne.note * 100).toFixed(1)}%`}></span>
+                        </div>
+                        <span class="valeur-barre">{formaterNote(ligne.note)}</span>
+                      </td>
+                      <td class="cellule-identiques" data-label="Notes identiques">
+                        {ligne.notesIdentiques === null ? "référence" : `${ligne.notesIdentiques} sur ${totalQuestions}`}
+                      </td>
+                    </tr>
+                  ))
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pied-resultats">
+            <p class="mention-ref">
+              <span class="puce-ref" />
+              Comparaison appariée sur {totalQuestions} questions face à l'agent de base.
+            </p>
+            <a href="#ecran-5" class="suite-ecran">
+              <span class="suite-etiquette">Suite</span>
+              <span class="suite-question">{SUITES[4]}</span>
+              <span class="suite-fleche" aria-hidden="true">↓</span>
+              <kbd class="touche">5</kbd>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section id="ecran-5" class="ecran">
         <div class="conteneur">
           <h2 class="titre-ecran">
             <span class="surligne">Ce que chaque méthode fait perdre</span>
@@ -881,8 +936,6 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
             Pour chaque méthode, les questions où le juge a changé sa note par rapport à l'agent de base. Une baisse est un coût ; une hausse est un gain. Avec seulement {totalQuestions} questions, ces écarts restent des observations, pas des lois.
           </p>
 
-          <GrapheAgent maxTours={projet.agent.max_tours} />
-
           <div class="grille-fiches">
             {
               cartesPolitiques.map((carte) => (
@@ -890,33 +943,6 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
                   <div class="nom-politique">
                     <span class="marqueur-methode" aria-hidden="true">{carte.glyphe}</span>
                     <span>{carte.nom}</span>
-                  </div>
-                  
-
-                  <div
-                    class="mini-schema-agent"
-                    data-politique={carte.politique}
-                    role="img"
-                    aria-label={carte.schema.ariaLabel}
-                  >
-                    <div class="rangee-mini-schema">
-                      <span class="pastille-mini">planifier</span>
-                      <span class="fleche-mini" aria-hidden="true">→</span>
-                      <span class="pastille-mini">récupérer</span>
-                      <span class="fleche-mini" aria-hidden="true">→</span>
-                      {
-                        carte.schema.fusionnee ? (
-                          <span class="pastille-mini pastille-mini-fusion">évaluer + répondre</span>
-                        ) : (
-                          <>
-                            <span class="pastille-mini pastille-mini-filtre">évaluer</span>
-                            <span class="fleche-mini" aria-hidden="true">→</span>
-                            <span class="pastille-mini">répondre</span>
-                          </>
-                        )
-                      }
-                    </div>
-                    <span class="etiquette-mini-schema">{carte.schema.etiquette}</span>
                   </div>
 
                   <p class="bilan-fiche">
@@ -931,7 +957,7 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
                             {ch.sens === "baisse" ? "▼" : "▲"}
                           </span>
                           <span class="notes-changement">
-                            {ch.qid} : {ch.avant} → {ch.apres}
+                            {libelleQuestion(ch.qid)} : {ch.avant} → {ch.apres}
                           </span>
                           <span class="appels-changement">
                             appels : {ch.appelsAvant} → {ch.appelsApres}
@@ -941,7 +967,7 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
                             href={ch.traceUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            aria-label={`Trace Langfuse de la question ${ch.qid}`}
+                            aria-label={`Trace Langfuse de la question ${libelleQuestion(ch.qid)}`}
                           >
                             trace
                           </a>
@@ -956,16 +982,22 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
               ))
             }
           </div>
+          <a href="#ecran-6" class="suite-ecran">
+            <span class="suite-etiquette">Suite</span>
+            <span class="suite-question">{SUITES[5]}</span>
+            <span class="suite-fleche" aria-hidden="true">↓</span>
+            <kbd class="touche">6</kbd>
+          </a>
         </div>
       </section>
 
-      <section id="ecran-5" class="ecran">
+      <section id="ecran-6" class="ecran">
         <div class="conteneur">
           <h2 class="titre-ecran">
             <span class="surligne">Les preuves, question par question</span>
           </h2>
           <p class="intro-ecran">
-            Chaque case est une réponse de l'agent notée par le juge : {lignesPreuves.length} séries de mesures sur {totalQuestions} questions, soit {totalCasesPreuves} réponses. Un cadre noir épais signale une note différente de celle de l'agent de base de la même série. Clique sur une case pour ouvrir la trace Langfuse de la réponse.
+            Chaque case est une réponse de l'agent notée par le juge : {lignesPreuves.length} séries de mesures sur {totalQuestions} questions, soit {totalCasesPreuves} réponses. Un cadre noir épais signale une note différente de celle de l'agent de base de la même série. <span class="geste-souris">Survole</span><span class="geste-tactile">Touche</span> un nom de série pour son détail, clique sur une case pour ouvrir la trace Langfuse de la réponse.
           </p>
 
           <div class="cadre-coins cadre-preuves">
@@ -978,7 +1010,7 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
                     {
                       results.questions.map((q) => (
                         <th scope="col" class="entete-question" title={q.question}>
-                          {q.qid.replace(/^m/, "")}
+                          {libelleQuestion(q.qid)}
                         </th>
                       ))
                     }
@@ -988,12 +1020,8 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
                   {
                     lignesPreuves.map((ligne) => (
                       <tr>
-                        <th scope="row" class="entete-serie">
-                          <span class="nom-serie">{ligne.glyphe && <span class="marqueur-methode" aria-hidden="true">{ligne.glyphe} </span>}{ligne.nom}</span>
-                          {ligne.sousLibelle && <span class="sous-serie">{ligne.sousLibelle}</span>}
-                          <span class="bilan-serie">
-                            {ligne.bilan.juste} justes · {ligne.bilan.partiel} partielles · {ligne.bilan.faux} fausses
-                          </span>
+                        <th scope="row" class="entete-serie" title={`${ligne.nom}${ligne.sousLibelle ? " (" + ligne.sousLibelle + ")" : ""} : ${ligne.bilan.juste} justes, ${ligne.bilan.partiel} partielles, ${ligne.bilan.faux} fausses`}>
+                          <span class="nom-serie">{ligne.glyphe && <span class="marqueur-methode" aria-hidden="true">{ligne.glyphe} </span>}{ligne.nomCourt}</span>
                         </th>
                         {ligne.cases.map((c) => (
                           <td>
@@ -1004,8 +1032,8 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
                               href={c.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              aria-label={`Trace Langfuse de la question ${c.qid}, ${ligne.nom} : note ${c.note}`}
-                              title={`${c.qid} : ${c.note}`}
+                              aria-label={`Trace Langfuse de la question ${c.libelle}, ${ligne.nom} : note ${c.note}`}
+                              title={`${c.libelle}, ${ligne.nomCourt} : ${c.note}`}
                             />
                           </td>
                         ))}
@@ -1024,23 +1052,35 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
             <li class="entree-legende-chunk"><span class="pastille-note" data-note="juste" data-differe="true" aria-hidden="true" /><span>note différente de l'agent de base</span></li>
           </ul>
 
+          <div class="pied-ligne">
           {
             bruitBase !== null && (
               <p class="alerte-bruit">
-                Pour lire cette grille : les lignes « mesure 1 » et « mesure 2 » sont deux exécutions complètes du même agent de base. Elles diffèrent sur {bruitBase} questions sur {totalQuestions}, alors que chaque méthode change au plus {maxChangementsMethode} notes par rapport à sa référence.
+                Pour lire cette grille : les lignes « Base 1 » et « Base 2 » sont deux exécutions complètes du même agent de base. Elles diffèrent sur {bruitBase} questions sur {totalQuestions}, alors que chaque méthode change au plus {maxChangementsMethode} notes par rapport à sa référence.
               </p>
             )
           }
+          <a href="#ecran-7" class="suite-ecran">
+            <span class="suite-etiquette">Suite</span>
+            <span class="suite-question">{SUITES[6]}</span>
+            <span class="suite-fleche" aria-hidden="true">↓</span>
+            <kbd class="touche">7</kbd>
+          </a>
+          </div>
         </div>
       </section>
 
-      <section id="ecran-6" class="ecran">
+      <section id="ecran-7" class="ecran">
         <div class="conteneur">
           <h2 class="titre-ecran">
-            <span class="surligne">Méthode et limites</span>
+            <span class="surligne">Méthode, limites et conclusion</span>
           </h2>
           <p class="intro-ecran">
             Ce qui rend les mesures crédibles, et ce qu'elles ne permettent pas de conclure.
+          </p>
+          <p class="conclusion-ecran">
+            <span class="resultat-etiquette">En bref</span>
+            {methodeSansPerte && `${methodeSansPerte.nom} garde la même note moyenne que l'agent de base (${methodeSansPerte.noteFormatee}) avec ${methodeSansPerte.gainFormate} % de tokens en moins. `}Avec {totalQuestions} questions, on mesure un gain de tokens ; on ne démontre pas l'absence de perte de qualité.
           </p>
 
           <div class="grille-methode">
@@ -1054,7 +1094,7 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
                   Une comparaison appariée : chaque méthode est comparée à l'agent de base sur les mêmes {totalQuestions} questions.
                 </li>
                 <li>
-                  Un chunk à la fois : chacun des {results.chunks.retraits.length} retraits de l'écran 3 enlève un seul chunk, puis rejoue la réponse.
+                  Un chunk à la fois : chacun des {results.chunks.retraits.length} retraits du constat sur les chunks enlève un seul chunk, puis rejoue la réponse.
                 </li>
                 <li>
                   Un bruit mesuré, de deux façons : rejouer deux fois le même prompt d'une étape change la note sur {methode.bruit_repetition.notes_differentes} questions sur {methode.bruit_repetition.questions} ; deux exécutions complètes de l'agent de base diffèrent sur {bruitBase} questions sur {totalQuestions}.
@@ -1082,12 +1122,15 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
                   Un seul juge, lui-même un modèle de langage, calibré sur peu de notes humaines : il peut se tromper.
                 </li>
                 <li>
-                  Les gains sont comptés en tokens de prompt (le texte envoyé au modèle), pas en temps de réponse ni en facture réelle.
+                  Les gains sont comptés en tokens de prompt (le texte envoyé au modèle), pas en temps de réponse.
                 </li>
               </ul>
             </article>
           </div>
 
+          <p class="liens-projet">
+            Chaque réponse notée est consultable dans Langfuse (outil d'observation des appels du modèle) : bouton « Liste des questions » en haut à droite.
+          </p>
           <p class="liens-projet">
             Code, données et pistes abandonnées :{" "}
             <a href="https://github.com/mathis-tl/context-lab" target="_blank" rel="noopener noreferrer">dépôt GitHub du projet</a>.
@@ -1098,11 +1141,26 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
 
     <script is:inline>
       (() => {
+        const panneau = document.getElementById("panneau-questions");
+        const ouvrir = document.getElementById("btn-liste-questions");
+        const fermer = document.getElementById("btn-fermer-panneau");
+        if (panneau && ouvrir && fermer && typeof panneau.showModal === "function") {
+          ouvrir.hidden = false;
+          ouvrir.addEventListener("click", () => panneau.showModal());
+          fermer.addEventListener("click", () => panneau.close());
+          panneau.addEventListener("click", (e) => {
+            const r = panneau.getBoundingClientRect();
+            if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) panneau.close();
+          });
+        }
+      })();
+      (() => {
         const reduit = window.matchMedia("(prefers-reduced-motion: reduce)");
         window.addEventListener("keydown", (event) => {
+          if (document.querySelector("dialog[open]")) return;
           if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
           if (event.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
-          if (event.key >= "1" && event.key <= "6") {
+          if (event.key >= "1" && event.key <= "7") {
             const cible = document.getElementById(`ecran-${event.key}`);
             if (cible) {
               event.preventDefault();

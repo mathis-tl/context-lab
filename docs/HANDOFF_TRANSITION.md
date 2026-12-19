@@ -1,11 +1,12 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-19 (nuit) : `m6-ecran1-retours` : écran 1 retravaillé, composant `IconeGithub.astro`, 3 tests ajoutés (`test_site_texte_noir`, `test_site_lien_github`, extension de `test_site_ecran1_texte`), 7 `.cadre-coins` au lieu de 9.
+Mis à jour : 2026-12-19 (M6-F) : `m6-fil-conducteur` : 7 correctifs d'audit pré-production hors Vercel (meta/favicon SVG carré, `overflow-x: clip` + scroll-snap vérifié, mobile ≤ 760/600/520 px, garde `dialog[open]` + `getBoundingClientRect`, mascotte sans `rx`, Base 1/2, geste tactile) ; 489 tests verts (`check.sh`) ; `SW=1366`, `SW=500`, hauteurs 626/718/631/629/510/569/639 px ; non commité.
 
 
 
 ## 1. Ce qui s'est passé
 
+• **M6-F (`m6-fil-conducteur`, 19/12) :** 7 correctifs d'audit (`index.astro`, `global.css`, `Mascotte.astro`), 7 nouveaux tests + 2 adaptés dans `tests/test_site.py` (`489 passed`). Sondes Chrome headless : `SW=1366` (avant 1552), `SW=500` (avant 805 ; substitut 390 px), H2 scroll-snap intact (`sy=1560 ot=1560`), hauteurs ≤ 780 px.
 • **M6-E5 (`m6-ecran5`, 19/12, codé par l'architecte à la demande de Mathis) :** `#ecran-5` : `table.grille-preuves` (5 séries × 30 questions, liens Langfuse), légende, paragraphe `.alerte-bruit` (`bruitBase`). Découverte : les deux runs `aucune` diffèrent sur 9 questions sur 30, plus que chaque méthode (2, 5, 2).
 • **M6-E6 (`m6-ecran5`, 19/12) :** `#ecran-6` en 2 cadres (comment on mesure / ce qu'on ne peut pas conclure) ; `_construire_methode` ajoute `calibration` (M2, M3) et `bruit_repetition` (3 questions sur 30) à `results.json`. Plus aucune `carte-a-venir`.
 • **M6-E4 (`m6-ecran4`, 19/12) :** remplacement de `carte-a-venir` dans `#ecran-4` par `.grille-fiches` (3 `article.carte.fiche-methode`, 3 colonnes >= 1100 px / 1 en dessous, 0 `<script>`), mini-schémas CSS (`SCHEMA_METHODES`), bilans (`2/0`, `4/1`, `1/1`) et changements calculés depuis `results.json` (`9` liens Langfuse au build, `8` `.cadre-coins` et `2` `carte-a-venir`), section à `900 px` (`566,4 px` de contenu à `1440 x 900`), `33` tests verts (`tests/test_site.py`).
