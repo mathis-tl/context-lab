@@ -317,3 +317,5 @@
 • **Limite H9 (rendu visuel) :** non testable automatiquement ; validé visuellement par Mathis via `npm run dev`.
 
 > **Cadres validés par Mathis le 19/12 :** cadre fin à équerres épaisses (`cadre-coins`) et contour épais avec ombre dure coexistent ; coins carrés partout.
+
+• **Partie Vercel (architecte, 19/12) :** projet `contextlab` déjà réglé (Root Directory `site`, preset Astro, `npm ci` / `npm run build`, sortie `dist`) et non relié à Git : les déploiements partent de la CLI, depuis la racine du dépôt, donc ni `vercel.json` ni option « fichiers hors racine » ne sont nécessaires tant que Git n'est pas branché (s'il l'est un jour, activer « Include source files outside of the Root Directory » pour que `data/site/results.json` reste lu). `og:url` et `og:image` pointent vers `https://contextlab.vercel.app/` (image `site/public/og.png`, 1200x630, carte sans chiffre) ; `twitter:card` = `summary_large_image`. Test : `test_site_meta_partage`.
