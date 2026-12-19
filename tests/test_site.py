@@ -1558,3 +1558,48 @@ def test_site_regle_couleurs() -> None:
     espacement = int(re.search(r"\.grille-preuves\s*\{[^}]*border-spacing:\s*(\d+)px", css, re.DOTALL).group(1))
     case = (largeur_table - colonne_series) / 30 - espacement
     assert case >= 24, f"Case de la grille trop petite : {case:.1f} px (minimum 24 px)"
+
+
+def test_site_bruit_mesure() -> None:
+    """Vérifie la décision « bruit de mesure » : encadré écran 2, vocabulaire unique, valeurs calculées.
+
+    Entrée : aucun paramètre.
+    Comment : recalcule depuis data/site/results.json (a) le nombre de questions dont la note
+        diffère entre les deux exécutions complètes de l'agent de base (9), (b) leurs notes
+        moyennes (0,700 chacune, à 1e-9 près avec le barème juste 1, partiel 0,5, faux 0),
+        (c) le maximum de notes changées par une méthode (5) et le bruit de rejeu (3) ; vérifie
+        que l'encadré .alerte-bruit est dans #ecran-2 (colonne du graphique) et lit
+        bruitBase, moyenneBaseFormatee, maxChangementsMethode et methode.bruit_repetition ;
+        que #ecran-5 et #ecran-6 emploient « exécutions complètes » ou « mesure 1 » et plus les
+        anciennes formulations « lignes 1 et 3 » et « Point d'honnêteté ».
+    Sortie : None (lève AssertionError si une valeur ou une formulation diverge).
+    """
+    results = json.loads((ROOT / "data" / "site" / "results.json").read_text(encoding="utf-8"))
+    bases = [r for r in results["runs"] if r["politique"] == "aucune"]
+    assert len(bases) == 2
+    a, b = (r["run"] for r in bases)
+    bruit = sum(1 for q in results["questions"] if q["runs"][a]["note"] != q["runs"][b]["note"])
+    assert bruit == 9
+    bareme = {"juste": 1.0, "partiel": 0.5, "faux": 0.0}
+    moyennes = [sum(bareme[k] * v for k, v in r["notes"].items()) / sum(r["notes"].values()) for r in bases]
+    assert all(abs(m - 0.7) < 1e-9 for m in moyennes), moyennes
+    changements = []
+    for paire in results["paires"]:
+        changements.append(
+            sum(1 for q in results["questions"] if q["runs"][paire["run"]]["note"] != q["runs"][paire["reference"]]["note"])
+        )
+    assert max(changements) == 5 and max(changements) <= bruit
+    assert results["methode"]["bruit_repetition"]["notes_differentes"] == 3
+
+    sections = _extraire_sections(INDEX_ASTRO.read_text(encoding="utf-8"))
+    e2, e5, e6 = sections["ecran-2"], sections["ecran-5"], sections["ecran-6"]
+    assert "alerte-bruit" in e2 and "Lire avec prudence" in e2
+    for expr in ("bruitBase", "moyenneBaseFormatee", "maxChangementsMethode", "methode.bruit_repetition"):
+        assert expr in e2, f"Expression {expr!r} absente de #ecran-2"
+    assert e2.index("legende-graphique") < e2.index("alerte-bruit"), "L'encadré doit suivre la légende du graphique"
+    assert "exécutions complètes" in e5 and "mesure 1" in e5
+    assert "exécutions complètes" in e6
+    for ancien in ("lignes 1 et 3", "Point d'honnêteté"):
+        assert ancien not in e5 + e6, f"Ancienne formulation {ancien!r} encore présente"
+    for e in (e2, e5, e6):
+        assert not re.search(r"\baucune\b", re.sub(r"\{[^}]*\}", "", e), re.IGNORECASE)

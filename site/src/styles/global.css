@@ -1478,6 +1478,7 @@ main {
 .alerte-bruit {
   margin: 0.9rem 0 0;
   max-width: 78ch;
+  box-sizing: border-box;
   padding: 0.65rem 0.9rem;
   font-size: 0.92rem;
   background: #ffffff;
@@ -1535,4 +1536,11 @@ main {
 .liens-projet a {
   color: var(--ink);
   font-weight: 700;
+}
+
+.colonne-graphique .alerte-bruit {
+  margin: 0.4rem 0 0;
+  padding: 0.55rem 0.8rem;
+  font-size: 0.82rem;
+  line-height: 1.4;
 }

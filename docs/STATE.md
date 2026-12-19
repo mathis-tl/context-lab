@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-19 (soir) : audit UX/UI et de compréhension faits (rapports dans `.agent-work/`) ; branche `m6-couleurs` : règle « un sens par couleur » (méthodes en marqueurs noirs, notes avec symboles), PR à valider par Mathis ; restent le graphe complet de l'agent, le bruit de mesure à l'écran 2, puis les corrections écran par écran.
+Mis à jour : 2026-12-19 (soir) : règle de couleurs fusionnée (PR #30) ; branche `m6-bruit` : encadré « Lire avec prudence » à l'écran 2 et vocabulaire unique « exécution complète » / « rejeu » (écrans 5 et 6) ; reste le graphe complet de l'agent (écran 4) puis les corrections écran par écran.
 
 
 

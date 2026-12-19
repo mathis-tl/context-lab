@@ -222,6 +222,12 @@
 
 • **Écarté volontairement :** « coût Langfuse théorique contre coût réel nul » (aucune source chiffrée trouvée dans les fichiers du dépôt) ; liste détaillée des pistes abandonnées (renvoi vers `docs/PISTES_ABANDONNEES.md` par le dépôt).
 
+### Bruit de mesure (décision du 19/12 soir)
+
+• **Deux bruits distincts, deux mots :** une « exécution complète » est l'agent de base rejoué sur les 30 questions (deux existent : 9 questions sur 30 reçoivent une note différente, pour la même note moyenne `0,700`) ; un « rejeu » est le même prompt d'une étape rejoué deux fois (M4b : 3 questions sur 30). Aucune valeur en dur : `bruitBase`, `moyenneBaseFormatee`, `maxChangementsMethode` (5) et `methode.bruit_repetition` sont calculés au build depuis `results.json`.
+
+• **Où :** encadré « Lire avec prudence » à l'écran 2 (colonne du graphique, sous la légende), phrase d'explication sous la grille de l'écran 5, deux lignes de l'écran 6. Formulation : « chaque méthode change au plus 5 notes », jamais « aucune méthode » (le mot « aucune » est réservé au contrôle `test_site_reference_renommee`). Test : `test_site_bruit_mesure`.
+
 ### Tests et limites assumées
 
 • **Écran 1, Le projet (« Le projet : un agent et son banc d'essai ») :** `site/src/pages/index.astro` choisit au build `qidDemo` (max de retraits dans `results.chunks.retraits`, première en cas d'égalité), `blocsDemo`, `questionDemo` et `noteRef` (run `politique === "aucune"`). Le cadre `article.cadre-coins.schema-projet` (`h3.sr-seulement`, `ol.pas-schema` 4 colonnes / 2×2 sous `800 px`, flèches `→` en CSS) affiche : 1) « Le règlement » (pile de feuilles → 12 barres représentatives), 2) « L'agent » (4 pastilles `planifier → récupérer (k chunks) → évaluer → répondre`), 3) « Le contexte reçu » (`blocsDemo` en `.bloc-schema`), 4) « Le banc d'essai » (retrait des `neutre` en `flex-grow` + `note du juge : {noteRef}`), puis `questionDemo` tronquée à 2 lignes (`title` complet). Script inline `<= 15` lignes (`IntersectionObserver`, seuil `0,5`, une fois) posant `data-lecture="true"` ; état final visible sans JS ou sous `prefers-reduced-motion: reduce`. Hauteur mesurée à `1440 x 900` : section `900 px`, schéma `140,8 px`.

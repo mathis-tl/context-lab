@@ -158,6 +158,16 @@ const calibrationM3 = methode.calibration.find((c) => c.jeu === "M3");
 if (!calibrationM2 || !calibrationM3) {
   throw new Error("Calibration M2 ou M3 absente de results.methode");
 }
+const BAREME_NOTES: Record<string, number> = { juste: 1, partiel: 0.5, faux: 0 };
+const moyennesBase = runsBase.map((r) => {
+  const n = r.notes as Record<string, number>;
+  const total = n.juste + n.partiel + n.faux;
+  return (n.juste * BAREME_NOTES.juste + n.partiel * BAREME_NOTES.partiel + n.faux * BAREME_NOTES.faux) / total;
+});
+const moyenneBaseFormatee = moyennesBase.length >= 2 && moyennesBase.every((m) => Math.abs(m - moyennesBase[0]) < 1e-9)
+  ? moyennesBase[0].toLocaleString("fr-FR", { minimumFractionDigits: 3 })
+  : null;
+const maxChangementsMethode = Math.max(...cartesPolitiques.map((c) => c.changements.length));
 const totalCasesPreuves = lignesPreuves.reduce((somme, l) => somme + l.cases.length, 0);
 
 const X_MIN = 50;
@@ -644,6 +654,14 @@ const barresReglement = Array.from({ length: 12 });
               <p class="legende-graphique">
                 Sur le graphique, un déplacement vers la gauche est un gain de tokens ; un point plus bas que la référence est une perte de qualité mesurée par le juge (un cran de grille = 1 question sur 30).
               </p>
+
+              {
+                bruitBase !== null && (
+                  <aside class="alerte-bruit" aria-label="Lire avec prudence">
+                    <strong>Lire avec prudence.</strong> Deux exécutions complètes de l'agent de base sur les mêmes {totalQuestions} questions donnent des notes différentes sur {bruitBase} questions{moyenneBaseFormatee !== null && ` (note moyenne identique : ${moyenneBaseFormatee})`}. Chaque méthode change au plus {maxChangementsMethode} notes : ces écarts ne sont pas plus grands que le bruit de mesure. Rejouer deux fois le même prompt d'une étape en change déjà {methode.bruit_repetition.notes_differentes}.
+                  </aside>
+                )
+              }
             </div>
           </div>
 
@@ -968,7 +986,7 @@ const barresReglement = Array.from({ length: 12 });
           {
             bruitBase !== null && (
               <p class="alerte-bruit">
-                Point d'honnêteté : deux mesures de l'agent de base (lignes 1 et 3) donnent des notes différentes sur {bruitBase} questions sur {totalQuestions}. C'est plus que les notes changées par chaque méthode ({cartesPolitiques.map((c) => c.changements.length).join(", ")}) : ces écarts sont à lire avec prudence.
+                Pour lire cette grille : les lignes « mesure 1 » et « mesure 2 » sont deux exécutions complètes du même agent de base. Elles diffèrent sur {bruitBase} questions sur {totalQuestions}, alors que chaque méthode change au plus {maxChangementsMethode} notes par rapport à sa référence.
               </p>
             )
           }
@@ -998,7 +1016,7 @@ const barresReglement = Array.from({ length: 12 });
                   Un chunk à la fois : chacun des {results.chunks.retraits.length} retraits de l'écran 3 enlève un seul chunk, puis rejoue la réponse.
                 </li>
                 <li>
-                  Un bruit mesuré : rejouer deux fois le même prompt change la note sur {methode.bruit_repetition.notes_differentes} questions sur {methode.bruit_repetition.questions}.
+                  Un bruit mesuré, de deux façons : rejouer deux fois le même prompt d'une étape change la note sur {methode.bruit_repetition.notes_differentes} questions sur {methode.bruit_repetition.questions} ; deux exécutions complètes de l'agent de base diffèrent sur {bruitBase} questions sur {totalQuestions}.
                 </li>
               </ul>
             </article>
@@ -1012,7 +1030,7 @@ const barresReglement = Array.from({ length: 12 });
                 {
                   bruitBase !== null && (
                     <li>
-                      Le bruit dépasse les écarts : deux mesures de l'agent de base diffèrent sur {bruitBase} questions, alors que les méthodes changent {cartesPolitiques.map((c) => c.changements.length).join(", ")} notes.
+                      Le bruit est du même ordre que les écarts : chaque méthode change au plus {maxChangementsMethode} notes, alors que deux exécutions de l'agent de base en changent {bruitBase}.
                     </li>
                   )
                 }
