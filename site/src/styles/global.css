@@ -82,6 +82,36 @@ main {
   box-shadow: 2px 2px 0 var(--ink);
 }
 
+.marque-groupe {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.lien-github {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  color: var(--ink);
+  background: #ffffff;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--rayon);
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.lien-github:hover,
+.lien-github:focus-visible {
+  background: var(--highlight);
+  transform: translate(-1px, -1px);
+}
+
+.lien-github:focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 3px;
+}
+
 .nav-ecrans {
   display: flex;
   align-items: center;
@@ -207,7 +237,7 @@ main {
   margin: 0 0 0.4rem;
   font-size: 1rem;
   font-weight: 400;
-  max-width: 68ch;
+  max-width: none;
   color: var(--ink);
   line-height: 1.42;
 }
@@ -238,11 +268,7 @@ main {
 }
 
 #ecran-1 .grille-definitions {
-  margin-bottom: 0.5rem;
-}
-
-#ecran-1 .carte-definition {
-  padding: 0.55rem 0.9rem;
+  margin-bottom: 0.8rem;
 }
 
 .schema-projet {
@@ -254,7 +280,7 @@ main {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr) minmax(0, 1fr) minmax(0, 1fr);
   gap: 1.35rem;
 }
 
@@ -351,11 +377,12 @@ main {
 }
 
 .visuel-agent {
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0.18rem;
 }
 
 .pastille-agent {
+  white-space: nowrap;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
@@ -438,23 +465,27 @@ main {
 
 .legende-pas {
   margin: 0;
-  font-size: 0.74rem;
+  font-size: 0.78rem;
   line-height: 1.25;
-  color: var(--muted);
+  color: var(--ink);
 }
 
-.question-demo {
-  margin: 0.4rem 0 0;
-  padding-top: 0.32rem;
-  border-top: 1px solid rgba(29, 29, 27, 0.14);
-  font-size: 0.76rem;
-  line-height: 1.28;
-  color: var(--muted);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+.question-exemple {
+  margin: 0 0 0.45rem;
+  font-size: 1.02rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.question-exemple-etiquette {
+  display: block;
+  margin-bottom: 0.1rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink);
 }
 
 .schema-projet[data-lecture="attente"] .pas-schema > li,
@@ -505,35 +536,27 @@ main {
 
 .grille-definitions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-  margin-bottom: clamp(1rem, 2.5vh, 1.5rem);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin: 0 0 clamp(1rem, 2.5vh, 1.5rem);
 }
 
-.carte-definition {
-  padding: 0.9rem 1.1rem;
+.definition {
+  min-width: 0;
 }
 
-.etiquette-clair {
-  display: inline-block;
-  font-size: 0.72rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--muted);
-  margin-bottom: 0.35rem;
-}
-
-.carte-definition h2 {
-  margin: 0 0 0.3rem;
+.definition dt {
+  margin: 0 0 0.15rem;
   font-size: 1rem;
   font-weight: 800;
+  color: var(--ink);
 }
 
-.carte-definition p {
+.definition dd {
   margin: 0;
   font-size: 0.92rem;
-  color: var(--muted);
+  line-height: 1.4;
+  color: var(--ink);
 }
 
 .grille-politiques {
@@ -564,7 +587,7 @@ main {
   margin: 0;
   font-size: 0.85rem;
   line-height: 1.4;
-  color: var(--muted);
+  color: var(--ink);
 }
 
 .marqueur-methode {
@@ -588,7 +611,7 @@ main {
 .sous-titre-delta {
   margin: 0;
   font-size: 0.82rem;
-  color: var(--muted);
+  color: var(--ink);
 }
 
 .ligne-identiques {
@@ -690,7 +713,7 @@ main {
   margin: 0 0 0.9rem;
   max-width: 66ch;
   font-size: 0.95rem;
-  color: var(--muted);
+  color: var(--ink);
 }
 
 .grille-resultats {
@@ -838,7 +861,7 @@ main {
   margin: 0;
   max-width: 74ch;
   font-size: 0.9rem;
-  color: var(--muted);
+  color: var(--ink);
 }
 
 /* --- Écran 3 : Pourquoi on peut alléger --- */
@@ -1012,7 +1035,7 @@ main {
   margin: 0;
   max-width: 72ch;
   font-size: 0.88rem;
-  color: var(--muted);
+  color: var(--ink);
   border-left: 3px solid var(--ink);
   padding-left: 0.85rem;
 }
@@ -1610,7 +1633,7 @@ main {
   margin: 0.45rem 0 0;
   max-width: 100ch;
   font-size: 0.85rem;
-  color: var(--muted);
+  color: var(--ink);
 }
 
 .legende-llm {
@@ -1620,4 +1643,10 @@ main {
   font-weight: 800;
   color: #ffffff;
   background: var(--ink);
+}
+
+/* Le libellé du bouton de version garde la même largeur dans les deux états. */
+.btn-version-texte {
+  display: inline-block;
+  min-width: 8.6em;
 }

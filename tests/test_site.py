@@ -252,11 +252,11 @@ def test_site_cadre_coins_css() -> None:
 
 
 def test_site_cadre_coins_usage() -> None:
-    """Vérifie H3 (M6-M2 / M6-S1 / M6-E4) : 9 .cadre-coins et 3 .carte-politique avec .carte dans index.astro.
+    """Vérifie H3 (M6-M2 / M6-S1 / M6-E4) : 7 .cadre-coins et 3 .carte-politique avec .carte dans index.astro.
 
     Entrée : aucun paramètre.
     Comment : analyse les attributs class= de index.astro et vérifie que
-        cadre-coins apparaît sur exactement 9 éléments (2 définitions + 1 schéma écran 1
+        cadre-coins apparaît sur exactement 7 éléments (1 schéma écran 1
         + 1 graphique écran 2 + 2 écran 3 + 1 grille écran 5 + 2 écran 6) et que les 3 éléments
         carte-politique conservent la classe carte.
     Sortie : None (lève AssertionError si le décompte diverge).
@@ -266,11 +266,11 @@ def test_site_cadre_coins_usage() -> None:
     classes_elements = [c.split() for c in re.findall(r'\bclass=["\']([^"\']+)["\']', contenu)]
 
     avec_cadre_coins = [cls for cls in classes_elements if "cadre-coins" in cls]
-    assert len(avec_cadre_coins) == 9, (
-        f"Attendu exactement 9 éléments avec cadre-coins, trouvé {len(avec_cadre_coins)}"
+    assert len(avec_cadre_coins) == 7, (
+        f"Attendu exactement 7 éléments avec cadre-coins, trouvé {len(avec_cadre_coins)}"
     )
-    assert sum(1 for cls in avec_cadre_coins if "carte-definition" in cls) == 2, (
-        "Les 2 cartes-definition doivent porter cadre-coins"
+    assert not any("definition" in cls for cls in avec_cadre_coins), (
+        "Les définitions de l'écran 1 n'ont plus de cadre"
     )
     assert sum(1 for cls in avec_cadre_coins if "carte-a-venir" in cls) == 0, (
         "Plus aucune carte-a-venir ne doit subsister (les 6 écrans sont réalisés)"
@@ -962,8 +962,8 @@ def test_site_ecran2_resultats() -> None:
     assert "carte-politique" not in e1, "carte-politique doit être retirée de #ecran-1"
     assert "btn-preuve" not in e1, "btn-preuve doit être retiré de #ecran-1"
     assert "pied-ecran-1" not in e1, "pied-ecran-1 doit être retiré de #ecran-1"
-    assert e1.count("carte-definition") == 2, (
-        f"Attendu 2 carte-definition dans #ecran-1, trouvé {e1.count('carte-definition')}"
+    assert "carte-definition" not in e1 and e1.count('class="definition"') == 3, (
+        "Attendu 3 définitions sans cadre (.definition) dans #ecran-1"
     )
     assert "schema-projet" in e1 and "carte-a-venir" not in e1, (
         "Le schéma animé .schema-projet doit remplacer .carte-a-venir dans #ecran-1"
@@ -1049,6 +1049,21 @@ def test_site_ecran1_texte() -> None:
     )
 
     results = json.loads((ROOT / "data" / "site" / "results.json").read_text(encoding="utf-8"))
+    source = (ROOT / "data" / "corpus" / "SOURCE.md").read_text(encoding="utf-8")
+    m_date = re.search(r'const REGLES_EN_VIGUEUR_DEPUIS = "([^"]+)";', index_txt)
+    assert m_date and f"**Entrée en vigueur :** {m_date.group(1)}" in source, "Date d'entrée en vigueur absente de SOURCE.md"
+    assert "International Football Association Board (IFAB)" in source
+    assert e1.count("{REGLES_EN_VIGUEUR_DEPUIS}") == 2 and "IFAB" in m_tech.group(2) and "IFAB" in m_simp.group(2)
+    assert e1.count("au moins deux passages du règlement (questions multi-étapes)") == 2
+    questions_m3 = json.loads((ROOT / "data" / "questions-m3.json").read_text(encoding="utf-8"))
+    assert len(questions_m3) == results["projet"]["questions"]["total"]
+    assert all(len(q["needs"]) >= 2 for q in questions_m3), "« au moins deux passages » doit valoir pour les 30 questions"
+    termes = re.findall(r"<dt>(.*?)</dt>", e1)
+    assert termes == ["Agent RAG ?", "Token ?", "Chunk ?"], termes
+    assert "En clair" not in e1 and "etiquette-clair" not in e1
+    tokens = [r["tokens"] for r in results["chunks"]["retraits"]]
+    assert (min(tokens), max(tokens)) == (194, 411), (min(tokens), max(tokens))
+    assert "{tokensChunkMin}" in e1 and "{tokensChunkMax}" in e1
     juge = results["projet"]["juge"]
     n_communes = int(juge["n_communes"])
     accord = float(juge["accord"])
@@ -1105,6 +1120,7 @@ def test_site_ecran1_bouton() -> None:
     assert 'aria-pressed="false"' in attrs, 'aria-pressed="false" manquant sur .btn-version'
     assert re.search(r"\bhidden\b", attrs), "Attribut hidden initial manquant sur .btn-version"
     assert "Version non-tech" in contenu, "Libellé « Version non-tech » manquant sur .btn-version"
+    assert '"Version tech"' in e1 and "Version technique" not in e1, "Le libellé alterné doit être « Version tech »"
     assert re.search(r'<kbd\b[^>]*class="touche"[^>]*>\s*T\s*</kbd>', contenu), (
         '<kbd class="touche">T</kbd> manquant dans .btn-version'
     )
@@ -1203,9 +1219,15 @@ def test_site_ecran1_schema_structure() -> None:
     assert "bloc-schema" in items[2] and "bloc-schema" in items[3], (
         "Les pas 3 et 4 doivent contenir les blocs .bloc-schema"
     )
-    assert "question-demo" in e1 and "title={questionDemo}" in e1, (
-        "Zone de légende partagée .question-demo avec title={questionDemo} manquante"
+    m_q = re.search(r'<p class="question-exemple">(.*?)</p>', e1, re.DOTALL)
+    assert m_q and "{questionDemo}" in m_q.group(1), "Question d'exemple .question-exemple manquante"
+    assert e1.index('class="question-exemple"') < e1.index('class="cadre-coins schema-projet"'), (
+        "La question d'exemple doit être au-dessus du cadre du schéma, pas dedans"
     )
+    assert "question-demo" not in e1 and "qidDemo" not in e1, "Aucun identifiant de question ne doit s'afficher"
+    for expr in ("nbUtilesDemo", "nbNeutresDemo", "blocsDemo.length"):
+        assert expr in items[2], f"Légende du pas 3 : {expr} manquant"
+    assert "chunks testés" not in e1
 
     e1_min = e1.lower()
     for interdit in ("68", "59", "5 chunks", "gemini", "m06"):
@@ -1698,3 +1720,66 @@ def test_site_graphe_agent_structure() -> None:
 
     css = GLOBAL_CSS.read_text(encoding="utf-8")
     assert re.search(r"\.graphe-agent-svg\s*\{[^}]*min-width:\s*760px", css, re.DOTALL)
+
+
+def _corps_regle_css(css: str, selecteur: str) -> str:
+    """Renvoie le corps de la règle CSS dont le sélecteur est exactement `selecteur`.
+
+    Entrée : css (str), contenu de global.css ; selecteur (str), par exemple ".intro-ecran".
+    Comment : cherche `selecteur {` en début de ligne puis renvoie le texte jusqu'à `}`.
+    Sortie : le corps de la règle (str) ; lève AssertionError si la règle n'existe pas.
+    """
+    m = re.search(r"(?m)^" + re.escape(selecteur) + r" \{([^}]*)\}", css)
+    assert m, f"Règle {selecteur} absente de global.css"
+    return m.group(1)
+
+
+def test_site_texte_noir() -> None:
+    """Vérifie que les textes de lecture sont en noir (--ink), jamais en gris (--muted).
+
+    Entrée : aucun paramètre.
+    Comment : pour chaque sélecteur de texte principal (introductions, définitions, légendes,
+        avertissement, mécanisme, question d'exemple, sous-titre des cartes), lit le corps de la
+        règle dans global.css et exige l'absence de var(--muted) ; le gris reste réservé au
+        secondaire (codes techniques, graduations), vérifié par la présence de --muted ailleurs.
+    Sortie : None (lève AssertionError si un texte principal reste gris).
+    """
+    css = GLOBAL_CSS.read_text(encoding="utf-8")
+    principaux = (
+        ".intro-ecran", ".definition dd", ".definition dt", ".legende-pas", ".legende-graphique",
+        ".avertissement-chunks", ".graphe-agent-legende", ".mecanisme", ".sous-titre-delta",
+        ".question-exemple", ".question-exemple-etiquette",
+    )
+    for sel in principaux:
+        corps = _corps_regle_css(css, sel)
+        assert "--muted" not in corps, f"{sel} est encore en gris"
+        assert "color: var(--ink)" in corps or "color" not in corps, f"{sel} n'est pas en noir"
+    assert "--muted" in _corps_regle_css(css, ".code-technique"), "Le gris doit rester pour le secondaire"
+
+
+def test_site_lien_github() -> None:
+    """Vérifie le lien GitHub cliquable avec logo dans la barre du haut de l'écran 1.
+
+    Entrée : aucun paramètre.
+    Comment : cherche dans #ecran-1, avant le titre principal, un <a class="lien-github"> vers
+        l'URL exacte du dépôt, avec target="_blank", rel="noopener noreferrer" et aria-label ;
+        vérifie que le composant IconeGithub est un SVG décoratif sans lien ni ressource externe ;
+        que le lien est de 24 px au moins (1,9rem) et a un style :focus-visible.
+    Sortie : None (lève AssertionError si une exigence manque).
+    """
+    e1 = _extraire_sections(INDEX_ASTRO.read_text(encoding="utf-8"))["ecran-1"]
+    m = re.search(r'<a\b([^>]*class="lien-github"[^>]*)>(.*?)</a>', e1, re.DOTALL)
+    assert m, "Lien .lien-github absent de #ecran-1"
+    attrs = m.group(1)
+    assert 'href="https://github.com/mathis-tl/context-lab"' in attrs
+    assert 'target="_blank"' in attrs and 'rel="noopener noreferrer"' in attrs
+    assert re.search(r'aria-label="[^"]+GitHub[^"]*"', attrs)
+    assert "<IconeGithub" in m.group(2)
+    assert e1.index("lien-github") < e1.index('class="titre-principal"')
+    icone = (SRC_DIR / "components" / "IconeGithub.astro").read_text(encoding="utf-8")
+    assert 'aria-hidden="true"' in icone and "<svg" in icone
+    assert "href" not in icone.split("---", 2)[2] and "http" not in icone.split("---", 2)[2]
+    css = GLOBAL_CSS.read_text(encoding="utf-8")
+    largeur = re.search(r"\.lien-github \{[^}]*width:\s*([\d.]+)rem", css)
+    assert largeur and float(largeur.group(1)) * 16 >= 24
+    assert ".lien-github:focus-visible" in css
