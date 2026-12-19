@@ -3,9 +3,9 @@
   --ink: #1d1d1b;
   --muted: #6b6b66;
   --highlight: #eef27c;
-  --pol-evaluer: #2f6bff;
-  --pol-fusion: #ff5a36;
-  --pol-fusion-2: #12a36b;
+  --pol-evaluer: #e5352b;
+  --pol-fusion: #12a36b;
+  --pol-fusion-2: #1d1d1b;
   --ref: #8a8a85;
   --ombre: 4px 4px 0 var(--ink);
   --rayon: 0;
@@ -382,7 +382,120 @@ main {
   vertical-align: middle;
 }
 
-/* --- Écrans 2 à 6 (cadres « À venir ») --- */
+/* --- Écran 2 : Qualité contre tokens --- */
+.titre-ecran {
+  margin: 0 0 0.7rem;
+  font-size: clamp(1.5rem, 3vw, 2.35rem);
+  line-height: 1.22;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+}
+
+.intro-ecran {
+  margin: 0 0 1.25rem;
+  max-width: 66ch;
+  font-size: 0.98rem;
+  color: var(--muted);
+}
+
+.cadre-graphique {
+  position: relative;
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+  margin-bottom: 1rem;
+}
+
+.mention-axe-tronque {
+  position: absolute;
+  top: 0.75rem;
+  right: 1rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--ink);
+  padding: 0.15rem 0.45rem;
+}
+
+.graphique-qualite-tokens {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.grille-horizontale {
+  stroke: rgba(29, 29, 27, 0.16);
+  stroke-width: 1;
+}
+
+.grille-majeure {
+  stroke: rgba(29, 29, 27, 0.34);
+  stroke-width: 1;
+}
+
+.axe-ligne {
+  stroke: var(--ink);
+  stroke-width: 1.75;
+}
+
+.repere-ref {
+  stroke: var(--ref);
+  stroke-width: 1.25;
+  stroke-dasharray: 4 4;
+}
+
+.graduation-texte {
+  fill: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+}
+
+.axe-titre {
+  fill: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.point-methode {
+  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.point-lien {
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.point-lien:focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 4px;
+}
+
+.point-lien:hover .point-carre,
+.point-lien:focus-visible .point-carre {
+  stroke-width: 2.5;
+}
+
+.point-etiquette {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.point-etiquette-ref {
+  fill: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.legende-graphique {
+  margin: 0;
+  max-width: 74ch;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+/* --- Écrans 3 à 6 (cadres « À venir ») --- */
 .carte-a-venir {
   padding: clamp(1.75rem, 4vw, 3rem);
   max-width: 680px;
@@ -484,6 +597,11 @@ main {
   }
 
   .mascotte-mobile {
+    transform: none !important;
+  }
+
+  .point-methode {
+    transition: none !important;
     transform: none !important;
   }
 }
