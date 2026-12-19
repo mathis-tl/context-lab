@@ -136,7 +136,7 @@
 
 ## 4. Données du site (M6-D1)
 
-**But :** produire `data/site/results.json` de façon déterministe, sans appel API ni réseau, en réutilisant `lab/langfuse_export.py` (`RUNS`, `preparer_tous_runs`), `summary.json` de LF1 (URL publiques des 150 traces) et `data/eval/m4-chunk-importance.json`. Aucune date ni horodatage dans la sortie (80 560 octets).
+**But :** produire `data/site/results.json` de façon déterministe, sans appel API ni réseau, en réutilisant `lab/langfuse_export.py` (`RUNS`, `preparer_tous_runs`), `summary.json` de LF1 (URL publiques des 150 traces) et `data/eval/m4-chunk-importance.json`. Aucune date ni horodatage dans la sortie (81 142 octets).
 
 ### Structure de `data/site/results.json`
 
@@ -148,13 +148,15 @@
 
 • **`chunks` :** `{retraits:[{qid, chunk_id, statut, tokens}], resume:{utile,neutre,genant}, tokens:{utile,neutre,genant,total}}`, restreint aux questions `stable is True` (187 retraits).
 
+• **`projet` (M6-D1b) :** `{corpus:{nom, demi_pages, chunks, variante}, agent:{modele, k, variante}, embeddings:{modele, dimension}, juge:{modele, accord, kappa, n_communes}, questions:{total, distracteurs, enchainees}}`, lu depuis `pages.jsonl`, `agent/config.py`, `rag/config.py`, `lab/ablation_judge.py` (par regex sans import réseau), `data/eval/accord-m2.json` et `data/questions-m3.json`.
+
 ### Fichiers et tests
 
-• `lab/build_results.py` : `_resumer_run`, `_construire_paires`, `_construire_questions`, `_construire_chunks`, `construire_results`, `main` (`--artefacts`, `--summary`, `--m4`, `--questions`, `--sortie`). Aucun import réseau (`langfuse`, `requests`, `httpx`).
+• `lab/build_results.py` : `_resumer_run`, `_construire_paires`, `_construire_questions`, `_construire_chunks`, `_lire_modele_juge`, `_construire_projet`, `construire_results`, `main` (`--artefacts`, `--summary`, `--m4`, `--questions`, `--sortie`). Aucun import réseau (`langfuse`, `requests`, `httpx`).
 
 • `data/site/results.json` : généré localement depuis les 5 artefacts M5 et `.agent-work/lf-export-50300681723/summary.json`.
 
-• `tests/test_build_results.py` (9 tests dans `check.sh`) : `test_results_paires_chiffres_figes`, `test_results_150_urls_traces`, `test_results_notes_egales_data_eval`, `test_results_chunks_m4`, `test_results_tokens_par_run`, `test_build_results_deterministe_fixture`, `test_build_results_sans_reseau`, `test_build_results_refuse_url_manquante`, `test_results_poids_borne`.
+• `tests/test_build_results.py` (12 tests dans `check.sh`) : `test_results_paires_chiffres_figes`, `test_results_150_urls_traces`, `test_results_notes_egales_data_eval`, `test_results_chunks_m4`, `test_results_tokens_par_run`, `test_build_results_deterministe_fixture`, `test_build_results_sans_reseau`, `test_build_results_refuse_url_manquante`, `test_results_poids_borne`, `test_build_results_projet`, `test_build_results_projet_fichier_a_jour`, `test_build_results_projet_cles_existantes`.
 
 ## 5. Maquette & écrans 2–3 du site (M6-M1 à M6-E3)
 
