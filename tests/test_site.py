@@ -289,3 +289,143 @@ def test_site_cadre_coins_usage() -> None:
     assert len(results["paires"]) == 3, (
         f"Attendu 3 paires dans results.json pour 3 cartes-politique, trouvé {len(results['paires'])}"
     )
+
+
+def _extraire_noms_methodes(index_txt: str) -> dict[str, dict[str, str]]:
+    """Extrait la constante NOMS_METHODES depuis le frontmatter de index.astro.
+
+    Entrée : index_txt (str), contenu complet de site/src/pages/index.astro.
+    Comment : repère le bloc `const NOMS_METHODES ... = { ... };` dans le frontmatter
+        puis parse chaque entrée `"cle": { nom: "...", mecanisme: "..." }`.
+    Sortie : dictionnaire {code: {"nom": ..., "mecanisme": ...}}.
+    Piège : suppose des chaînes délimitées par des guillemets doubles sans guillemet
+        double interne non échappé.
+    """
+    m_bloc = re.search(
+        r"const\s+NOMS_METHODES\b[^=]*=\s*\{(.*?)\n\};",
+        index_txt,
+        re.DOTALL,
+    )
+    assert m_bloc, "Constante NOMS_METHODES absente du frontmatter de index.astro"
+    bloc = m_bloc.group(1)
+
+    entrees: dict[str, dict[str, str]] = {}
+    motif_entree = re.compile(
+        r'(?:["\']([^"\']+)["\']|([A-Za-z0-9_-]+))\s*:\s*\{(.*?)\}',
+        re.DOTALL,
+    )
+    for cle_q, cle_u, corps in motif_entree.findall(bloc):
+        cle = cle_q or cle_u
+        m_nom = re.search(r'\bnom\s*:\s*"([^"]*)"', corps)
+        m_mec = re.search(r'\bmecanisme\s*:\s*"([^"]*)"', corps)
+        assert m_nom and m_mec, f"Champs nom/mecanisme manquants pour {cle!r}"
+        entrees[cle] = {"nom": m_nom.group(1), "mecanisme": m_mec.group(1)}
+    return entrees
+
+
+def test_site_noms_methodes() -> None:
+    """Vérifie H1 (M6-M3) : NOMS_METHODES définit exactement les 3 noms parlants.
+
+    Entrée : aucun paramètre.
+    Comment : extrait NOMS_METHODES de index.astro et vérifie par égalité exacte
+        de chaîne que les 3 clés evaluer-m5, fusion, fusion-2 ont respectivement les
+        noms « Le tri », « Le raccourci » et « Le raccourci prudent ».
+    Sortie : None (lève AssertionError si une clé ou un nom exact diverge).
+    """
+    assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
+    index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
+    methodes = _extraire_noms_methodes(index_txt)
+    attendus = {
+        "evaluer-m5": "Le tri",
+        "fusion": "Le raccourci",
+        "fusion-2": "Le raccourci prudent",
+    }
+    assert set(methodes.keys()) == set(attendus.keys()), (
+        f"Clés attendues {set(attendus.keys())}, trouvé {set(methodes.keys())}"
+    )
+    for cle, nom_attendu in attendus.items():
+        assert methodes[cle]["nom"] == nom_attendu, (
+            f"Pour {cle!r}, attendu nom == {nom_attendu!r}, trouvé {methodes[cle]['nom']!r}"
+        )
+
+
+def test_site_noms_couvrent_results() -> None:
+    """Vérifie H2 (M6-M3) : chaque politique de results.json est couverte et gardée.
+
+    Entrée : aucun paramètre.
+    Comment : lit data/site/results.json, vérifie que chaque paires[].politique
+        figure dans NOMS_METHODES de index.astro et que le frontmatter contient
+        un garde `throw new Error` en cas de clé absente.
+    Sortie : None (lève AssertionError si une politique manque ou sans garde).
+    """
+    assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
+    index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
+    methodes = _extraire_noms_methodes(index_txt)
+
+    results = json.loads((ROOT / "data" / "site" / "results.json").read_text(encoding="utf-8"))
+    politiques_results = {paire["politique"] for paire in results["paires"]}
+    assert politiques_results.issubset(methodes.keys()), (
+        f"Politiques absentes de NOMS_METHODES : {politiques_results - set(methodes.keys())}"
+    )
+
+    m_front = re.match(r"^---\n(.*?)\n---", index_txt, re.DOTALL)
+    assert m_front, "Frontmatter absent de index.astro"
+    assert "throw new Error" in m_front.group(1), (
+        "Garde `throw new Error` manquant dans le frontmatter de index.astro"
+    )
+
+
+def test_site_code_technique_secondaire() -> None:
+    """Vérifie H3 (M6-M3) : .code-technique et .mecanisme définis, sans chiffre dans NOMS_METHODES.
+
+    Entrée : aucun paramètre.
+    Comment : vérifie la présence des classes .code-technique et .mecanisme dans
+        index.astro et global.css, la police monospace sur .code-technique et
+        l'absence de tout chiffre dans les textes de NOMS_METHODES.
+    Sortie : None (lève AssertionError si une classe, police ou contrainte manque).
+    """
+    assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
+    assert GLOBAL_CSS.is_file(), f"Fichier absent : {GLOBAL_CSS}"
+    index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
+    css = GLOBAL_CSS.read_text(encoding="utf-8")
+
+    assert 'class="code-technique"' in index_txt, "Classe code-technique manquante dans index.astro"
+    assert 'class="mecanisme"' in index_txt, "Classe mecanisme manquante dans index.astro"
+    assert re.search(r"\.mecanisme\s*\{[^}]+\}", css, re.DOTALL), (
+        "Règle .mecanisme manquante dans global.css"
+    )
+    m_code = re.search(r"\.code-technique\s*\{([^}]+)\}", css, re.DOTALL)
+    assert m_code, "Règle .code-technique manquante dans global.css"
+    assert "monospace" in m_code.group(1), (
+        "Police monospace manquante dans .code-technique de global.css"
+    )
+
+    methodes = _extraire_noms_methodes(index_txt)
+    for cle, champs in methodes.items():
+        for champ, valeur in champs.items():
+            assert not re.search(r"\d", valeur), (
+                f"Chiffre interdit dans NOMS_METHODES[{cle!r}][{champ!r}] : {valeur!r}"
+            )
+
+
+def test_site_reference_renommee() -> None:
+    """Vérifie H4 (M6-M3) : « aucune » absent du texte visible et « agent de base » présent.
+
+    Entrée : aucun paramètre.
+    Comment : retire le frontmatter, les balises <script> et les attributs data-*
+        de index.astro pour inspecter le texte visible HTML et vérifie l'absence
+        du mot « aucune » ainsi que la présence de « agent de base ».
+    Sortie : None (lève AssertionError si « aucune » reste ou « agent de base » manque).
+    """
+    assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
+    index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
+    html_sans_front = re.sub(r"^---\n.*?\n---\s*", "", index_txt, count=1, flags=re.DOTALL)
+    html_sans_script = re.sub(r"<script\b[^>]*>.*?</script>", "", html_sans_front, flags=re.DOTALL)
+    html_sans_data = re.sub(r'\bdata-[a-z0-9-]+\s*=\s*(?:"[^"]*"|\{[^}]*\})', "", html_sans_script)
+
+    assert not re.search(r"\baucune\b", html_sans_data, re.IGNORECASE), (
+        "Le mot « aucune » ne doit plus apparaître dans le texte visible de index.astro"
+    )
+    assert "agent de base" in html_sans_data.lower(), (
+        "La mention « agent de base » doit apparaître dans le texte visible de index.astro"
+    )
