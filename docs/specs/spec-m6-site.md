@@ -270,6 +270,18 @@
 
 • **Tests :** `test_site_ecran2_recit` (nouveau), `test_site_ecran3_structure` (réécrit pour le récit ; noms hérités de l'ancienne numérotation), `test_site_ecran1_schema_structure` (plus de grosse flèche), `test_site_bulles_survol`, `test_site_fil_conducteur`, `test_site_cadre_coins_usage` (8 cadres). Contrôle par mutation : un bouton remis à l'écran 2, une grosse flèche remise, ou le bloc Résultat remis à l'écran 1 font échouer les tests.
 
+### Retours des écrans 1, 2 et 3 (19/12, nuit, deuxième passe)
+
+• **Écran 1 :** la mention est « (survole) » ; les définitions n'apparaissent qu'au survol (le focus clavier les affiche aussi, invisible dans le libellé) ; plus d'air (0,9 rem) entre le texte et la ligne « Exemple ».
+
+• **Écran 2 :** espace de 1,5 rem entre les trois temps ; les légendes visibles sont supprimées : chaque chunk de la barre d'exemple et chaque groupe des deux autres barres porte une bulle au survol (`.bulle.zone-survol`, calque `.survol-groupes` aligné sur la barre car celle-ci coupe ce qui dépasse), avec une phrase « Survole … » sous chaque barre. Les définitions utile / neutre / gênant restent écrites une fois dans le temps 1.
+
+• **Écran 3 :** les trois cartes et leurs mini-schémas sont supprimés. Quatre onglets (`role="tablist"`) : « L'agent de base » (sélectionné au départ), « Le tri », « Le raccourci », « Le raccourci prudent » ; un panneau par onglet avec un `GrapheAgent` (prop `methode`) et une phrase « Ce qui change ». Navigation aux flèches gauche et droite (les chiffres restent réservés à la navigation entre écrans). Ce que montre chaque graphe, d'après `agent/graph.py` : les trois méthodes partagent l'arête pointillée récupérer vers répondre au plafond de tours ; le tri filtre seulement ce que lit évaluer au 1er tour (répondre reçoit tous les chunks) ; le raccourci ajoute l'arête pointillée évaluer vers la fin ; le raccourci prudent la limite au 2e tour. Correction : l'ancien texte du tri attribuait à tort la limite de tours à cette seule méthode.
+
+• **Preuves :** `test_site_graphe_agent_fidele` (arêtes dessinées = arêtes du code, gardes de politique lues dans le code, `"repondu": True` unique dans la branche fusionnée), `test_site_ecran3_methodes`, `test_site_graphe_agent_structure`, `test_site_ecran3_structure` (légendes remplacées par bulles), tous dans `check.sh` ; mutations vérifiées (arête retirée, `role="tab"` cassé, légende remise : chacune fait échouer un test).
+
+• **Hauteurs mesurées** (fenêtre utile 780 px, Chrome headless, mesure manuelle) : écrans 1 à 7 = 608, 718, 598, 765, 510, 716, 617 px.
+
 ### Tests et limites assumées
 
 • **Écran 1, Le projet (« Le projet : un agent et son banc d'essai ») :** `site/src/pages/index.astro` choisit au build `qidDemo` (max de retraits dans `results.chunks.retraits`, première en cas d'égalité), `blocsDemo`, `questionDemo` et `noteRef` (run `politique === "aucune"`). Le cadre `article.cadre-coins.schema-projet` (`h3.sr-seulement`, `ol.pas-schema` 4 colonnes / 2×2 sous `800 px`, flèches `→` en CSS) affiche : 1) « Le règlement » (pile de feuilles → 12 barres représentatives), 2) « L'agent » (4 pastilles `planifier → récupérer (k chunks) → évaluer → répondre`), 3) « Le contexte reçu » (`blocsDemo` en `.bloc-schema`), 4) « Le banc d'essai » (retrait des `neutre` en `flex-grow` + `note du juge : {noteRef}`), puis `questionDemo` tronquée à 2 lignes (`title` complet). Script inline `<= 15` lignes (`IntersectionObserver`, seuil `0,5`, une fois) posant `data-lecture="true"` ; état final visible sans JS ou sous `prefers-reduced-motion: reduce`. Hauteur mesurée à `1440 x 900` : section `900 px`, schéma `140,8 px`.

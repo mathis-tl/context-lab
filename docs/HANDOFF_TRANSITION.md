@@ -1,6 +1,6 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-19 (nuit) : `m6-fil-conducteur` : écrans 1 (600 px) et 2 (652 px) refaits, test `test_site_ecran2_recit` ajouté, 8 `.cadre-coins` ; mesures de hauteur manuelles (`mesure.sh` dans le répertoire temporaire de la session, à refaire).
+Mis à jour : 2026-12-19 (nuit, 2e passe) : `m6-fil-conducteur` : écran 1 (définitions au survol, plus d'air), écran 2 (légendes en bulles au survol), écran 3 (onglets : un graphe par méthode, cartes supprimées) ; 479 tests verts ; hauteurs 608/718/598/765/510/716/617 px ; PR #34 non fusionnée, en attente de l'accord de Mathis sur l'aperçu.
 
 
 

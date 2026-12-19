@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-19 (nuit) : PR #30 à #33 fusionnées ; PR #34 (`m6-fil-conducteur`, non fusionnée) : squelette en 7 écrans, écran 1 allégé (mots-clés en bulles, sans résultat, sans grosses flèches) et écran 2 en récit de mesure sans bouton ; restent la refonte de l'écran 4 (résultats), du schéma de l'écran 1, puis les écrans 3, 5, 6, 7 un par un et la production.
+Mis à jour : 2026-12-19 (nuit, 2e passe) : PR #30 à #33 fusionnées ; PR #34 (`m6-fil-conducteur`, non fusionnée) : squelette en 7 écrans, écran 1 (définitions au survol), écran 2 (légendes en bulles au survol), écran 3 (onglets, un graphe par méthode montrant ce qui change par rapport à l'agent de base) ; en attente de l'accord de Mathis sur l'aperçu Vercel.
 
 
 

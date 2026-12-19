@@ -8,11 +8,11 @@ import results from "../../../data/site/results.json";
 const NOMS_METHODES: Record<string, { nom: string; mecanisme: string }> = {
   "evaluer-m5": {
     nom: "Le tri",
-    mecanisme: "L'agent écarte les extraits peu pertinents avant de les lire et limite sa recherche à deux tours.",
+    mecanisme: "Au premier tour, l'étape évaluer ne lit que les chunks les plus proches de la question ; répondre reçoit toujours tous les chunks.",
   },
   "fusion": {
     nom: "Le raccourci",
-    mecanisme: "L'agent juge qu'il en sait assez et rédige la réponse dans le même appel : une étape en moins.",
+    mecanisme: "Quand il en sait assez, l'étape évaluer rédige aussi la réponse dans le même appel : l'étape répondre est sautée.",
   },
   "fusion-2": {
     nom: "Le raccourci prudent",
@@ -38,24 +38,6 @@ const RANG_NOTE: Record<string, number> = {
   juste: 2,
 };
 
-const SCHEMA_METHODES: Record<string, { fusionnee: boolean; etiquette: string; ariaLabel: string }> = {
-  "evaluer-m5": {
-    fusionnee: false,
-    etiquette: "tri des extraits",
-    ariaLabel: "Agent à quatre étapes : planifier, récupérer, évaluer avec tri des extraits, puis répondre",
-  },
-  "fusion": {
-    fusionnee: true,
-    etiquette: "1 appel en moins",
-    ariaLabel: "Agent à trois étapes : planifier, récupérer, puis évaluer et répondre fusionnés en un appel en moins",
-  },
-  "fusion-2": {
-    fusionnee: true,
-    etiquette: "à partir du 2e tour",
-    ariaLabel: "Agent à trois étapes à partir du deuxième tour : planifier, récupérer, puis évaluer et répondre fusionnés",
-  },
-};
-
 const totalQuestions = results.questions.length;
 const projet = results.projet;
 const pctAccord = (projet.juge.accord * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
@@ -65,10 +47,6 @@ const cartesPolitiques = results.paires.map((paire) => {
   const methode = NOMS_METHODES[paire.politique];
   if (!methode) {
     throw new Error(`Politique inconnue dans NOMS_METHODES : ${paire.politique}`);
-  }
-  const schema = SCHEMA_METHODES[paire.politique];
-  if (!schema) {
-    throw new Error(`Schéma inconnu dans SCHEMA_METHODES : ${paire.politique}`);
   }
   const valeurAbsolue = Math.abs(paire.delta_tokens_pct).toLocaleString("fr-FR", {
     minimumFractionDigits: 1,
@@ -106,7 +84,6 @@ const cartesPolitiques = results.paires.map((paire) => {
     mecanisme: methode.mecanisme,
     deltaFormate: `${signe}${valeurAbsolue} %`,
     notesIdentiques: paire.notes_identiques,
-    schema,
     changements,
     nbBaisses,
     nbHausses,
@@ -169,6 +146,21 @@ const moyennesBase = runsBase.map((r) => {
 const moyenneBaseFormatee = moyennesBase.length >= 2 && moyennesBase.every((m) => Math.abs(m - moyennesBase[0]) < 1e-9)
   ? moyennesBase[0].toLocaleString("fr-FR", { minimumFractionDigits: 3 })
   : null;
+const ONGLETS_METHODES: { id: "aucune" | "evaluer-m5" | "fusion" | "fusion-2"; nom: string; glyphe: string; resume: string }[] = [
+  {
+    id: "aucune",
+    nom: "L'agent de base",
+    glyphe: "",
+    resume: "rien : c'est l'original. À chaque tour, évaluer lit tous les chunks, puis l'agent répond ou relance une recherche.",
+  },
+  ...cartesPolitiques.map((c) => ({
+    id: c.politique as "evaluer-m5" | "fusion" | "fusion-2",
+    nom: c.nom,
+    glyphe: c.glyphe,
+    resume: c.mecanisme,
+  })),
+];
+
 const maxChangementsMethode = Math.max(...cartesPolitiques.map((c) => c.changements.length));
 const gainsAbsolus = results.paires.map((p) => Math.abs(p.delta_tokens_pct));
 const gainMin = Math.min(...gainsAbsolus).toLocaleString("fr-FR", { maximumFractionDigits: 0 });
@@ -256,6 +248,12 @@ const pctRestants = ((100 * tokensUtilesEtGenants) / totalTokensChunks).toLocale
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 });
+
+const EFFETS_CHUNKS: Record<string, string> = {
+  utile: "sans lui, la note baisse",
+  neutre: "sans lui, la note ne change pas",
+  genant: "sans lui, la note monte",
+};
 
 const groupesChunks = STATUTS_CHUNKS.map(({ statut, libelle }) => {
   const items = results.chunks.retraits.filter((r) => r.statut === statut);
@@ -358,7 +356,7 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
           </h2>
 
           <p class="mots-cles">
-            <span class="mots-cles-etiquette">Trois mots à connaître <span class="mots-cles-aide">(survole ou touche)</span></span>
+            <span class="mots-cles-etiquette">Trois mots à connaître <span class="mots-cles-aide">(survole)</span></span>
             <span class="bulle" tabindex="0"><span class="surligne">Agent RAG</span><span class="bulle-texte" role="tooltip">Un programme qui cherche des extraits dans des documents puis répond avec eux.</span></span>
             <span class="bulle" tabindex="0"><span class="surligne">Token</span><span class="bulle-texte" role="tooltip">L'unité de texte envoyée au modèle (environ trois quarts d'un mot) : elle fixe le coût.</span></span>
             <span class="bulle" tabindex="0"><span class="surligne">Chunk</span><span class="bulle-texte" role="tooltip">Un extrait du règlement, découpé pour la recherche : de {tokensChunkMin} à {tokensChunkMax} tokens ici.</span></span>
@@ -558,7 +556,7 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
                 <h3 class="titre-pas">Mesurer sur une question</h3>
               </div>
               <p class="texte-temps">
-                On pose une question à l'agent. Il cherche des chunks (des extraits du règlement) pour y répondre. Pour savoir lesquels servent vraiment, on en retire un, on rejoue la réponse, et le juge la note à nouveau.
+                On pose une question à l'agent. Il cherche des chunks (des extraits du règlement) pour y répondre. Pour savoir lesquels servent vraiment, on en retire un, on rejoue la réponse, et le juge la note à nouveau. Un chunk est utile (vert) si, sans lui, la note baisse ; neutre (gris) si elle ne change pas ; gênant (rouge) si elle monte.
               </p>
               <p class="question-exemple">
                 <span class="question-exemple-etiquette">Question</span> « {questionDemo} »
@@ -573,29 +571,20 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
                   {
                     blocsDemo.map((bloc) => (
                       <span
-                        class="bloc-chunk"
+                        class="bloc-chunk bulle zone-survol"
                         data-statut={bloc.statut}
                         style={`flex-grow: ${bloc.tokens}`}
-                        title={`${bloc.tokens} tokens, ${bloc.statut}`}
-                      />
+                        tabindex="0"
+                      >
+                        <span class="bulle-texte" role="tooltip">
+                          {bloc.tokens} tokens, {STATUTS_CHUNKS.find((s) => s.statut === bloc.statut)?.libelle.replace(/s$/, "")} : {EFFETS_CHUNKS[bloc.statut]}
+                        </span>
+                      </span>
                     ))
                   }
                 </div>
               </div>
-              <ul class="legende-chunks legende-mesure">
-                <li class="entree-legende-chunk">
-                  <span class="pastille-chunk" data-statut="utile" aria-hidden="true" />
-                  <span><strong>utile</strong> : sans lui, la note baisse ({nbUtilesDemo} ici)</span>
-                </li>
-                <li class="entree-legende-chunk">
-                  <span class="pastille-chunk" data-statut="neutre" aria-hidden="true" />
-                  <span><strong>neutre</strong> : sans lui, la note ne change pas ({nbNeutresDemo} ici)</span>
-                </li>
-                <li class="entree-legende-chunk">
-                  <span class="pastille-chunk" data-statut="genant" aria-hidden="true" />
-                  <span><strong>gênant</strong> : sans lui, la note monte ({nbGenantsDemo} ici)</span>
-                </li>
-              </ul>
+              <p class="indice-survol">Survole un chunk pour le détail.</p>
             </li>
 
             <li class="temps-mesure">
@@ -607,44 +596,45 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
                 Même mesure pour chacune des {totalQuestions} questions : {results.chunks.retraits.length} retraits au total, chacun suivi d'un rejeu de la réponse. Chaque trait ci-dessous est un chunk, d'autant plus large qu'il contient de tokens.
               </p>
               <div class="cadre-coins cadre-barre">
-                <div
-                  class="barre-chunks"
-                  data-barre="complet"
-                  role="group"
-                  aria-label={`Répartition des ${results.chunks.retraits.length} retraits de chunk par effet sur la note`}
-                >
-                  {
-                    groupesChunks.map((groupe) => (
-                      <div
-                        class="groupe-chunks"
-                        data-statut={groupe.statut}
-                        style={`flex-grow: ${groupe.tokens}`}
-                      >
-                        {groupe.items.map((retrait) => (
-                          <span
-                            class="bloc-chunk"
-                            data-statut={retrait.statut}
-                            style={`flex-grow: ${retrait.tokens}`}
-                            title={`${retrait.chunk_id} : ${retrait.tokens} tokens`}
-                          />
-                        ))}
-                      </div>
-                    ))
-                  }
+                <div class="zone-survol-barre">
+                  <div
+                    class="barre-chunks"
+                    data-barre="complet"
+                    role="group"
+                    aria-label={`Répartition des ${results.chunks.retraits.length} retraits de chunk par effet sur la note`}
+                  >
+                    {
+                      groupesChunks.map((groupe) => (
+                        <div
+                          class="groupe-chunks"
+                          data-statut={groupe.statut}
+                          style={`flex-grow: ${groupe.tokens}`}
+                        >
+                          {groupe.items.map((retrait) => (
+                            <span
+                              class="bloc-chunk"
+                              data-statut={retrait.statut}
+                              style={`flex-grow: ${retrait.tokens}`}
+                            />
+                          ))}
+                        </div>
+                      ))
+                    }
+                  </div>
+                  <div class="survol-groupes">
+                    {
+                      groupesChunks.map((groupe) => (
+                        <span class="bulle zone-survol" tabindex="0" style={`flex-grow: ${groupe.tokens}`}>
+                          <span class="bulle-texte" role="tooltip">
+                            {groupe.libelle} : {groupe.nombre} retraits, {groupe.tokensFormates} tokens, {groupe.pctFormate} % des tokens testés ({EFFETS_CHUNKS[groupe.statut]})
+                          </span>
+                        </span>
+                      ))
+                    }
+                  </div>
                 </div>
               </div>
-              <ul class="legende-chunks">
-                {
-                  groupesChunks.map((groupe) => (
-                    <li class="entree-legende-chunk">
-                      <span class="pastille-chunk" data-statut={groupe.statut} aria-hidden="true" />
-                      <span>
-                        <strong>{groupe.libelle}</strong> : {groupe.nombre} retraits, {groupe.tokensFormates} tokens, {groupe.pctFormate} %
-                      </span>
-                    </li>
-                  ))
-                }
-              </ul>
+              <p class="indice-survol">Survole la barre pour le détail de chaque couleur.</p>
             </li>
 
             <li class="temps-mesure">
@@ -656,34 +646,52 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
                 Retirer tous les neutres serait le gain idéal : {pctRestants} % des tokens testés suffiraient (barre ci-dessous). Mais on ne connaît les neutres qu'après les avoir tous testés un par un, et chaque mesure retire un seul chunk : en retirer plusieurs ensemble n'est pas garanti sans effet.
               </p>
               <div class="cadre-coins cadre-barre">
-                <div
-                  class="barre-chunks"
-                  data-barre="sans-neutres"
-                  data-rempli="false"
-                  role="group"
-                  aria-label={`Répartition des ${totalRetraitsSansNeutres} retraits utiles ou gênants (${pctRestants} % des tokens testés)`}
-                >
-                  {
-                    groupesSansNeutres.map((groupe) => (
-                      <div
-                        class="groupe-chunks"
-                        data-statut={groupe.statut}
-                        style={`flex-grow: ${groupe.tokens}`}
-                      >
-                        {groupe.items.map((retrait) => (
-                          <span
-                            class="bloc-chunk"
-                            data-statut={retrait.statut}
-                            style={`flex-grow: ${retrait.tokens}`}
-                            title={`${retrait.chunk_id} : ${retrait.tokens} tokens`}
-                          />
-                        ))}
-                      </div>
-                    ))
-                  }
-                  <span class="reste-barre" style={`flex-grow: ${tokensNeutres}`} />
+                <div class="zone-survol-barre">
+                  <div
+                    class="barre-chunks"
+                    data-barre="sans-neutres"
+                    data-rempli="false"
+                    role="group"
+                    aria-label={`Répartition des ${totalRetraitsSansNeutres} retraits utiles ou gênants (${pctRestants} % des tokens testés)`}
+                  >
+                    {
+                      groupesSansNeutres.map((groupe) => (
+                        <div
+                          class="groupe-chunks"
+                          data-statut={groupe.statut}
+                          style={`flex-grow: ${groupe.tokens}`}
+                        >
+                          {groupe.items.map((retrait) => (
+                            <span
+                              class="bloc-chunk"
+                              data-statut={retrait.statut}
+                              style={`flex-grow: ${retrait.tokens}`}
+                            />
+                          ))}
+                        </div>
+                      ))
+                    }
+                    <span class="reste-barre" style={`flex-grow: ${tokensNeutres}`} />
+                  </div>
+                  <div class="survol-groupes">
+                    {
+                      groupesSansNeutres.map((groupe) => (
+                        <span class="bulle zone-survol" tabindex="0" style={`flex-grow: ${groupe.tokens}`}>
+                          <span class="bulle-texte" role="tooltip">
+                            {groupe.libelle} : {groupe.nombre} retraits, {groupe.tokensFormates} tokens ({groupe.pctFormate} % des tokens testés)
+                          </span>
+                        </span>
+                      ))
+                    }
+                    <span class="bulle zone-survol" tabindex="0" style={`flex-grow: ${tokensNeutres}`}>
+                      <span class="bulle-texte" role="tooltip">
+                        neutres retirés : {groupesChunks.find((g) => g.statut === "neutre")?.nombre} retraits, {groupesChunks.find((g) => g.statut === "neutre")?.tokensFormates} tokens, qui ne seraient pas envoyés
+                      </span>
+                    </span>
+                  </div>
                 </div>
               </div>
+              <p class="indice-survol">Survole la barre pour le détail ; la partie vide correspond aux neutres retirés.</p>
             </li>
           </ol>
 
@@ -719,50 +727,73 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
             <span class="surligne">Trois façons d'alléger l'agent</span>
           </h2>
           <p class="intro-ecran">
-            Voici l'agent en entier. Chaque méthode change une seule étape : les marqueurs ● ■ ◆ du graphe indiquent où.
+            Choisis une méthode : son graphe montre ce qui change par rapport à l'agent de base (traits en pointillé et contour épais).
             Un <span class="bulle" tabindex="0">tour<span class="bulle-texte" role="tooltip">Un tour : l'agent cherche des chunks, puis évalue s'il en sait assez. Il s'arrête après {projet.agent.max_tours} tours au plus.</span></span> est un aller-retour de la boucle.
           </p>
 
-          <GrapheAgent maxTours={projet.agent.max_tours} />
-
-          <div class="grille-explications">
-            {
-              cartesPolitiques.map((carte) => (
-                <article class="carte carte-explication" data-politique={carte.politique}>
-                  <div class="nom-politique">
-                    <span class="marqueur-methode" aria-hidden="true">{carte.glyphe}</span>
-                    <span>{carte.nom}</span>
-                  </div>
-                  <p class="mecanisme">{carte.mecanisme}</p>
-                  <div
-                    class="mini-schema-agent"
-                    data-politique={carte.politique}
-                    role="img"
-                    aria-label={carte.schema.ariaLabel}
+          <div class="onglets-methodes" id="onglets-methodes">
+            <div class="liste-onglets" role="tablist" aria-label="Méthode à afficher">
+              {
+                ONGLETS_METHODES.map((o, index) => (
+                  <button
+                    type="button"
+                    class="onglet-methode"
+                    role="tab"
+                    id={`onglet-${o.id}`}
+                    aria-controls={`panneau-${o.id}`}
+                    aria-selected={index === 0 ? "true" : "false"}
+                    tabindex={index === 0 ? 0 : -1}
+                    data-onglet={o.id}
                   >
-                    <div class="rangee-mini-schema">
-                      <span class="pastille-mini">planifier</span>
-                      <span class="fleche-mini" aria-hidden="true">→</span>
-                      <span class="pastille-mini">récupérer</span>
-                      <span class="fleche-mini" aria-hidden="true">→</span>
-                      {
-                        carte.schema.fusionnee ? (
-                          <span class="pastille-mini pastille-mini-fusion">évaluer + répondre</span>
-                        ) : (
-                          <>
-                            <span class="pastille-mini pastille-mini-filtre">évaluer</span>
-                            <span class="fleche-mini" aria-hidden="true">→</span>
-                            <span class="pastille-mini">répondre</span>
-                          </>
-                        )
-                      }
-                    </div>
-                    <span class="etiquette-mini-schema">{carte.schema.etiquette}</span>
-                  </div>
-                </article>
+                    {o.glyphe && <span class="marqueur-methode" aria-hidden="true">{o.glyphe}</span>}
+                    <span>{o.nom}</span>
+                  </button>
+                ))
+              }
+            </div>
+            {
+              ONGLETS_METHODES.map((o, index) => (
+                <div
+                  class="panneau-methode"
+                  role="tabpanel"
+                  id={`panneau-${o.id}`}
+                  aria-labelledby={`onglet-${o.id}`}
+                  data-panneau={o.id}
+                  hidden={index === 0 ? undefined : true}
+                >
+                  <GrapheAgent maxTours={projet.agent.max_tours} methode={o.id} />
+                  <p class="ce-qui-change"><strong>Ce qui change :</strong> {o.resume}</p>
+                </div>
               ))
             }
+            <p class="commun-methodes">Commun aux trois méthodes : quand le plafond de {projet.agent.max_tours} tours est atteint, l'agent va directement de récupérer à répondre, sans le dernier évaluer.</p>
           </div>
+
+          <script is:inline>
+            (() => {
+              const bloc = document.getElementById("onglets-methodes");
+              if (!bloc) return;
+              const onglets = [...bloc.querySelectorAll("[role=tab]")];
+              const choisir = (cible, focus) => {
+                onglets.forEach((o) => {
+                  const actif = o === cible;
+                  o.setAttribute("aria-selected", actif ? "true" : "false");
+                  o.tabIndex = actif ? 0 : -1;
+                  bloc.querySelector("#" + o.getAttribute("aria-controls")).hidden = !actif;
+                });
+                if (focus) cible.focus();
+              };
+              onglets.forEach((o, i) => {
+                o.addEventListener("click", () => choisir(o, false));
+                o.addEventListener("keydown", (e) => {
+                  const pas = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+                  if (!pas) return;
+                  e.preventDefault();
+                  choisir(onglets[(i + pas + onglets.length) % onglets.length], true);
+                });
+              });
+            })();
+          </script>
 
           <a href="#ecran-4" class="suite-ecran">
             <span class="suite-etiquette">Suite</span>

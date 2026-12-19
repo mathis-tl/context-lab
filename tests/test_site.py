@@ -388,10 +388,10 @@ def test_site_noms_couvrent_results() -> None:
 
 
 def test_site_code_technique_secondaire() -> None:
-    """Vérifie H3 (M6-M3) : .code-technique et .mecanisme définis, sans chiffre dans NOMS_METHODES.
+    """Vérifie H3 (M6-M3) : .code-technique et .ce-qui-change définis, sans chiffre dans NOMS_METHODES.
 
     Entrée : aucun paramètre.
-    Comment : vérifie la présence des classes .code-technique et .mecanisme dans
+    Comment : vérifie la présence des classes .code-technique et .ce-qui-change dans
         index.astro et global.css, la police monospace sur .code-technique et
         l'absence de tout chiffre dans les textes de NOMS_METHODES.
     Sortie : None (lève AssertionError si une classe, police ou contrainte manque).
@@ -402,9 +402,9 @@ def test_site_code_technique_secondaire() -> None:
     css = GLOBAL_CSS.read_text(encoding="utf-8")
 
     assert 'class="code-technique"' in index_txt, "Classe code-technique manquante dans index.astro"
-    assert 'class="mecanisme"' in index_txt, "Classe mecanisme manquante dans index.astro"
-    assert re.search(r"\.mecanisme\s*\{[^}]+\}", css, re.DOTALL), (
-        "Règle .mecanisme manquante dans global.css"
+    assert 'class="ce-qui-change"' in index_txt, "Classe ce-qui-change manquante dans index.astro"
+    assert re.search(r"\.ce-qui-change[^{]*\{[^}]+\}", css, re.DOTALL), (
+        "Règle .ce-qui-change manquante dans global.css"
     )
     m_code = re.search(r"\.code-technique\s*\{([^}]+)\}", css, re.DOTALL)
     assert m_code, "Règle .code-technique manquante dans global.css"
@@ -656,7 +656,7 @@ def test_site_ecran3_structure() -> None:
         avec .cadre-coins (barre de la question d'exemple, barre de tous les retraits, barre
         sans les neutres), des barres data-barre="exemple", "complet" et "sans-neutres"
         (data-rempli="false" au départ, jamais hidden), des groupes .groupe-chunks, des blocs
-        .bloc-chunk avec flex-grow et title, des légendes .legende-chunks, et l'absence de
+        .bloc-chunk avec flex-grow, des bulles au survol (zone-survol) à la place des légendes, et l'absence de
         bouton, de touche N et de carte-a-venir.
     Sortie : None (lève AssertionError si la structure d'une section diverge).
     """
@@ -688,10 +688,12 @@ def test_site_ecran3_structure() -> None:
     assert 'class="groupe-chunks"' in e3 and "data-statut=" in e3, (
         "Groupes .groupe-chunks avec data-statut manquants dans #ecran-2"
     )
-    assert 'class="bloc-chunk"' in e3 and "flex-grow" in e3 and "title=" in e3, (
-        "Blocs .bloc-chunk avec flex-grow et title manquants dans #ecran-2"
-    )
-    assert e3.count("legende-chunks") >= 2, "Légendes .legende-chunks manquantes dans #ecran-2"
+    assert "bloc-chunk" in e3 and "flex-grow" in e3, "Blocs .bloc-chunk avec flex-grow manquants dans #ecran-2"
+    assert "legende-chunks" not in e3, "Les légendes visibles sont remplacées par des bulles au survol"
+    assert e3.count("bulle zone-survol") >= 3, "bulles au survol manquantes (chunks de l'exemple, groupes des deux barres)"
+    assert e3.count("Survole") == 3, "Une indication de survol par graphique"
+    for champ in ("{groupe.nombre}", "{groupe.tokensFormates}", "{groupe.pctFormate}", "{bloc.tokens}"):
+        assert champ in e3, f"{champ} doit alimenter les bulles depuis results.json"
 
 
 def test_site_ecran3_deux_barres() -> None:
@@ -1352,15 +1354,13 @@ def test_site_ecran4_donnees() -> None:
 
 
 def test_site_ecran4_structure() -> None:
-    """Vérifie H2, H3 et H6 (M6-E4) : 3 fiches sans cadre-coins, mini-schémas, liens, zéro qid en dur.
+    """Vérifie H2, H3 et H6 (M6-E4) : 3 fiches sans cadre-coins, liens, zéro qid en dur.
 
     Entrée : aucun paramètre.
     Comment : vérifie dans #ecran-5 de index.astro le H2 avec .surligne, le texte intro,
         .grille-fiches, 3 fiches .carte.fiche-methode (sans cadre-coins) issues de
         cartesPolitiques, l'absence de carte-a-venir et de <script> dans #ecran-5, la
-        présence de carte-a-venir dans #ecran-6 et #ecran-7, les 3 variantes de
-        mini-schéma (data-politique, role="img", aria-label, 4 ou 3 pastilles),
-        les pastilles ▼/▲ accessibles, les liens trace avec rel="noopener noreferrer",
+        présence de carte-a-venir dans #ecran-6 et #ecran-7, les pastilles ▼/▲ accessibles, les liens trace avec rel="noopener noreferrer",
         la règle CSS responsive 1100 px pour .grille-fiches, et l'absence de qid
         codés en dur dans site/src/.
     Sortie : None (lève AssertionError si la structure, l'accessibilité ou les données divergent).
@@ -1379,7 +1379,6 @@ def test_site_ecran4_structure() -> None:
     sections = _extraire_sections(index_txt)
     assert "ecran-5" in sections, "Section ecran-5 absente de index.astro"
     e4 = sections["ecran-5"]
-    e3m = sections["ecran-3"]
     assert "mini-schema-agent" not in e4 and "GrapheAgent" not in e4, "Mini-schémas et graphe sont à l'écran 3, plus aux pertes"
 
     assert "carte-a-venir" not in e4, "carte-a-venir doit être retirée de #ecran-5"
@@ -1400,24 +1399,6 @@ def test_site_ecran4_structure() -> None:
         "Chaque fiche de #ecran-5 doit porter les classes carte et fiche-methode"
     )
     assert "cadre-coins" not in classes_fiche, "Les fiches de #ecran-5 ne doivent pas porter cadre-coins"
-
-    assert 'class="mini-schema-agent"' in e3m and 'role="img"' in e3m and "aria-label=" in e3m, (
-        "Mini-schéma .mini-schema-agent avec role=\"img\" et aria-label manquant dans #ecran-3"
-    )
-    assert "data-politique={carte.politique}" in e3m, (
-        "Attribut data-politique={carte.politique} manquant sur le mini-schéma de #ecran-3"
-    )
-    assert "SCHEMA_METHODES" in index_txt, "Table SCHEMA_METHODES manquante dans index.astro"
-    for pol in ("evaluer-m5", "fusion", "fusion-2"):
-        assert f'"{pol}"' in index_txt, f"Politique {pol!r} manquante pour les variantes de mini-schéma"
-    assert "tri des extraits" in index_txt and "1 appel en moins" in index_txt and "à partir du 2e tour" in index_txt, (
-        "Étiquettes des 3 variantes de mini-schéma manquantes"
-    )
-    assert "pastille-mini-fusion" in e3m and "pastille-mini-filtre" in e3m, (
-        "Variantes CSS .pastille-mini-filtre (4 pastilles) et .pastille-mini-fusion (3 pastilles) requises"
-    )
-    for etape in ("planifier", "récupérer", "évaluer", "répondre"):
-        assert etape in e3m, f"Étape {etape!r} manquante dans le mini-schéma de #ecran-3"
 
     assert "aria-label={ch.sens}" in e4, "aria-label={ch.sens} manquant sur les pastilles ▼/▲"
     assert 'rel="noopener noreferrer"' in e4 and 'target="_blank"' in e4, (
@@ -1664,15 +1645,21 @@ def _noeuds_aretes_agent() -> tuple[set[str], set[tuple[str, str]]]:
 
 
 def test_site_graphe_agent_fidele() -> None:
-    """Vérifie que le graphe dessiné à l'écran 4 reproduit exactement celui de agent/graph.py.
+    """Vérifie que les quatre graphes de l'écran 3 reproduisent ce que fait agent/graph.py.
 
     Entrée : aucun paramètre.
-    Comment : extrait les nœuds et arêtes de agent/graph.py (add_node, add_edge,
-        add_conditional_edges) et ceux déclarés dans GrapheAgent.astro (NOEUDS, ARETES) puis
-        compare les deux ensembles ; vérifie aussi que chaque arête a un chemin SVG
-        data-arete, que les nœuds appelant le modèle (planifier, évaluer, répondre) portent
-        l'étiquette LLM et que les deux autres non, et que les arêtes pointillées sont
-        exactement les deux arêtes conditionnelles propres aux méthodes d'allègement.
+    Comment : extrait les nœuds et arêtes de agent/graph.py puis ceux de GrapheAgent.astro
+        (NOEUDS, ARETES avec leur champ « pour ») ; compare : l'union des arêtes dessinées
+        égale celle du code, chaque arête a un chemin SVG, les arêtes communes aux quatre
+        variantes (« toutes ») sont exactement celles construites sans condition de politique,
+        les deux arêtes propres aux méthodes sont en pointillé (récupérer vers répondre pour
+        les trois méthodes, évaluer vers la fin pour les deux raccourcis), les nœuds LLM sont
+        planifier, évaluer, répondre. Vérifie ensuite dans le code les gardes que le dessin
+        suppose : l'arête récupérer vers répondre n'existe que sous
+        `politique in ("evaluer-m5", "fusion", "fusion-2")`, le filtre du tri n'agit que sous
+        `politique == "evaluer-m5" and state["tours"] == 0` sur une copie `eval_state`
+        (répondre garde tous les chunks), la fusion prudente exige `state["tours"] >= 1`, et
+        `"repondu": True` n'apparaît qu'une fois, dans la branche `if fusionne:`.
     Sortie : None (lève AssertionError si le dessin et le code divergent).
     """
     noeuds_code, aretes_code = _noeuds_aretes_agent()
@@ -1682,43 +1669,58 @@ def test_site_graphe_agent_fidele() -> None:
     noeuds_dessin = set(re.findall(r'\{\s*id:\s*"(\w+)",\s*libelle', comp))
     assert noeuds_dessin == noeuds_code, (noeuds_dessin, noeuds_code)
 
-    aretes_dessin = {
-        (a, b) for a, b in re.findall(r'\{\s*de:\s*"(\w+)",\s*vers:\s*"(\w+)",\s*conditionnelle', comp)
-    }
-    aretes_code_norm = {(("START" if a == "START" else a), ("END" if b == "END" else b)) for a, b in aretes_code}
-    assert aretes_dessin == aretes_code_norm, (aretes_dessin ^ aretes_code_norm)
-
+    aretes = re.findall(r'\{\s*de:\s*"(\w+)",\s*vers:\s*"(\w+)",\s*pour:\s*"(\w+)"', comp)
+    aretes_dessin = {(a, b) for a, b, _ in aretes}
+    assert aretes_dessin == aretes_code, (aretes_dessin ^ aretes_code)
     for a, b in aretes_dessin:
-        assert f'data-arete="{a}-{b}"' in comp, f"Chemin SVG manquant pour l'arête {a}-{b}"
-    pointillees = set(re.findall(r'data-arete="(\w+-\w+)"[^>]*stroke-dasharray', comp))
-    assert pointillees == {"recuperer-repondre", "evaluer-END"}, pointillees
+        assert f'"{a}-{b}"' in comp, f"Chemin SVG manquant pour l'arête {a}-{b}"
+
+    pour = {(a, b): p for a, b, p in aretes}
+    assert pour[("recuperer", "repondre")] == "methodes", "récupérer vers répondre : propre aux 3 méthodes"
+    assert pour[("evaluer", "END")] == "fusions", "évaluer vers la fin : propre aux 2 raccourcis"
+    assert {k for k, v in pour.items() if v != "toutes"} == {("recuperer", "repondre"), ("evaluer", "END")}
+    assert "stroke-dasharray={a.pour" in comp, "les arêtes propres aux méthodes doivent être en pointillé"
 
     llm = set(re.findall(r'\{\s*id:\s*"(\w+)"[^}]*llm:\s*true', comp))
     assert llm == {"planifier", "evaluer", "repondre"}, llm
 
+    code = AGENT_GRAPH_PY.read_text(encoding="utf-8")
+    garde = re.search(
+        r'if politique in \("evaluer-m5", "fusion", "fusion-2"\):\s*builder\.add_conditional_edges\(\s*"recuperer"[^)]*"repondre": "repondre"\},\s*\)\s*else:\s*builder\.add_edge\("recuperer", "evaluer"\)',
+        code,
+    )
+    assert garde, "récupérer vers répondre doit dépendre de la politique (3 méthodes), l'original gardant récupérer vers évaluer"
+    assert 'politique == "evaluer-m5" and state["tours"] == 0' in code and 'eval_state = {**state, "chunks": kept_chunks}' in code
+    assert 'fusionne = politique == "fusion" or (politique == "fusion-2" and state["tours"] >= 1)' in code
+    assert code.count('"repondu": True') == 1, "évaluer ne termine l'agent que dans la branche fusionnée"
+    assert code.index("if fusionne:") < code.index('"repondu": True') < code.index("def route_after_recuperer"), (
+        '"repondu": True doit être dans la branche if fusionne: de evaluer'
+    )
+
+
 
 def test_site_graphe_agent_structure() -> None:
-    """Vérifie que le graphe de l'agent est dans l'écran 4, accessible, sans nombre en dur.
+    """Vérifie que le graphe de l'agent est dans l'écran 3, accessible, sans nombre en dur.
 
     Entrée : aucun paramètre.
-    Comment : vérifie dans index.astro l'import et l'usage de <GrapheAgent maxTours={projet.agent.max_tours} />
-        dans #ecran-3 avant les cartes des méthodes ; dans GrapheAgent.astro un <svg role="img" aria-label>, une
-        région à défilement clavier (tabindex), la légende expliquant « LLM » et « appels », les
-        marqueurs ● ■ ◆, l'usage de {maxTours} (jamais « 2 tours » écrit en dur) ; dans results.json
-        projet.agent.max_tours égal à MAX_TOURS de agent/config.py ; et dans global.css une largeur
-        minimale du SVG de 760 px pour rester lisible sur mobile.
+    Comment : vérifie dans index.astro l'import et l'usage de <GrapheAgent maxTours={projet.agent.max_tours}
+        methode={o.id} /> dans #ecran-3, avant la phrase « Ce qui change » ; dans GrapheAgent.astro
+        un <svg role="img" aria-label>, une région à défilement clavier (tabindex), l'étiquette
+        LLM expliquée, les marqueurs ● ■ ◆, l'usage de {maxTours} (jamais « 2 tours » écrit en dur) ;
+        dans results.json projet.agent.max_tours égal à MAX_TOURS de agent/config.py ; et dans
+        global.css une largeur minimale du SVG de 760 px pour rester lisible sur mobile.
     Sortie : None (lève AssertionError si un élément manque).
     """
     index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
     assert 'import GrapheAgent from "../components/GrapheAgent.astro"' in index_txt
-    e4 = _extraire_sections(index_txt)["ecran-3"]
-    assert "<GrapheAgent maxTours={projet.agent.max_tours} />" in e4
-    assert e4.index("<GrapheAgent") < e4.index("grille-explications")
+    e3 = _extraire_sections(index_txt)["ecran-3"]
+    assert "<GrapheAgent maxTours={projet.agent.max_tours} methode={o.id} />" in e3
+    assert e3.index("<GrapheAgent") < e3.index("ce-qui-change")
 
     comp = GRAPHE_AGENT_ASTRO.read_text(encoding="utf-8")
     assert re.search(r"<svg\b[^>]*role=\"img\"[^>]*aria-label=", comp, re.DOTALL)
     assert 'tabindex="0"' in comp and "défilement horizontal" in comp
-    assert "un appel au modèle de langage" in comp and "« appels »" in comp
+    assert "LLM : un appel au modèle de langage" in comp
     for marqueur in ("●", "■", "◆"):
         assert marqueur in comp
     assert "{maxTours}" in comp
@@ -1731,6 +1733,7 @@ def test_site_graphe_agent_structure() -> None:
 
     css = GLOBAL_CSS.read_text(encoding="utf-8")
     assert re.search(r"\.graphe-agent-svg\s*\{[^}]*min-width:\s*760px", css, re.DOTALL)
+
 
 
 def _corps_regle_css(css: str, selecteur: str) -> str:
@@ -1884,25 +1887,39 @@ def test_site_fil_conducteur() -> None:
 
 
 def test_site_ecran3_methodes() -> None:
-    """Vérifie l'écran 3 : graphe complet de l'agent puis les trois méthodes expliquées, sans résultat chiffré.
+    """Vérifie l'écran 3 : un graphe par méthode choisi par onglets, sans carte ni résultat chiffré.
 
     Entrée : aucun paramètre.
-    Comment : dans #ecran-3, exige le titre « Trois façons d'alléger l'agent », le composant
-        <GrapheAgent> avant .grille-explications, 3 cartes .carte-explication générées par
-        cartesPolitiques.map (marqueur, nom, mécanisme, mini-schéma), la bulle de définition
-        du « tour » alimentée par projet.agent.max_tours ; et l'absence de pourcentage de
-        tokens ou de note du juge (ces résultats sont à l'écran 4).
+    Comment : dans #ecran-3, exige le titre « Trois façons d'alléger l'agent », un tablist avec
+        4 onglets (role="tab", aria-selected, aria-controls) et 4 panneaux (role="tabpanel",
+        aria-labelledby) générés depuis ONGLETS_METHODES (l'agent de base d'abord, sélectionné
+        par défaut, les trois autres issus de cartesPolitiques), un <GrapheAgent methode={o.id}>
+        et une phrase « Ce qui change » par panneau, la navigation aux flèches gauche et droite
+        sans appel réseau, la bulle du « tour » alimentée par projet.agent.max_tours ; l'absence
+        des anciennes cartes et mini-schémas ; et l'absence de pourcentage de tokens ou de note
+        du juge (ces résultats sont à l'écran 4).
     Sortie : None (lève AssertionError si une exigence manque).
     """
-    e3 = _extraire_sections(INDEX_ASTRO.read_text(encoding="utf-8"))["ecran-3"]
+    index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
+    e3 = _extraire_sections(index_txt)["ecran-3"]
     assert "Trois façons d'alléger l'agent" in e3
-    assert e3.index("<GrapheAgent") < e3.index("grille-explications")
-    assert len(re.findall(r'class="carte carte-explication"', e3)) == 1 and "cartesPolitiques.map" in e3
-    for cle in ("marqueur-methode", "{carte.nom}", "{carte.mecanisme}", "mini-schema-agent", "etiquette-mini-schema"):
-        assert cle in e3, f"{cle} manquant dans #ecran-3"
+    assert 'role="tablist"' in e3 and 'role="tab"' in e3 and 'role="tabpanel"' in e3
+    for attr in ("aria-selected", "aria-controls", "aria-labelledby", "ArrowRight", "ArrowLeft"):
+        assert attr in e3, f"{attr} manquant dans #ecran-3"
+    assert "ONGLETS_METHODES.map" in e3 and e3.count("ONGLETS_METHODES.map") == 2
+    bloc = re.search(r"const ONGLETS_METHODES.*?\n\];", index_txt, re.DOTALL)
+    assert bloc, "ONGLETS_METHODES manquant"
+    assert bloc.group(0).index('id: "aucune"') < bloc.group(0).index("cartesPolitiques.map"), "l'agent de base vient en premier"
+    assert 'nom: "L\'agent de base"' in bloc.group(0)
+    assert 'aria-selected={index === 0 ? "true" : "false"}' in e3, "l'agent de base est sélectionné au départ"
+    assert "ce-qui-change" in e3 and "Commun aux trois méthodes" in e3
+    for ancien in ("grille-explications", "carte-explication", "mini-schema-agent", "SCHEMA_METHODES"):
+        assert ancien not in index_txt, f"{ancien} doit être supprimé"
+    assert "fetch(" not in e3 and "XMLHttpRequest" not in e3
     assert re.search(r'<span class="bulle" tabindex="0">tour<span class="bulle-texte" role="tooltip">[^<]*\{projet\.agent\.max_tours\}', e3)
     for interdit in ("deltaFormate", "notesIdentiques", "{gainMin}", "note moyenne"):
         assert interdit not in e3, f"{interdit} est un résultat : il va à l'écran 4"
+
 
 
 def test_site_ecran2_recit() -> None:
