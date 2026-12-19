@@ -1380,3 +1380,121 @@ main {
     transition: none !important;
   }
 }
+
+/* --- Écran 5 : grille des preuves --- */
+.cadre-preuves {
+  padding: clamp(0.75rem, 1.6vw, 1.1rem);
+  margin-bottom: 0.9rem;
+}
+
+.defilement-preuves {
+  overflow-x: auto;
+}
+
+.defilement-preuves:focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.grille-preuves {
+  width: 100%;
+  min-width: 860px;
+  border-collapse: separate;
+  border-spacing: 3px;
+  table-layout: fixed;
+}
+
+.grille-preuves .entete-serie {
+  width: 12.5rem;
+  text-align: left;
+  font-weight: 700;
+  font-size: 0.82rem;
+  vertical-align: middle;
+}
+
+.grille-preuves .entete-question {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-align: center;
+}
+
+.nom-serie {
+  display: block;
+  font-weight: 800;
+}
+
+.sous-serie,
+.bilan-serie {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.case-preuve,
+.pastille-note {
+  display: block;
+  width: 100%;
+  height: 2.1rem;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--rayon);
+  box-sizing: border-box;
+}
+
+.case-preuve[data-differe="true"],
+.pastille-note[data-differe="true"] {
+  outline: 3px solid var(--ink);
+  outline-offset: -4px;
+}
+
+.case-preuve[data-note="juste"],
+.pastille-note[data-note="juste"] {
+  background: var(--chunk-utile);
+}
+
+.case-preuve[data-note="partiel"],
+.pastille-note[data-note="partiel"] {
+  background: var(--highlight);
+}
+
+.case-preuve[data-note="faux"],
+.pastille-note[data-note="faux"] {
+  background: var(--chunk-genant);
+}
+
+.case-preuve:hover {
+  transform: translate(1px, 1px);
+}
+
+.case-preuve:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.pastille-note {
+  width: 0.95rem;
+  height: 0.95rem;
+  flex-shrink: 0;
+}
+
+.legende-preuves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1.5rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.alerte-bruit {
+  margin: 0.9rem 0 0;
+  max-width: 78ch;
+  padding: 0.65rem 0.9rem;
+  font-size: 0.92rem;
+  background: #ffffff;
+  border: 2px solid var(--ink);
+  border-radius: var(--rayon);
+}

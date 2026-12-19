@@ -272,8 +272,8 @@ def test_site_cadre_coins_usage() -> None:
     assert sum(1 for cls in avec_cadre_coins if "carte-definition" in cls) == 2, (
         "Les 2 cartes-definition doivent porter cadre-coins"
     )
-    assert sum(1 for cls in avec_cadre_coins if "carte-a-venir" in cls) == 2, (
-        "Les 2 cartes-a-venir (écrans 5 et 6) doivent porter cadre-coins"
+    assert sum(1 for cls in avec_cadre_coins if "carte-a-venir" in cls) == 1, (
+        "La carte-a-venir restante (écran 6) doit porter cadre-coins"
     )
     assert sum(1 for cls in avec_cadre_coins if "schema-projet" in cls) == 1, (
         "La carte schema-projet (écran 1) doit porter cadre-coins"
@@ -560,7 +560,7 @@ def test_site_ecran2_structure() -> None:
         "Balise <title> manquante dans le lien <a href=\"#ecran-4\"> de #ecran-2"
     )
 
-    for num in range(5, 7):
+    for num in range(6, 7):
         cle = f"ecran-{num}"
         assert cle in sections, f"Section {cle} absente"
         assert "carte-a-venir" in sections[cle], f"carte-a-venir manquante dans #{cle}"
@@ -691,7 +691,7 @@ def test_site_ecran3_structure() -> None:
     )
     assert "legende-chunks" in e3, "Légende .legende-chunks manquante dans #ecran-3"
 
-    for num in range(5, 7):
+    for num in range(6, 7):
         cle = f"ecran-{num}"
         assert cle in sections, f"Section {cle} absente"
         assert "carte-a-venir" in sections[cle], f"carte-a-venir manquante dans #{cle}"
@@ -1400,7 +1400,7 @@ def test_site_ecran4_structure() -> None:
         "Pied de fiche (delta de tokens et code technique) manquant dans #ecran-4"
     )
 
-    for num in (5, 6):
+    for num in (6,):
         assert "carte-a-venir" in sections.get(f"ecran-{num}", ""), (
             f"carte-a-venir doit rester présente dans #ecran-{num}"
         )
@@ -1415,3 +1415,72 @@ def test_site_ecran4_structure() -> None:
         ".grille-fiches doit passer en 1 colonne sous 1100 px (@media (max-width: 1099px))"
     )
 
+
+
+def test_site_ecran5_donnees() -> None:
+    """Vérifie H1 et H2 (écran 5) : 150 cases, 9 cadres épais et bruit de base calculés depuis results.json.
+
+    Entrée : aucun paramètre.
+    Comment : lit data/site/results.json, vérifie 5 runs × 30 questions avec note et
+        trace_url Langfuse pour chaque case, recalcule les notes qui diffèrent de la
+        référence de la paire (2, 5 et 2 = 9) et l'écart entre les deux runs `aucune`
+        (9 questions), puis vérifie que index.astro contient les expressions de calcul.
+    Sortie : None (lève AssertionError si une donnée ou une expression diverge).
+    """
+    results = json.loads((ROOT / "data" / "site" / "results.json").read_text(encoding="utf-8"))
+    runs = [r["run"] for r in results["runs"]]
+    assert len(runs) == 5 and len(results["questions"]) == 30
+    for q in results["questions"]:
+        for run in runs:
+            cellule = q["runs"][run]
+            assert cellule["note"] in {"juste", "partiel", "faux"}, (q["qid"], run)
+            assert cellule["trace_url"].startswith("https://cloud.langfuse.com/project/"), (q["qid"], run)
+
+    differences = 0
+    for paire in results["paires"]:
+        differences += sum(
+            1 for q in results["questions"] if q["runs"][paire["run"]]["note"] != q["runs"][paire["reference"]]["note"]
+        )
+    assert differences == 9, f"Attendu 9 cases à cadre épais (2 + 5 + 2), trouvé {differences}"
+
+    bases = [r["run"] for r in results["runs"] if r["politique"] == "aucune"]
+    assert len(bases) == 2, f"Attendu 2 runs 'aucune', trouvé {len(bases)}"
+    bruit = sum(1 for q in results["questions"] if q["runs"][bases[0]]["note"] != q["runs"][bases[1]]["note"])
+    assert bruit == 9, f"Attendu 9 questions différentes entre les 2 runs de base, trouvé {bruit}"
+
+    index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
+    for expr in ("lignesPreuves", "bruitBase", "runsBase", "differe", "totalCasesPreuves"):
+        assert expr in index_txt, f"Expression {expr!r} absente de index.astro"
+
+
+def test_site_ecran5_structure() -> None:
+    """Vérifie H3 (écran 5) : tableau accessible, liens sûrs, légende, mention du bruit, zéro donnée en dur.
+
+    Entrée : aucun paramètre.
+    Comment : vérifie dans #ecran-5 le titre avec .surligne, un seul tableau avec
+        caption, en-têtes de colonnes et de lignes, des liens target=_blank avec
+        rel noopener noreferrer et aria-label, la légende, le paragraphe .alerte-bruit,
+        l'absence de carte-a-venir, de <script> et de qid écrit en dur ; puis
+        la persistance de carte-a-venir dans #ecran-6 et les règles CSS de la grille.
+    Sortie : None (lève AssertionError si la structure diverge).
+    """
+    sections = _extraire_sections(INDEX_ASTRO.read_text(encoding="utf-8"))
+    e5 = sections["ecran-5"]
+    assert "Les preuves, question par question" in e5 and 'class="surligne"' in e5
+    assert "carte-a-venir" not in e5 and "<script" not in e5
+    assert e5.count("<table") == 1 and "<caption" in e5 and 'scope="col"' in e5 and 'scope="row"' in e5
+    assert 'class="case-preuve"' in e5 and "lignesPreuves.map" in e5
+    assert 'target="_blank"' in e5 and 'rel="noopener noreferrer"' in e5
+    assert "Trace Langfuse de la question" in e5
+    assert "legende-preuves" in e5 and 'data-note="partiel"' in e5
+    assert "alerte-bruit" in e5 and "{bruitBase}" in e5
+    for qid in ("m01", "m07", "m13", "m25"):
+        assert qid not in e5, f"qid {qid!r} écrit en dur dans #ecran-5"
+    assert "carte-a-venir" in sections["ecran-6"]
+
+    css = GLOBAL_CSS.read_text(encoding="utf-8")
+    assert re.search(r'\.case-preuve\[data-differe="true"\]', css)
+    for note in ("juste", "partiel", "faux"):
+        assert f'.case-preuve[data-note="{note}"]' in css, f"Règle CSS manquante pour la note {note}"
+    assert re.search(r"\.grille-preuves\s*\{[^}]*table-layout\s*:\s*fixed", css, re.DOTALL)
+    assert re.search(r"\.defilement-preuves\s*\{[^}]*overflow-x\s*:\s*auto", css, re.DOTALL)

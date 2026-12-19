@@ -110,6 +110,44 @@ const cartesPolitiques = results.paires.map((paire) => {
   };
 });
 
+const LIBELLE_BASE = "L'agent de base";
+
+const lignesPreuves = results.runs.map((run) => {
+  const paire = results.paires.find((p) => p.run === run.run);
+  const reference = paire ? paire.reference : null;
+  const nomMethode = NOMS_METHODES[run.politique]?.nom ?? LIBELLE_BASE;
+  const pourMethodes = results.paires
+    .filter((p) => p.reference === run.run)
+    .map((p) => NOMS_METHODES[p.politique]?.nom)
+    .filter(Boolean);
+  const sousLibelle = pourMethodes.length > 0 ? `référence de ${pourMethodes.join(" et ")}` : "";
+  const cases = results.questions.map((q) => {
+    const runsQ = q.runs as Record<string, { note: string; trace_url: string }>;
+    const cellule = runsQ[run.run];
+    if (!cellule) {
+      throw new Error(`Run ${run.run} absent pour la question ${q.qid}`);
+    }
+    const noteRef = reference ? runsQ[reference]?.note : undefined;
+    return {
+      qid: q.qid,
+      question: q.question,
+      note: cellule.note,
+      url: cellule.trace_url,
+      differe: noteRef !== undefined && noteRef !== cellule.note,
+    };
+  });
+  const bilan = run.notes as Record<string, number>;
+  return { run: run.run, nom: nomMethode, sousLibelle, cases, bilan };
+});
+const runsBase = results.runs.filter((r) => r.politique === "aucune");
+const bruitBase = runsBase.length >= 2
+  ? results.questions.filter((q) => {
+      const runsQ = q.runs as Record<string, { note: string }>;
+      return runsQ[runsBase[0].run].note !== runsQ[runsBase[1].run].note;
+    }).length
+  : null;
+const totalCasesPreuves = lignesPreuves.reduce((somme, l) => somme + l.cases.length, 0);
+
 const X_MIN = 50;
 const X_MAX = 105;
 const Y_MIN = 0.5;
@@ -852,11 +890,76 @@ const barresReglement = Array.from({ length: 12 });
 
       <section id="ecran-5" class="ecran">
         <div class="conteneur">
-          <article class="cadre-coins carte-a-venir">
-            <span class="numero-ecran">Écran 5 / 6</span>
-            <h2>Les preuves, question par question</h2>
-            <p class="badge-a-venir">À venir</p>
-          </article>
+          <h2 class="titre-ecran">
+            <span class="surligne">Les preuves, question par question</span>
+          </h2>
+          <p class="intro-ecran">
+            Chaque case est une réponse de l'agent notée par le juge : {lignesPreuves.length} séries de mesures sur {totalQuestions} questions, soit {totalCasesPreuves} réponses. Un cadre noir épais signale une note différente de celle de l'agent de base de la même série. Clique sur une case pour ouvrir la trace Langfuse de la réponse.
+          </p>
+
+          <div class="cadre-coins cadre-preuves">
+            <div class="defilement-preuves" role="region" aria-label="Grille des preuves, défilement horizontal possible" tabindex="0">
+              <table class="grille-preuves">
+                <caption class="sr-seulement">Notes du juge par série de mesures et par question</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" class="entete-serie">Série</th>
+                    {
+                      results.questions.map((q) => (
+                        <th scope="col" class="entete-question" title={q.question}>
+                          {q.qid.replace(/^m/, "")}
+                        </th>
+                      ))
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  {
+                    lignesPreuves.map((ligne) => (
+                      <tr>
+                        <th scope="row" class="entete-serie">
+                          <span class="nom-serie">{ligne.nom}</span>
+                          {ligne.sousLibelle && <span class="sous-serie">{ligne.sousLibelle}</span>}
+                          <span class="bilan-serie">
+                            {ligne.bilan.juste} justes · {ligne.bilan.partiel} partielles · {ligne.bilan.faux} fausses
+                          </span>
+                        </th>
+                        {ligne.cases.map((c) => (
+                          <td>
+                            <a
+                              class="case-preuve"
+                              data-note={c.note}
+                              data-differe={c.differe ? "true" : "false"}
+                              href={c.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`Trace Langfuse de la question ${c.qid}, ${ligne.nom} : note ${c.note}`}
+                              title={`${c.qid} : ${c.note}`}
+                            />
+                          </td>
+                        ))}
+                      </tr>
+                    ))
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <ul class="legende-preuves">
+            <li class="entree-legende-chunk"><span class="pastille-note" data-note="juste" aria-hidden="true" /><span>juste</span></li>
+            <li class="entree-legende-chunk"><span class="pastille-note" data-note="partiel" aria-hidden="true" /><span>partiel</span></li>
+            <li class="entree-legende-chunk"><span class="pastille-note" data-note="faux" aria-hidden="true" /><span>faux</span></li>
+            <li class="entree-legende-chunk"><span class="pastille-note" data-note="juste" data-differe="true" aria-hidden="true" /><span>note différente de l'agent de base</span></li>
+          </ul>
+
+          {
+            bruitBase !== null && (
+              <p class="alerte-bruit">
+                Point d'honnêteté : deux mesures de l'agent de base (lignes 1 et 3) donnent des notes différentes sur {bruitBase} questions sur {totalQuestions}. C'est plus que les notes changées par chaque méthode ({cartesPolitiques.map((c) => c.changements.length).join(", ")}) : ces écarts sont à lire avec prudence.
+              </p>
+            )
+          }
         </div>
       </section>
 
