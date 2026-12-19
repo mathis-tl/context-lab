@@ -93,7 +93,7 @@ def test_site_sans_appel_externe() -> None:
     Entrée : aucun paramètre.
     Comment : parcourt tous les fichiers de site/src/ et site/astro.config.mjs et
         interdit fetch(, XMLHttpRequest, axios, WebSocket, <link rel="stylesheet">,
-        @import url( et toute URL http(s):// hors d'un attribut href="..." (sauf og:url et og:image vers contextlab.vercel.app).
+        @import url( et toute URL http(s):// hors d'un attribut href="..." (sauf og:url et og:image vers contextlab-sooty.vercel.app).
     Sortie : None (lève AssertionError dès qu'un motif interdit est trouvé).
     """
     fichiers = _fichiers_sources_site()
@@ -113,7 +113,7 @@ def test_site_sans_appel_externe() -> None:
         texte_sans_href = re.sub(r'\bhref\s*=\s*["\']https?://[^"\']*["\']', "", texte)
         # Seules les balises de partage vers le domaine du site sont admises : un robot les lit, la page ne charge rien.
         texte_sans_href = re.sub(
-            r'<meta\s+property="og:(?:url|image)"\s+content="https://contextlab\.vercel\.app/[^"]*"\s*/>', "", texte_sans_href
+            r'<meta\s+property="og:(?:url|image)"\s+content="https://contextlab-sooty\.vercel\.app/[^"]*"\s*/>', "", texte_sans_href
         )
         assert not re.search(r"https?://", texte_sans_href), (
             f"URL http(s):// hors attribut href trouvée dans {chemin}"
@@ -2006,7 +2006,7 @@ def test_site_meta_partage() -> None:
         description (120 à 160 caractères, sans chiffre), og:title, og:description,
         og:type="website", og:locale="fr_FR", twitter:card="summary_large_image", et d'un favicon
         data:image/svg+xml carré (sans rx, couleurs #eef27c et #1d1d1b encodées en %23) ;
-        exige og:url (https://contextlab.vercel.app/) et og:image (PNG 1200x630 de site/public).
+        exige og:url (https://contextlab-sooty.vercel.app/) et og:image (PNG 1200x630 de site/public).
     Sortie : None (lève AssertionError si une balise manque ou si une balise Vercel apparaît).
     """
     index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
@@ -2037,8 +2037,8 @@ def test_site_meta_partage() -> None:
     assert "%23eef27c" in href_icon.lower() and "%231d1d1b" in href_icon.lower(), (
         "Couleurs #eef27c et #1d1d1b encodées en %23 attendues dans le favicon SVG"
     )
-    assert 'property="og:url" content="https://contextlab.vercel.app/"' in head, "og:url absolu de production absent"
-    m_img = re.search(r'property="og:image" content="https://contextlab\.vercel\.app/([^"]+)"', head)
+    assert 'property="og:url" content="https://contextlab-sooty.vercel.app/"' in head, "og:url absolu de production absent"
+    m_img = re.search(r'property="og:image" content="https://contextlab-sooty\.vercel\.app/([^"]+)"', head)
     assert m_img, "og:image absolu absent"
     png = INDEX_ASTRO.parent.parent.parent / "public" / m_img.group(1)
     assert png.is_file() and png.read_bytes()[16:24] == (1200).to_bytes(4, "big") + (630).to_bytes(4, "big"), (
