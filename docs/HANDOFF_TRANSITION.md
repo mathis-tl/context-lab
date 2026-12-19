@@ -1,6 +1,6 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-19 (soir) : `m6-graphe-agent` : composant `GrapheAgent.astro`, `projet.agent.max_tours` dans `results.json`, 41 tests du site ; si `agent/graph.py` change, `test_site_graphe_agent_fidele` échoue : redessiner le composant.
+Mis à jour : 2026-12-19 (nuit) : `m6-ecran1-retours` : écran 1 retravaillé, composant `IconeGithub.astro`, 3 tests ajoutés (`test_site_texte_noir`, `test_site_lien_github`, extension de `test_site_ecran1_texte`), 7 `.cadre-coins` au lieu de 9.
 
 
 
