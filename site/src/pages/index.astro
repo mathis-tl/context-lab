@@ -18,10 +18,10 @@ const NOMS_METHODES: Record<string, { nom: string; mecanisme: string }> = {
   },
 };
 
-const COULEURS_METHODES: Record<string, string> = {
-  "evaluer-m5": "var(--pol-evaluer)",
-  "fusion": "var(--pol-fusion)",
-  "fusion-2": "var(--pol-fusion-2)",
+const MARQUEURS_METHODES: Record<string, { forme: "cercle" | "carre" | "losange"; glyphe: string }> = {
+  "evaluer-m5": { forme: "cercle", glyphe: "●" },
+  "fusion": { forme: "carre", glyphe: "■" },
+  "fusion-2": { forme: "losange", glyphe: "◆" },
 };
 
 const DECALAGES_ETIQUETTES: Record<string, number> = {
@@ -99,6 +99,7 @@ const cartesPolitiques = results.paires.map((paire) => {
   const nbHausses = changements.filter((c) => c.sens === "hausse").length;
   return {
     politique: paire.politique,
+    glyphe: MARQUEURS_METHODES[paire.politique]?.glyphe ?? "",
     nom: methode.nom,
     mecanisme: methode.mecanisme,
     deltaFormate: `${signe}${valeurAbsolue} %`,
@@ -112,15 +113,18 @@ const cartesPolitiques = results.paires.map((paire) => {
 
 const LIBELLE_BASE = "L'agent de base";
 
-const lignesPreuves = results.runs.map((run) => {
+const lignesPreuves = results.runs.map((run, indexRun) => {
   const paire = results.paires.find((p) => p.run === run.run);
   const reference = paire ? paire.reference : null;
-  const nomMethode = NOMS_METHODES[run.politique]?.nom ?? LIBELLE_BASE;
+  const estBase = !NOMS_METHODES[run.politique];
+  const rangBase = results.runs.slice(0, indexRun + 1).filter((r) => !NOMS_METHODES[r.politique]).length;
+  const nomMethode = estBase ? `${LIBELLE_BASE}, mesure ${rangBase}` : NOMS_METHODES[run.politique].nom;
+  const glyphe = estBase ? "" : (MARQUEURS_METHODES[run.politique]?.glyphe ?? "");
   const pourMethodes = results.paires
     .filter((p) => p.reference === run.run)
     .map((p) => NOMS_METHODES[p.politique]?.nom)
     .filter(Boolean);
-  const sousLibelle = pourMethodes.length > 0 ? `référence de ${pourMethodes.join(" et ")}` : "";
+  const sousLibelle = pourMethodes.length > 0 ? `référence pour : ${pourMethodes.join(" et ")}` : "";
   const cases = results.questions.map((q) => {
     const runsQ = q.runs as Record<string, { note: string; trace_url: string }>;
     const cellule = runsQ[run.run];
@@ -137,7 +141,7 @@ const lignesPreuves = results.runs.map((run) => {
     };
   });
   const bilan = run.notes as Record<string, number>;
-  return { run: run.run, nom: nomMethode, sousLibelle, cases, bilan };
+  return { run: run.run, nom: nomMethode, glyphe, sousLibelle, cases, bilan };
 });
 const runsBase = results.runs.filter((r) => r.politique === "aucune");
 const bruitBase = runsBase.length >= 2
@@ -183,7 +187,8 @@ const pointsGraphique = results.paires.map((paire, index) => {
   return {
     politique: paire.politique,
     nom: carte.nom,
-    couleur: COULEURS_METHODES[paire.politique],
+    forme: MARQUEURS_METHODES[paire.politique].forme,
+    glyphe: MARQUEURS_METHODES[paire.politique].glyphe,
     x,
     y,
     departX: Number((xReference - x).toFixed(1)),
@@ -495,7 +500,7 @@ const barresReglement = Array.from({ length: 12 });
                 cartesPolitiques.map((carte) => (
                   <article class="carte carte-politique" data-politique={carte.politique}>
                     <div class="nom-politique">
-                      <span class="pastille-couleur" data-politique={carte.politique} />
+                      <span class="marqueur-methode" aria-hidden="true">{carte.glyphe}</span>
                       <span>{carte.nom}</span>
                     </div>
                     <p class="mecanisme">{carte.mecanisme}</p>
@@ -612,16 +617,15 @@ const barresReglement = Array.from({ length: 12 });
                   <a href="#ecran-4" class="point-lien">
                     <title>{pt.titre}</title>
                     <g class="point-methode" data-depart-x={pt.departX}>
-                      <rect
-                        class="point-carre"
-                        x={pt.x - 7}
-                        y={pt.y - 7}
-                        width="14"
-                        height="14"
-                        fill={pt.couleur}
-                        stroke="var(--ink)"
-                        stroke-width="1.5"
-                      />
+                      {pt.forme === "cercle" && (
+                        <circle class="point-carre" cx={pt.x} cy={pt.y} r="8" fill="var(--ink)" stroke="var(--ink)" stroke-width="1.5" />
+                      )}
+                      {pt.forme === "carre" && (
+                        <rect class="point-carre" x={pt.x - 7} y={pt.y - 7} width="14" height="14" fill="var(--ink)" stroke="var(--ink)" stroke-width="1.5" />
+                      )}
+                      {pt.forme === "losange" && (
+                        <polygon class="point-carre" points={`${pt.x},${pt.y - 10} ${pt.x + 10},${pt.y} ${pt.x},${pt.y + 10} ${pt.x - 10},${pt.y}`} fill="var(--ink)" stroke="var(--ink)" stroke-width="1.5" />
+                      )}
                       <text
                         x={pt.x}
                         y={pt.yEtiquette}
@@ -825,7 +829,7 @@ const barresReglement = Array.from({ length: 12 });
               cartesPolitiques.map((carte) => (
                 <article class="carte fiche-methode" data-politique={carte.politique}>
                   <div class="nom-politique">
-                    <span class="pastille-couleur" data-politique={carte.politique} />
+                    <span class="marqueur-methode" aria-hidden="true">{carte.glyphe}</span>
                     <span>{carte.nom}</span>
                   </div>
                   <p class="mecanisme">{carte.mecanisme}</p>
@@ -926,7 +930,7 @@ const barresReglement = Array.from({ length: 12 });
                     lignesPreuves.map((ligne) => (
                       <tr>
                         <th scope="row" class="entete-serie">
-                          <span class="nom-serie">{ligne.nom}</span>
+                          <span class="nom-serie">{ligne.glyphe && <span class="marqueur-methode" aria-hidden="true">{ligne.glyphe} </span>}{ligne.nom}</span>
                           {ligne.sousLibelle && <span class="sous-serie">{ligne.sousLibelle}</span>}
                           <span class="bilan-serie">
                             {ligne.bilan.juste} justes · {ligne.bilan.partiel} partielles · {ligne.bilan.faux} fausses
