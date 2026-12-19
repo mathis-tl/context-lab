@@ -201,7 +201,7 @@ const SUITES: Record<number, string> = {
   3: "Que donne chacune de ces méthodes ?",
   4: "Où la qualité baisse-t-elle ?",
   5: "Peut-on le vérifier question par question ?",
-  6: "Que ne peut-on pas conclure ?",
+  6: "Que retenir, et avec quelles limites ?",
 };
 const totalCasesPreuves = lignesPreuves.reduce((somme, l) => somme + l.cases.length, 0);
 
@@ -1101,7 +1101,7 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
                   Un seul juge, lui-même un modèle de langage, calibré sur peu de notes humaines : il peut se tromper.
                 </li>
                 <li>
-                  Les gains sont comptés en tokens de prompt (le texte envoyé au modèle), pas en temps de réponse ni en facture réelle.
+                  Les gains sont comptés en tokens de prompt (le texte envoyé au modèle), pas en temps de réponse.
                 </li>
               </ul>
             </article>
