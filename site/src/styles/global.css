@@ -196,6 +196,71 @@ main {
   background-repeat: no-repeat;
 }
 
+.texte-projet {
+  margin-bottom: 0.7rem;
+}
+
+.texte-projet .btn-version {
+  margin-bottom: 0.5rem;
+}
+
+.texte-projet p {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+  font-weight: 400;
+  max-width: 68ch;
+  color: var(--ink);
+  line-height: 1.42;
+}
+
+.texte-projet p:last-child {
+  margin-bottom: 0;
+}
+
+#ecran-1 {
+  padding-top: 1.15rem;
+  padding-bottom: 1.15rem;
+}
+
+#ecran-1 .barre-haut {
+  margin-bottom: 0.75rem;
+}
+
+#ecran-1 .titre-principal {
+  margin-bottom: 0.85rem;
+}
+
+#ecran-1 .grille-definitions {
+  margin-bottom: 0.7rem;
+}
+
+#ecran-1 .carte-definition {
+  padding: 0.7rem 0.95rem;
+}
+
+#ecran-1 .carte-a-venir {
+  padding: 0.75rem 1.15rem;
+  max-width: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+#ecran-1 .carte-a-venir .numero-ecran {
+  margin-bottom: 0;
+}
+
+#ecran-1 .carte-a-venir h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.version-technique[hidden],
+.version-simple[hidden] {
+  display: none;
+}
+
 .grille-definitions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -675,7 +740,8 @@ main {
   margin-bottom: 1rem;
 }
 
-.btn-retirer {
+.btn-retirer,
+.btn-version {
   display: inline-flex;
   align-items: center;
   gap: 0.65rem;
@@ -693,20 +759,24 @@ main {
 }
 
 .btn-retirer[hidden],
+.btn-version[hidden],
 .etat-barre-chunks[hidden] {
   display: none;
 }
 
-.btn-retirer[aria-pressed="true"] {
+.btn-retirer[aria-pressed="true"],
+.btn-version[aria-pressed="true"] {
   background: #ffffff;
 }
 
-.btn-retirer:hover {
+.btn-retirer:hover,
+.btn-version:hover {
   transform: translate(2px, 2px);
   box-shadow: 2px 2px 0 var(--ink);
 }
 
-.btn-retirer:focus-visible {
+.btn-retirer:focus-visible,
+.btn-version:focus-visible {
   transform: translate(2px, 2px);
   box-shadow: 2px 2px 0 var(--ink);
   outline: 2.5px solid var(--ink);

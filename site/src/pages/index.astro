@@ -31,6 +31,9 @@ const DECALAGES_ETIQUETTES: Record<string, number> = {
 };
 
 const totalQuestions = results.questions.length;
+const projet = results.projet;
+const pctAccord = (projet.juge.accord * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+const kappaFormate = projet.juge.kappa.toLocaleString("fr-FR", { minimumFractionDigits: 3 });
 
 const cartesPolitiques = results.paires.map((paire) => {
   const methode = NOMS_METHODES[paire.politique];
@@ -169,6 +172,35 @@ const totalRetraitsSansNeutres = groupesSansNeutres.reduce((acc, g) => acc + g.n
             <span class="surligne">Le projet : un agent et son banc d'essai</span>
           </h2>
 
+          <div class="texte-projet">
+            <button type="button" class="btn-version" aria-pressed="false" hidden>
+              <span class="btn-version-texte">Version non-tech</span>
+              <kbd class="touche">T</kbd>
+            </button>
+            <div class="version-technique">
+              <p>
+                Ce projet cherche ce qui sert vraiment dans le contexte d'un agent RAG, c'est-à-dire le paquet de texte envoyé au modèle à chaque étape.
+              </p>
+              <p>
+                L'agent est construit avec LangGraph sur un petit modèle ({projet.agent.modele}). Il répond à des questions sur le corpus « {projet.corpus.nom} » ({projet.corpus.demi_pages} demi-pages découpées en {projet.corpus.chunks} chunks, des extraits du règlement indexés avec {projet.embeddings.modele}) : il planifie, récupère {projet.agent.k} chunks, évalue s'il en sait assez, puis répond en citant ses sources.
+              </p>
+              <p>
+                Sur {projet.questions.total} questions multi-étapes, dont {projet.questions.distracteurs} contiennent un passage trompeur planté, un banc d'essai retire les chunks un par un et rejoue la réponse. Un juge LLM ({projet.juge.modele}) note chaque réponse ; il donne la même note que nous dans {pctAccord} % des {projet.juge.n_communes} cas comparés (kappa {kappaFormate}, un indice d'accord corrigé du hasard). On en déduit {results.paires.length} politiques de contexte, comparées à l'agent de base.
+              </p>
+            </div>
+            <div class="version-simple" hidden>
+              <p>
+                Imagine un assistant à qui l'on pose des questions sur le règlement du football.
+              </p>
+              <p>
+                Avant de répondre, il cherche {projet.agent.k} passages du règlement et les lit. Plus on lui en donne, plus c'est lent et cher.
+              </p>
+              <p>
+                Nous avons retiré les passages un par un pour voir lesquels changent sa réponse, puis testé {results.paires.length} façons de lui en donner moins. Un juge vérifie que ses réponses restent aussi bonnes.
+              </p>
+            </div>
+          </div>
+
           <div class="grille-definitions">
             <article class="cadre-coins carte-definition">
               <span class="etiquette-clair">En clair</span>
@@ -188,10 +220,32 @@ const totalRetraitsSansNeutres = groupesSansNeutres.reduce((acc, g) => acc + g.n
 
           <article class="cadre-coins carte-a-venir">
             <span class="numero-ecran">Écran 1 / 6</span>
-            <h2>Explication et schéma du projet</h2>
+            <h2>Schéma animé du projet</h2>
             <p class="badge-a-venir">À venir</p>
           </article>
         </div>
+        <script is:inline>
+          (() => {
+            const ecran = document.getElementById("ecran-1");
+            const btn = ecran?.querySelector(".btn-version");
+            const lib = btn?.querySelector(".btn-version-texte");
+            const tech = ecran?.querySelector(".version-technique");
+            const simp = ecran?.querySelector(".version-simple");
+            if (!btn || !lib || !tech || !simp) return;
+            btn.hidden = false;
+            const basculer = () => {
+              const simple = btn.getAttribute("aria-pressed") !== "true";
+              btn.setAttribute("aria-pressed", String(simple));
+              tech.hidden = simple;
+              simp.hidden = !simple;
+              lib.textContent = simple ? "Version technique" : "Version non-tech";
+            };
+            btn.addEventListener("click", basculer);
+            window.addEventListener("keydown", (e) => {
+              if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === "t" && !(e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) basculer();
+            });
+          })();
+        </script>
       </section>
 
       <section id="ecran-2" class="ecran">

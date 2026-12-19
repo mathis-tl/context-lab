@@ -965,8 +965,8 @@ def test_site_ecran2_resultats() -> None:
     assert e1.count("carte-definition") == 2, (
         f"Attendu 2 carte-definition dans #ecran-1, trouvé {e1.count('carte-definition')}"
     )
-    assert "carte-a-venir" in e1 and "Explication et schéma du projet" in e1, (
-        "Carte À venir « Explication et schéma du projet » manquante dans #ecran-1"
+    assert "carte-a-venir" in e1 and "Schéma animé du projet" in e1, (
+        "Carte À venir « Schéma animé du projet » manquante dans #ecran-1"
     )
 
     assert "grille-resultats" in e2, "Conteneur .grille-resultats manquant dans #ecran-2"
@@ -980,4 +980,148 @@ def test_site_ecran2_resultats() -> None:
     results = json.loads((ROOT / "data" / "site" / "results.json").read_text(encoding="utf-8"))
     assert len(results["paires"]) == 3, (
         f"Attendu 3 paires dans results.json pour 3 cartes-politique, trouvé {len(results['paires'])}"
+    )
+
+
+def test_site_ecran1_texte() -> None:
+    """Vérifie H1, H2 et H5 (M6-E1b) : textes de #ecran-1, interpolations et accord entier.
+
+    Entrée : aucun paramètre.
+    Comment : vérifie que le frontmatter de index.astro définit projet, pctAccord et
+        kappaFormate ; que #ecran-1 contient .texte-projet avec .version-technique
+        visible (sans hidden) et .version-simple cachée (avec hidden), chacune à
+        3 paragraphes ; qu'aucun chiffre/modèle littéral interdit ne figure dans
+        #ecran-1 et que toutes les interpolations projet.* sont présentes ; puis
+        vérifie dans results.json l'existence d'un entier k tel que
+        round(k / n_communes, 3) == accord.
+    Sortie : None (lève AssertionError si une contrainte manque).
+    """
+    assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
+    index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
+    assert "const projet = results.projet;" in index_txt, (
+        "const projet = results.projet; manquant dans le frontmatter"
+    )
+    assert "pctAccord" in index_txt and "kappaFormate" in index_txt, (
+        "pctAccord ou kappaFormate manquant dans le frontmatter"
+    )
+
+    e1 = _extraire_sections(index_txt).get("ecran-1", "")
+    assert "texte-projet" in e1, "Conteneur .texte-projet manquant dans #ecran-1"
+
+    m_tech = re.search(r'<div\b([^>]*class="[^"]*\bversion-technique\b[^"]*"[^>]*)>(.*?)</div>', e1, re.DOTALL)
+    m_simp = re.search(r'<div\b([^>]*class="[^"]*\bversion-simple\b[^"]*"[^>]*)>(.*?)</div>', e1, re.DOTALL)
+    assert m_tech and m_simp, "Divs .version-technique et .version-simple requises dans #ecran-1"
+    assert not re.search(r"\bhidden\b", m_tech.group(1)), (
+        ".version-technique doit être visible par défaut (sans hidden)"
+    )
+    assert re.search(r"\bhidden\b", m_simp.group(1)), (
+        ".version-simple doit porter l'attribut hidden par défaut"
+    )
+    assert len(re.findall(r"<p\b", m_tech.group(2))) == 3, (
+        "Attendu exactement 3 paragraphes dans .version-technique"
+    )
+    assert len(re.findall(r"<p\b", m_simp.group(2))) == 3, (
+        "Attendu exactement 3 paragraphes dans .version-simple"
+    )
+
+    e1_min = e1.lower()
+    for interdit in ("68", "59", "30", "15", "0,949", "gemini", "gemma"):
+        assert interdit not in e1_min, (
+            f"Littéral interdit {interdit!r} trouvé dans #ecran-1"
+        )
+
+    interpolations = (
+        "projet.agent.modele",
+        "projet.corpus.nom",
+        "projet.corpus.demi_pages",
+        "projet.corpus.chunks",
+        "projet.embeddings.modele",
+        "projet.agent.k",
+        "projet.questions.total",
+        "projet.questions.distracteurs",
+        "projet.juge.modele",
+        "projet.juge.n_communes",
+    )
+    for champ in interpolations:
+        assert champ in e1, f"Interpolation {champ} manquante dans #ecran-1"
+    assert "pctAccord" in e1 and "kappaFormate" in e1 and "results.paires.length" in e1, (
+        "Interpolations pctAccord, kappaFormate ou results.paires.length manquantes dans #ecran-1"
+    )
+
+    results = json.loads((ROOT / "data" / "site" / "results.json").read_text(encoding="utf-8"))
+    juge = results["projet"]["juge"]
+    n_communes = int(juge["n_communes"])
+    accord = float(juge["accord"])
+    assert any(round(k / n_communes, 3) == accord for k in range(n_communes + 1)), (
+        f"Aucun entier k tel que round(k / {n_communes}, 3) == {accord}"
+    )
+
+
+def test_site_ecran1_sans_gras() -> None:
+    """Vérifie H3 (M6-E1b) : aucun gras dans .texte-projet (HTML et CSS).
+
+    Entrée : aucun paramètre.
+    Comment : vérifie l'absence de <strong> et <b> dans .texte-projet de #ecran-1,
+        puis vérifie dans global.css que .texte-projet p n'a pas de font-weight >= 700
+        ni 'bold'.
+    Sortie : None (lève AssertionError si du gras est détecté).
+    """
+    assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
+    e1 = _extraire_sections(INDEX_ASTRO.read_text(encoding="utf-8")).get("ecran-1", "")
+    m_bloc = re.search(r'<div\b[^>]*class="[^"]*\btexte-projet\b[^"]*"[^>]*>.*?</article>|<div\b[^>]*class="[^"]*\btexte-projet\b[^"]*"[^>]*>.*?<div class="grille-definitions">', e1, re.DOTALL)
+    assert m_bloc, "Bloc .texte-projet introuvable dans #ecran-1"
+    bloc = m_bloc.group(0)
+    assert "<strong" not in bloc.lower() and "<b" not in re.sub(r"<button\b", "", bloc.lower()), (
+        "Balises <strong> ou <b> interdites dans .texte-projet"
+    )
+
+    assert GLOBAL_CSS.is_file(), f"Fichier absent : {GLOBAL_CSS}"
+    css = GLOBAL_CSS.read_text(encoding="utf-8")
+    for regle in re.finditer(r"([^{]*\.texte-projet[^{]*)\{([^}]*)\}", css, re.DOTALL):
+        corps = regle.group(2)
+        assert "bold" not in corps.lower(), f"font-weight bold interdit dans {regle.group(1)}"
+        for m_fw in re.finditer(r"font-weight\s*:\s*(\d+)", corps):
+            assert int(m_fw.group(1)) < 700, (
+                f"font-weight >= 700 interdit dans {regle.group(1)} ({m_fw.group(1)})"
+            )
+
+
+def test_site_ecran1_bouton() -> None:
+    """Vérifie H4 (M6-E1b) : bouton .btn-version, accessibilité, CSS partagé et script <= 20 lignes.
+
+    Entrée : aucun paramètre.
+    Comment : inspecte le bouton .btn-version dans #ecran-1 (type='button',
+        aria-pressed='false', hidden initial, kbd T), vérifie un unique <script>
+        d'au plus 20 lignes non vides sans appel réseau, et vérifie dans global.css
+        que .btn-version partage les règles de .btn-retirer avec :focus-visible.
+    Sortie : None (lève AssertionError si une contrainte d'accessibilité ou de script manque).
+    """
+    assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
+    e1 = _extraire_sections(INDEX_ASTRO.read_text(encoding="utf-8")).get("ecran-1", "")
+    m_btn = re.search(r"<button\b([^>]*class=\"[^\"]*\bbtn-version\b[^\"]*\"[^>]*)>(.*?)</button>", e1, re.DOTALL)
+    assert m_btn, "Bouton .btn-version manquant dans #ecran-1"
+    attrs, contenu = m_btn.group(1), m_btn.group(2)
+    assert 'type="button"' in attrs, 'type="button" manquant sur .btn-version'
+    assert 'aria-pressed="false"' in attrs, 'aria-pressed="false" manquant sur .btn-version'
+    assert re.search(r"\bhidden\b", attrs), "Attribut hidden initial manquant sur .btn-version"
+    assert "Version non-tech" in contenu, "Libellé « Version non-tech » manquant sur .btn-version"
+    assert re.search(r'<kbd\b[^>]*class="touche"[^>]*>\s*T\s*</kbd>', contenu), (
+        '<kbd class="touche">T</kbd> manquant dans .btn-version'
+    )
+
+    scripts = re.findall(r"<script\b[^>]*>(.*?)</script>", e1, re.DOTALL)
+    assert len(scripts) == 1, f"Attendu 1 <script> dans #ecran-1, trouvé {len(scripts)}"
+    lignes = [ligne for ligne in scripts[0].splitlines() if ligne.strip()]
+    assert len(lignes) <= 20, f"Script de #ecran-1 trop long : {len(lignes)} lignes (max 20)"
+    assert "fetch(" not in scripts[0] and not re.search(r"https?://", scripts[0]), (
+        "Appel réseau ou URL interdit dans le script de #ecran-1"
+    )
+
+    assert GLOBAL_CSS.is_file(), f"Fichier absent : {GLOBAL_CSS}"
+    css = GLOBAL_CSS.read_text(encoding="utf-8")
+    assert re.search(r"\.btn-retirer[^\{]*\.btn-version|\s*\.btn-version[^\{]*\.btn-retirer", css, re.DOTALL), (
+        ".btn-version doit partager les sélecteurs CSS de .btn-retirer"
+    )
+    assert re.search(r"\.btn-version[^{]*:focus-visible[^{]*\{[^}]+\}", css, re.DOTALL), (
+        "Style :focus-visible manquant pour .btn-version dans global.css"
     )
