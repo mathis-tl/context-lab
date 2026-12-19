@@ -30,6 +30,30 @@ const DECALAGES_ETIQUETTES: Record<string, number> = {
   "fusion-2": -30,
 };
 
+const RANG_NOTE: Record<string, number> = {
+  faux: 0,
+  partiel: 1,
+  juste: 2,
+};
+
+const SCHEMA_METHODES: Record<string, { fusionnee: boolean; etiquette: string; ariaLabel: string }> = {
+  "evaluer-m5": {
+    fusionnee: false,
+    etiquette: "tri des extraits",
+    ariaLabel: "Agent à quatre étapes : planifier, récupérer, évaluer avec tri des extraits, puis répondre",
+  },
+  "fusion": {
+    fusionnee: true,
+    etiquette: "1 appel en moins",
+    ariaLabel: "Agent à trois étapes : planifier, récupérer, puis évaluer et répondre fusionnés en un appel en moins",
+  },
+  "fusion-2": {
+    fusionnee: true,
+    etiquette: "à partir du 2e tour",
+    ariaLabel: "Agent à trois étapes à partir du deuxième tour : planifier, récupérer, puis évaluer et répondre fusionnés",
+  },
+};
+
 const totalQuestions = results.questions.length;
 const projet = results.projet;
 const pctAccord = (projet.juge.accord * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
@@ -40,17 +64,49 @@ const cartesPolitiques = results.paires.map((paire) => {
   if (!methode) {
     throw new Error(`Politique inconnue dans NOMS_METHODES : ${paire.politique}`);
   }
+  const schema = SCHEMA_METHODES[paire.politique];
+  if (!schema) {
+    throw new Error(`Schéma inconnu dans SCHEMA_METHODES : ${paire.politique}`);
+  }
   const valeurAbsolue = Math.abs(paire.delta_tokens_pct).toLocaleString("fr-FR", {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   });
   const signe = paire.delta_tokens_pct < 0 ? "−" : "+";
+  const changements = results.questions.flatMap((q) => {
+    const runsQ = q.runs as Record<string, { note: string; n_appels: number; trace_url: string }>;
+    const runPol = runsQ[paire.run];
+    const runRefQ = runsQ[paire.reference];
+    if (!runPol || !runRefQ || runPol.note === runRefQ.note) {
+      return [];
+    }
+    const avant = runRefQ.note;
+    const apres = runPol.note;
+    const sens = RANG_NOTE[apres] < RANG_NOTE[avant] ? "baisse" : "hausse";
+    return [
+      {
+        qid: q.qid,
+        avant,
+        apres,
+        appelsAvant: runRefQ.n_appels,
+        appelsApres: runPol.n_appels,
+        sens,
+        traceUrl: runPol.trace_url,
+      },
+    ];
+  });
+  const nbBaisses = changements.filter((c) => c.sens === "baisse").length;
+  const nbHausses = changements.filter((c) => c.sens === "hausse").length;
   return {
     politique: paire.politique,
     nom: methode.nom,
     mecanisme: methode.mecanisme,
     deltaFormate: `${signe}${valeurAbsolue} %`,
     notesIdentiques: paire.notes_identiques,
+    schema,
+    changements,
+    nbBaisses,
+    nbHausses,
   };
 });
 
@@ -711,11 +767,86 @@ const barresReglement = Array.from({ length: 12 });
 
       <section id="ecran-4" class="ecran">
         <div class="conteneur">
-          <article class="cadre-coins carte-a-venir">
-            <span class="numero-ecran">Écran 4 / 6</span>
-            <h2>Ce que chaque méthode fait perdre</h2>
-            <p class="badge-a-venir">À venir</p>
-          </article>
+          <h2 class="titre-ecran">
+            <span class="surligne">Ce que chaque méthode fait perdre</span>
+          </h2>
+          <p class="intro-ecran">
+            Pour chaque méthode, les questions où le juge a changé sa note par rapport à l'agent de base. Une baisse est un coût ; une hausse est un gain. Avec seulement {totalQuestions} questions, ces écarts restent des observations, pas des lois.
+          </p>
+
+          <div class="grille-fiches">
+            {
+              cartesPolitiques.map((carte) => (
+                <article class="carte fiche-methode" data-politique={carte.politique}>
+                  <div class="nom-politique">
+                    <span class="pastille-couleur" data-politique={carte.politique} />
+                    <span>{carte.nom}</span>
+                  </div>
+                  <p class="mecanisme">{carte.mecanisme}</p>
+
+                  <div
+                    class="mini-schema-agent"
+                    data-politique={carte.politique}
+                    role="img"
+                    aria-label={carte.schema.ariaLabel}
+                  >
+                    <div class="rangee-mini-schema">
+                      <span class="pastille-mini">planifier</span>
+                      <span class="fleche-mini" aria-hidden="true">→</span>
+                      <span class="pastille-mini">récupérer</span>
+                      <span class="fleche-mini" aria-hidden="true">→</span>
+                      {
+                        carte.schema.fusionnee ? (
+                          <span class="pastille-mini pastille-mini-fusion">évaluer + répondre</span>
+                        ) : (
+                          <>
+                            <span class="pastille-mini pastille-mini-filtre">évaluer</span>
+                            <span class="fleche-mini" aria-hidden="true">→</span>
+                            <span class="pastille-mini">répondre</span>
+                          </>
+                        )
+                      }
+                    </div>
+                    <span class="etiquette-mini-schema">{carte.schema.etiquette}</span>
+                  </div>
+
+                  <p class="bilan-fiche">
+                    {carte.nbBaisses} {carte.nbBaisses > 1 ? "baisses" : "baisse"}, {carte.nbHausses} {carte.nbHausses > 1 ? "hausses" : "hausse"} sur {totalQuestions} questions
+                  </p>
+
+                  <ul class="liste-changements">
+                    {
+                      carte.changements.map((ch) => (
+                        <li class="ligne-changement">
+                          <span class="pastille-sens" data-sens={ch.sens} role="img" aria-label={ch.sens}>
+                            {ch.sens === "baisse" ? "▼" : "▲"}
+                          </span>
+                          <span class="notes-changement">
+                            {ch.qid} : {ch.avant} → {ch.apres}
+                          </span>
+                          <span class="appels-changement">
+                            appels : {ch.appelsAvant} → {ch.appelsApres}
+                          </span>
+                          <a
+                            class="lien-trace"
+                            href={ch.traceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`Trace Langfuse de la question ${ch.qid}`}
+                          >
+                            trace
+                          </a>
+                        </li>
+                      ))
+                    }
+                  </ul>
+
+                  <p class="pied-fiche">{carte.deltaFormate} de tokens de prompt</p>
+                  <p class="code-technique">code : {carte.politique}</p>
+                </article>
+              ))
+            }
+          </div>
         </div>
       </section>
 
