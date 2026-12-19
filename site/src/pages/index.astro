@@ -139,7 +139,7 @@ const totalRetraitsSansNeutres = groupesSansNeutres.reduce((acc, g) => acc + g.n
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>ContextLab — Moins de contexte, même qualité</title>
+    <title>ContextLab — mesurer ce qui sert dans le contexte d'un agent RAG</title>
   </head>
   <body>
     <Mascotte />
@@ -160,10 +160,14 @@ const totalRetraitsSansNeutres = groupesSansNeutres.reduce((acc, g) => acc + g.n
           </div>
 
           <h1 class="titre-principal">
-            <span class="surligne">Moins de contexte, même qualité :</span>
-            <span class="surligne">trois façons mesurées d'alléger</span>
-            <span class="surligne">un agent RAG, et ce qu'elles coûtent</span>
+            <span class="surligne">ContextLab : mesurer ce qui sert</span>
+            <span class="surligne">vraiment dans le contexte</span>
+            <span class="surligne">d'un agent RAG</span>
           </h1>
+
+          <h2 class="titre-ecran">
+            <span class="surligne">Le projet : un agent et son banc d'essai</span>
+          </h2>
 
           <div class="grille-definitions">
             <article class="cadre-coins carte-definition">
@@ -182,49 +186,47 @@ const totalRetraitsSansNeutres = groupesSansNeutres.reduce((acc, g) => acc + g.n
             </article>
           </div>
 
-          <div class="grille-politiques">
-            {
-              cartesPolitiques.map((carte) => (
-                <article class="carte carte-politique" data-politique={carte.politique}>
-                  <div class="nom-politique">
-                    <span class="pastille-couleur" data-politique={carte.politique} />
-                    <span>{carte.nom}</span>
-                  </div>
-                  <p class="mecanisme">{carte.mecanisme}</p>
-                  <p class="delta-tokens">{carte.deltaFormate}</p>
-                  <p class="sous-titre-delta">de tokens de prompt vs l'agent de base</p>
-                  <p class="ligne-identiques">
-                    {carte.notesIdentiques} notes du juge identiques sur {totalQuestions}
-                  </p>
-                  <p class="code-technique">code : {carte.politique}</p>
-                </article>
-              ))
-            }
-          </div>
-
-          <div class="pied-ecran-1">
-            <a href="#ecran-5" class="btn-preuve">
-              <span>Voir la preuve ↓</span>
-              <kbd class="touche">5</kbd>
-            </a>
-            <p class="mention-ref">
-              <span class="puce-ref" />
-              Comparaison appariée sur {totalQuestions} questions face à l'agent de base.
-            </p>
-          </div>
+          <article class="cadre-coins carte-a-venir">
+            <span class="numero-ecran">Écran 1 / 6</span>
+            <h2>Explication et schéma du projet</h2>
+            <p class="badge-a-venir">À venir</p>
+          </article>
         </div>
       </section>
 
       <section id="ecran-2" class="ecran">
         <div class="conteneur">
           <h2 class="titre-ecran">
-            <span class="surligne">Qualité contre tokens</span>
+            <span class="surligne">Trois façons d'alléger l'agent, comparées</span>
           </h2>
+          <p class="sous-titre-ecran">Moins de contexte, même qualité ?</p>
           <p class="intro-ecran">
             Chaque point est une méthode : plus il est à gauche, moins il consomme de tokens ; plus il est haut, meilleures sont les notes du juge.
           </p>
 
-          <div class="cadre-coins cadre-graphique">
+          <div class="grille-resultats">
+            <div class="grille-politiques">
+              {
+                cartesPolitiques.map((carte) => (
+                  <article class="carte carte-politique" data-politique={carte.politique}>
+                    <div class="nom-politique">
+                      <span class="pastille-couleur" data-politique={carte.politique} />
+                      <span>{carte.nom}</span>
+                    </div>
+                    <p class="mecanisme">{carte.mecanisme}</p>
+                    <p class="delta-tokens">{carte.deltaFormate}</p>
+                    <p class="sous-titre-delta">de tokens de prompt vs l'agent de base</p>
+                    <p class="ligne-identiques">
+                      {carte.notesIdentiques} notes du juge identiques sur {totalQuestions}
+                    </p>
+                    <p class="code-technique">code : {carte.politique}</p>
+                  </article>
+                ))
+              }
+            </div>
+
+            <div class="colonne-graphique">
+              <div class="cadre-coins cadre-graphique">
             <span class="mention-axe-tronque">axe tronqué</span>
             <svg
               class="graphique-qualite-tokens"
@@ -348,11 +350,24 @@ const totalRetraitsSansNeutres = groupesSansNeutres.reduce((acc, g) => acc + g.n
                 ))
               }
             </svg>
+            </div>
+
+              <p class="legende-graphique">
+                Sur le graphique, un déplacement vers la gauche est un gain de tokens ; un point plus bas que la référence est une perte de qualité mesurée par le juge (un cran de grille = 1 question sur 30).
+              </p>
+            </div>
           </div>
 
-          <p class="legende-graphique">
-            Sur le graphique, un déplacement vers la gauche est un gain de tokens ; un point plus bas que la référence est une perte de qualité mesurée par le juge (un cran de grille = 1 question sur 30).
-          </p>
+          <div class="pied-resultats">
+            <a href="#ecran-5" class="btn-preuve">
+              <span>Voir la preuve ↓</span>
+              <kbd class="touche">5</kbd>
+            </a>
+            <p class="mention-ref">
+              <span class="puce-ref" />
+              Comparaison appariée sur {totalQuestions} questions face à l'agent de base.
+            </p>
+          </div>
         </div>
 
         <script is:inline>
@@ -376,7 +391,7 @@ const totalRetraitsSansNeutres = groupesSansNeutres.reduce((acc, g) => acc + g.n
       <section id="ecran-3" class="ecran">
         <div class="conteneur">
           <h2 class="titre-ecran">
-            <span class="surligne">Pourquoi on peut alléger</span>
+            <span class="surligne">Beaucoup de chunks ne changent rien</span>
           </h2>
           <p class="intro-ecran">
             Pour chaque question, on a retiré un extrait de texte (un chunk) à la fois et regardé si la réponse du juge change : elle baisse (utile), reste la même (neutre) ou s'améliore (gênant).
@@ -515,7 +530,7 @@ const totalRetraitsSansNeutres = groupesSansNeutres.reduce((acc, g) => acc + g.n
         <div class="conteneur">
           <article class="cadre-coins carte-a-venir">
             <span class="numero-ecran">Écran 4 / 6</span>
-            <h2>Ce que ça coûte</h2>
+            <h2>Ce que chaque méthode fait perdre</h2>
             <p class="badge-a-venir">À venir</p>
           </article>
         </div>

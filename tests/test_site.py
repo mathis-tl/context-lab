@@ -252,12 +252,13 @@ def test_site_cadre_coins_css() -> None:
 
 
 def test_site_cadre_coins_usage() -> None:
-    """Vérifie H3 (M6-M2) : 8 .cadre-coins et 3 .carte-politique avec .carte dans index.astro.
+    """Vérifie H3 (M6-M2 / M6-S1) : 9 .cadre-coins et 3 .carte-politique avec .carte dans index.astro.
 
     Entrée : aucun paramètre.
     Comment : analyse les attributs class= de index.astro et vérifie que
-        cadre-coins apparaît sur exactement 8 éléments (2 définitions + 1 écran 2
-        + 2 écran 3 + 3 À venir) et que les 3 éléments carte-politique conservent la classe carte.
+        cadre-coins apparaît sur exactement 9 éléments (2 définitions + 1 écran 1 à venir
+        + 1 graphique écran 2 + 2 écran 3 + 3 À venir écrans 4-6) et que les 3 éléments
+        carte-politique conservent la classe carte.
     Sortie : None (lève AssertionError si le décompte diverge).
     """
     assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
@@ -265,14 +266,14 @@ def test_site_cadre_coins_usage() -> None:
     classes_elements = [c.split() for c in re.findall(r'\bclass=["\']([^"\']+)["\']', contenu)]
 
     avec_cadre_coins = [cls for cls in classes_elements if "cadre-coins" in cls]
-    assert len(avec_cadre_coins) == 8, (
-        f"Attendu exactement 8 éléments avec cadre-coins, trouvé {len(avec_cadre_coins)}"
+    assert len(avec_cadre_coins) == 9, (
+        f"Attendu exactement 9 éléments avec cadre-coins, trouvé {len(avec_cadre_coins)}"
     )
     assert sum(1 for cls in avec_cadre_coins if "carte-definition" in cls) == 2, (
         "Les 2 cartes-definition doivent porter cadre-coins"
     )
-    assert sum(1 for cls in avec_cadre_coins if "carte-a-venir" in cls) == 3, (
-        "Les 3 cartes-a-venir restantes (écrans 4 à 6) doivent porter cadre-coins"
+    assert sum(1 for cls in avec_cadre_coins if "carte-a-venir" in cls) == 4, (
+        "Les 4 cartes-a-venir (écran 1 et écrans 4 à 6) doivent porter cadre-coins"
     )
     assert all("carte" not in cls for cls in avec_cadre_coins), (
         "Aucun élément cadre-coins ne doit conserver la classe carte"
@@ -660,7 +661,7 @@ def test_site_ecran3_structure() -> None:
     cadres_barre = re.findall(r'\bclass=["\'][^"\']*\bcadre-coins\b[^"\']*\bcadre-barre\b[^"\']*["\']', e3)
     assert len(cadres_barre) == 2, f"Attendu 2 .cadre-coins.cadre-barre dans #ecran-3, trouvé {len(cadres_barre)}"
     assert "carte-a-venir" not in e3, "carte-a-venir doit être retirée de #ecran-3"
-    assert "Pourquoi on peut alléger" in e3, "Titre manquant dans #ecran-3"
+    assert "Beaucoup de chunks ne changent rien" in e3, "Titre manquant dans #ecran-3"
     assert "Tous les retraits testés" in e3, "Libellé de la 1re barre manquant dans #ecran-3"
     assert "Sans les neutres" in e3, "Libellé de la 2e barre manquant dans #ecran-3"
     assert 'data-barre="complet"' in e3, 'Attribut data-barre="complet" manquant dans #ecran-3'
@@ -875,4 +876,108 @@ def test_site_ecran3_mouvement() -> None:
     assert len(lignes) <= 30, f"Script de #ecran-3 trop long : {len(lignes)} lignes (max 30)"
     assert "fetch(" not in script and not re.search(r"https?://", script), (
         "Appel réseau ou URL interdit dans le script de #ecran-3"
+    )
+
+
+def test_site_squelette_titres() -> None:
+    """Vérifie H3 et H5 (M6-S1) : balise <title>, H1 reconstitué et titres H2 des 6 écrans.
+
+    Entrée : aucun paramètre.
+    Comment : inspecte site/src/pages/index.astro pour contrôler le <title>,
+        les 3 spans .surligne du <h1 class="titre-principal"> (et l'absence de
+        l'ancien H1), puis extrait le titre principal H2 de chaque section
+        ecran-1 à ecran-6 dans l'ordre, en vérifiant l'absence de chiffres et
+        la longueur maximale de 8 mots.
+    Sortie : None (lève AssertionError si un titre, son ordre ou sa forme diverge).
+    """
+    assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
+    index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
+
+    m_title = re.search(r"<title>(.*?)</title>", index_txt, re.DOTALL)
+    assert m_title, "Balise <title> manquante dans index.astro"
+    assert m_title.group(1).strip() == (
+        "ContextLab — mesurer ce qui sert dans le contexte d'un agent RAG"
+    ), f"<title> inattendu : {m_title.group(1).strip()!r}"
+
+    m_h1 = re.search(r'<h1\b[^>]*class="titre-principal"[^>]*>(.*?)</h1>', index_txt, re.DOTALL)
+    assert m_h1, "Balise <h1 class=\"titre-principal\"> manquante dans index.astro"
+    spans_h1 = [
+        re.sub(r"\s+", " ", s).strip()
+        for s in re.findall(r'<span\b[^>]*class="surligne"[^>]*>(.*?)</span>', m_h1.group(1), re.DOTALL)
+    ]
+    assert len(spans_h1) == 3, f"Attendu 3 spans .surligne dans le H1, trouvé {len(spans_h1)}"
+    h1_texte = " ".join(spans_h1)
+    assert h1_texte == "ContextLab : mesurer ce qui sert vraiment dans le contexte d'un agent RAG", (
+        f"Texte H1 inattendu : {h1_texte!r}"
+    )
+    assert "Moins de contexte, même qualité :" not in h1_texte, (
+        "L'ancien H1 ne doit plus figurer dans le H1"
+    )
+
+    sections = _extraire_sections(index_txt)
+    titres_attendus = [
+        "Le projet : un agent et son banc d'essai",
+        "Trois façons d'alléger l'agent, comparées",
+        "Beaucoup de chunks ne changent rien",
+        "Ce que chaque méthode fait perdre",
+        "Les preuves, question par question",
+        "Méthode et limites",
+    ]
+    titres_trouves: list[str] = []
+    for num in range(1, 7):
+        sec = sections.get(f"ecran-{num}", "")
+        if num <= 3:
+            m_h2 = re.search(r'<h2\b[^>]*class="titre-ecran"[^>]*>(.*?)</h2>', sec, re.DOTALL)
+        else:
+            m_h2 = re.search(r"<h2\b[^>]*>(.*?)</h2>", sec, re.DOTALL)
+        assert m_h2, f"Titre H2 manquant dans #ecran-{num}"
+        titre = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", m_h2.group(1))).strip()
+        assert not re.search(r"\d", titre), f"Chiffre interdit dans le titre de #ecran-{num} : {titre!r}"
+        mots = re.findall(r"[A-Za-zÀ-ÿ0-9'’-]+", titre)
+        assert len(mots) <= 8, f"Titre de #ecran-{num} trop long ({len(mots)} mots) : {titre!r}"
+        titres_trouves.append(titre)
+
+    assert titres_trouves == titres_attendus, (
+        f"Titres H2 inattendus : {titres_trouves} != {titres_attendus}"
+    )
+
+
+def test_site_ecran2_resultats() -> None:
+    """Vérifie H2 (M6-S1) : cartes politiques et bouton preuve déplacés dans #ecran-2.
+
+    Entrée : aucun paramètre.
+    Comment : découpe index.astro par section et vérifie que #ecran-1 garde
+        les 2 carte-definition et une carte-a-venir sans carte-politique ni
+        btn-preuve ni pied-ecran-1, tandis que #ecran-2 contient grille-resultats,
+        le gabarit cartesPolitiques.map produisant 3 carte-politique, sous-titre-ecran,
+        pied-resultats et btn-preuve.
+    Sortie : None (lève AssertionError si la répartition entre écrans 1 et 2 diverge).
+    """
+    assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
+    index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
+    sections = _extraire_sections(index_txt)
+    e1 = sections.get("ecran-1", "")
+    e2 = sections.get("ecran-2", "")
+
+    assert "carte-politique" not in e1, "carte-politique doit être retirée de #ecran-1"
+    assert "btn-preuve" not in e1, "btn-preuve doit être retiré de #ecran-1"
+    assert "pied-ecran-1" not in e1, "pied-ecran-1 doit être retiré de #ecran-1"
+    assert e1.count("carte-definition") == 2, (
+        f"Attendu 2 carte-definition dans #ecran-1, trouvé {e1.count('carte-definition')}"
+    )
+    assert "carte-a-venir" in e1 and "Explication et schéma du projet" in e1, (
+        "Carte À venir « Explication et schéma du projet » manquante dans #ecran-1"
+    )
+
+    assert "grille-resultats" in e2, "Conteneur .grille-resultats manquant dans #ecran-2"
+    assert "sous-titre-ecran" in e2, "Sous-titre .sous-titre-ecran manquant dans #ecran-2"
+    assert "cartesPolitiques.map" in e2 and "carte-politique" in e2, (
+        "Gabarit cartesPolitiques.map avec carte-politique manquant dans #ecran-2"
+    )
+    assert "pied-resultats" in e2 and "btn-preuve" in e2, (
+        "Pied .pied-resultats avec .btn-preuve manquant dans #ecran-2"
+    )
+    results = json.loads((ROOT / "data" / "site" / "results.json").read_text(encoding="utf-8"))
+    assert len(results["paires"]) == 3, (
+        f"Attendu 3 paires dans results.json pour 3 cartes-politique, trouvé {len(results['paires'])}"
     )
