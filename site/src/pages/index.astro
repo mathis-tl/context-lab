@@ -1,5 +1,6 @@
 ---
 import Mascotte from "../components/Mascotte.astro";
+import GrapheAgent from "../components/GrapheAgent.astro";
 import "../styles/global.css";
 import results from "../../../data/site/results.json";
 
@@ -842,6 +843,8 @@ const barresReglement = Array.from({ length: 12 });
             Pour chaque méthode, les questions où le juge a changé sa note par rapport à l'agent de base. Une baisse est un coût ; une hausse est un gain. Avec seulement {totalQuestions} questions, ces écarts restent des observations, pas des lois.
           </p>
 
+          <GrapheAgent maxTours={projet.agent.max_tours} />
+
           <div class="grille-fiches">
             {
               cartesPolitiques.map((carte) => (
@@ -850,7 +853,7 @@ const barresReglement = Array.from({ length: 12 });
                     <span class="marqueur-methode" aria-hidden="true">{carte.glyphe}</span>
                     <span>{carte.nom}</span>
                   </div>
-                  <p class="mecanisme">{carte.mecanisme}</p>
+                  
 
                   <div
                     class="mini-schema-agent"

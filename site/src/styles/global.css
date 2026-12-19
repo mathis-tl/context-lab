@@ -1544,3 +1544,80 @@ main {
   font-size: 0.82rem;
   line-height: 1.4;
 }
+
+/* --- Graphe complet de l'agent (écran 4) --- */
+.graphe-agent {
+  margin: 0 0 0.7rem;
+}
+
+.graphe-agent-defilement {
+  overflow-x: auto;
+  background: #ffffff;
+  border: 2px solid var(--ink);
+  border-radius: var(--rayon);
+  padding: 0.35rem 0.6rem 0.2rem;
+}
+
+.graphe-agent-defilement:focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.graphe-agent-svg {
+  display: block;
+  width: 100%;
+  min-width: 760px;
+  height: auto;
+}
+
+.graphe-texte-noeud {
+  font-size: 15px;
+  font-weight: 800;
+  fill: var(--ink);
+}
+
+.graphe-texte-petit {
+  font-size: 10.5px;
+  font-weight: 600;
+  fill: var(--muted);
+}
+
+.graphe-texte-llm {
+  font-size: 9px;
+  font-weight: 800;
+  fill: #ffffff;
+}
+
+.graphe-etiquette,
+.graphe-etiquette-bas {
+  font-size: 11.5px;
+  font-weight: 700;
+  fill: var(--ink);
+}
+
+.graphe-etiquette-bas {
+  fill: var(--muted);
+  font-weight: 600;
+}
+
+.graphe-repere {
+  font-size: 15px;
+  font-weight: 900;
+  fill: var(--ink);
+}
+
+.graphe-agent-legende {
+  margin: 0.45rem 0 0;
+  max-width: 100ch;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.legende-llm {
+  display: inline-block;
+  padding: 0 0.3rem;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #ffffff;
+  background: var(--ink);
+}
