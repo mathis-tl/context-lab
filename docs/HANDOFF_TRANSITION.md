@@ -1,10 +1,12 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-19 (M6-E1c terminé sur `m6-squelette` : schéma animé en 4 pas sur l'écran 1, 31 tests verts dans `tests/test_site.py`).
+Mis à jour : 2026-12-19 (M6-E4 terminé sur `m6-ecran4` : écran 4 en 3 fiches sans script ni `cadre-coins`, 33 tests verts dans `tests/test_site.py`, 9 liens Langfuse au build).
 
 
 
 ## 1. Ce qui s'est passé
+
+• **M6-E4 (`m6-ecran4`, 19/12) :** remplacement de `carte-a-venir` dans `#ecran-4` par `.grille-fiches` (3 `article.carte.fiche-methode`, 3 colonnes >= 1100 px / 1 en dessous, 0 `<script>`), mini-schémas CSS (`SCHEMA_METHODES`), bilans (`2/0`, `4/1`, `1/1`) et changements calculés depuis `results.json` (`9` liens Langfuse au build, `8` `.cadre-coins` et `2` `carte-a-venir`), section à `900 px` (`566,4 px` de contenu à `1440 x 900`), `33` tests verts (`tests/test_site.py`).
 
 • **M6-E1c (`m6-squelette`, 19/12) :** remplacement de `carte-a-venir` dans `#ecran-1` par `article.cadre-coins.schema-projet` en 4 pas (`Le règlement`, `L'agent`, `Le contexte reçu`, `Le banc d'essai`) calculés au build depuis `results.json` (`qidDemo`, `blocsDemo`, `questionDemo`, `noteRef`), animation `IntersectionObserver` (`12` lignes, état final visible sans JS et sous `prefers-reduced-motion: reduce`), `900 px` à `1440 x 900` (schéma `140,8 px`), `31` tests verts (`tests/test_site.py`) et build Astro `20` `.bloc-schema` / `230` `.bloc-chunk`.
 
