@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-19 (soir, 3e passe) : `m6-fil-conducteur` : libellés qN, grille sans coches, bouton Liste des questions (panneau latéral + Langfuse), écran 4 en tableau à barres, écran 3 expliqué et allégé, schéma écran 1 aligné ; 482 tests verts ; hauteurs 626/718/631/629/510/569/639 px ; PR #34 non fusionnée, en attente de l'accord de Mathis sur l'aperçu.
+Mis à jour : 2026-12-19 (M6-F) : `m6-fil-conducteur` : 7 correctifs d'audit pré-production hors Vercel (meta/favicon SVG carré, `overflow-x: clip` sans casser scroll-snap, mobile ≤ 760/600/520 px, garde `dialog[open]` + `getBoundingClientRect`, mascotte coins carrés, libellés Base 1/2, geste tactile) ; 489 tests verts ; `SW=1366` et `SW=500`, hauteurs 626/718/631/629/510/569/639 px ; non commité, en attente de revue et d'étape Vercel.
 
 
 
