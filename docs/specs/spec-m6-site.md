@@ -116,7 +116,7 @@
 
 • **Scroll par section :** chaque écran occupe la hauteur de la fenêtre et un geste de scroll mène à la section suivante (CSS `scroll-snap-type: y mandatory`, sans bibliothèque). Les écrans plus hauts que la fenêtre (5 et 6) utilisent `proximity` ou un défilement interne. Respect de `prefers-reduced-motion` et navigation clavier.
 
-• **Mascotte animée :** sur un rail latéral, elle descend avec la progression du scroll et se déplace de gauche à droite. Pacman est abandonné. Recommandation : un surligneur jaune qui surligne les chunks utiles et barre les neutres (écho au surlignage et à l'idée « garder l'essentiel »). Alternatives : une gomme, des ciseaux. **Choix final : Mathis.**
+• **Mascotte animée :** sur un rail latéral, elle descend avec la progression du scroll et se déplace de gauche à droite. Pacman est abandonné. **Mascotte retenue par Mathis le 19/12 : un surligneur jaune** qui surligne les chunks utiles et barre les neutres (écho au surlignage et à l'idée « garder l'essentiel »).
 
 • **Schémas animés par écran :** écran 2, nuage qualité/tokens en SVG ; écran 3, rangée de chunks colorés utile/neutre/gênant dont les neutres disparaissent ; écran 4, mini-schéma de l'agent (planifier, récupérer, évaluer, répondre) montrant ce que chaque politique coupe, et pour `fusion` l'arrêt trop précoce ; écran 5, grille 30 × 5 ; écran 6, maquettes simples du juge, du bruit et des limites.
 
