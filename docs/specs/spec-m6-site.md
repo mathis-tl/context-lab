@@ -77,3 +77,31 @@
 • **Partage public (H5 vérifiée) :** `set_trace_as_public()` suffit. Mathis a ouvert la trace `fusion-2` / `m16` (`dcbc336a9d2904f87e906b98a5d4074d`) en navigation privée, sans compte. Toutes les traces exportées sont donc consultables par lien public.
 
 • **Points d'attention pour le site :** Langfuse affiche un coût théorique (tarif payant de Gemini), alors que le projet tourne sur l'offre gratuite. L'offre Hobby ne montre que les 30 derniers jours de données, d'où les captures d'écran à prendre avant le 17/01/2027. Ne pas relancer l'envoi (doublons d'observations).
+
+## 2. Concept du site (validé par Mathis le 19/12)
+
+**Forme :** une page unique (Astro statique, Vercel Hobby) qui lit `results.json` seul, sans appel API. Projet présenté comme une recherche. Titre : « Moins de contexte, même qualité : trois façons mesurées d'alléger un agent RAG, et ce qu'elles coûtent ». Public : recruteurs (haut de page court, 2 définitions : « agent RAG », « token ») et ingénieurs (méthode, traces).
+
+### Les 6 écrans
+
+• **Écran 1, promesse :** 3 chiffres côte à côte, tokens de prompt vs référence `aucune` : `evaluer-m5` −14,0 % (28/30 notes identiques), `fusion` −43,7 % (25/30), `fusion-2` −24,1 % (28/30, même note moyenne).
+
+• **Écran 2, graphique central qualité / tokens :** 4 points (référence + 3 politiques), cliquables vers leur fiche.
+
+• **Écran 3, pourquoi on peut alléger :** barre de répartition des 187 chunks retirés en M4 : 38 utiles (`15 141` tokens), 144 neutres (`57 461`), 5 gênants (`2 049`).
+
+• **Écran 4, 3 fiches « ce que ça coûte » :** mécanisme en une phrase, gain, coût honnête (ex. `fusion` : 5 notes changées dont 3 arrêts trop précoces au 1er `evaluer`), capture Langfuse.
+
+• **Écran 5, grille de preuves (pièce maîtresse) :** 30 questions × 5 runs, case colorée par la note du juge, clic vers la trace publique Langfuse (150 traces de LF1).
+
+• **Écran 6, méthode et limites :** juge calibré (accord `0,949`, kappa `0,809` en M2), bruit M4b, 30 questions seulement, coût Langfuse théorique vs coût réel nul, pistes écartées.
+
+### Décisions en suspens
+
+• **Direction artistique :** Mathis la cherche (19/12). Aucun ticket de mise en forme avant.
+
+• **Brique données :** script déterministe sans appel API produisant `results.json` depuis `data/eval/*.jsonl` et `summary.json` de l'export LF1 (URL des traces). Ticket indépendant de la D.A, à écrire sur accord de Mathis.
+
+• **Captures Langfuse :** 3 (1 par fiche) + 1 trace détaillée, avant le 17/01/2027 ; qui les prend reste à trancher.
+
+• **Nom du projet :** à trancher (titre, URL Vercel, dépôt public).

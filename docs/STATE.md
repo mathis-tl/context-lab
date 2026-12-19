@@ -42,7 +42,7 @@ Mis à jour : 2026-12-18 (Langfuse LF0 + LF1 terminés : 150 traces publiques ex
 
 ## 3. Prochaine étape
 
-**1.** **Conception du site M6 avec Mathis, dans une nouvelle session (aucun ticket M6 avant d'avoir fixé le concept) :** projet présenté comme une recherche, 3 résultats côte à côte, très visuel. Titre retenu : « Moins de contexte, même qualité : trois façons mesurées d'alléger un agent RAG, et ce qu'elles coûtent. » Public : recruteurs (haut de page court, 2-3 définitions pour non-tech) et ingénieurs (méthode, traces). Preuves : captures Langfuse et liens publics de traces. L'ancien ticket M6a (`.agent-work/TICKET-M6a-en-attente.md`) ne connaît que `evaluer-m5` : à revoir après la conception.
+**1.** **Concept du site M6 validé le 19/12 (voir `docs/specs/spec-m6-site.md` §2) :** page unique en 6 écrans (promesse, graphique qualité/tokens, répartition des chunks, 3 fiches, grille de preuves 30×5 vers Langfuse, méthode et limites). En attente : direction artistique (Mathis la cherche), puis ticket brique données `results.json`, puis ticket site. L'ancien ticket M6a (`.agent-work/TICKET-M6a-en-attente.md`) ne connaît que `evaluer-m5` : à réécrire.
 
 **2.** **Captures Langfuse avant le 17/01/2027** (l'offre gratuite n'affiche que 30 jours). Coût affiché par Langfuse = coût théorique au tarif payant.
 
