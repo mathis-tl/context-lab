@@ -272,8 +272,11 @@ def test_site_cadre_coins_usage() -> None:
     assert sum(1 for cls in avec_cadre_coins if "carte-definition" in cls) == 2, (
         "Les 2 cartes-definition doivent porter cadre-coins"
     )
-    assert sum(1 for cls in avec_cadre_coins if "carte-a-venir" in cls) == 4, (
-        "Les 4 cartes-a-venir (écran 1 et écrans 4 à 6) doivent porter cadre-coins"
+    assert sum(1 for cls in avec_cadre_coins if "carte-a-venir" in cls) == 3, (
+        "Les 3 cartes-a-venir (écrans 4 à 6) doivent porter cadre-coins"
+    )
+    assert sum(1 for cls in avec_cadre_coins if "schema-projet" in cls) == 1, (
+        "La carte schema-projet (écran 1) doit porter cadre-coins"
     )
     assert all("carte" not in cls for cls in avec_cadre_coins), (
         "Aucun élément cadre-coins ne doit conserver la classe carte"
@@ -965,8 +968,8 @@ def test_site_ecran2_resultats() -> None:
     assert e1.count("carte-definition") == 2, (
         f"Attendu 2 carte-definition dans #ecran-1, trouvé {e1.count('carte-definition')}"
     )
-    assert "carte-a-venir" in e1 and "Schéma animé du projet" in e1, (
-        "Carte À venir « Schéma animé du projet » manquante dans #ecran-1"
+    assert "schema-projet" in e1 and "carte-a-venir" not in e1, (
+        "Le schéma animé .schema-projet doit remplacer .carte-a-venir dans #ecran-1"
     )
 
     assert "grille-resultats" in e2, "Conteneur .grille-resultats manquant dans #ecran-2"
@@ -1110,10 +1113,13 @@ def test_site_ecran1_bouton() -> None:
     )
 
     scripts = re.findall(r"<script\b[^>]*>(.*?)</script>", e1, re.DOTALL)
-    assert len(scripts) == 1, f"Attendu 1 <script> dans #ecran-1, trouvé {len(scripts)}"
-    lignes = [ligne for ligne in scripts[0].splitlines() if ligne.strip()]
+    scripts_bouton = [s for s in scripts if "btn-version" in s]
+    assert len(scripts_bouton) == 1, (
+        f"Attendu 1 <script> pour .btn-version dans #ecran-1, trouvé {len(scripts_bouton)}"
+    )
+    lignes = [ligne for ligne in scripts_bouton[0].splitlines() if ligne.strip()]
     assert len(lignes) <= 20, f"Script de #ecran-1 trop long : {len(lignes)} lignes (max 20)"
-    assert "fetch(" not in scripts[0] and not re.search(r"https?://", scripts[0]), (
+    assert "fetch(" not in scripts_bouton[0] and not re.search(r"https?://", scripts_bouton[0]), (
         "Appel réseau ou URL interdit dans le script de #ecran-1"
     )
 
@@ -1125,3 +1131,128 @@ def test_site_ecran1_bouton() -> None:
     assert re.search(r"\.btn-version[^{]*:focus-visible[^{]*\{[^}]+\}", css, re.DOTALL), (
         "Style :focus-visible manquant pour .btn-version dans global.css"
     )
+
+
+def test_site_ecran1_schema_donnees() -> None:
+    """Vérifie H1 et H2 (M6-E1c) : question démo, retraits utiles/neutres et run aucune.
+
+    Entrée : aucun paramètre.
+    Comment : recalcule qidDemo (maximum de retraits dans results.chunks.retraits,
+        première en cas d'égalité), vérifie >= 1 retrait utile et >= 1 neutre,
+        vérifie qu'il existe un unique run avec politique == "aucune" dont la note
+        de qidDemo est dans {"juste", "partiel", "faux"}, puis contrôle que
+        index.astro contient qidDemo, blocsDemo, questionDemo et noteRef.
+    Sortie : None (lève AssertionError si une donnée ou expression manque).
+    """
+    results = json.loads((ROOT / "data" / "site" / "results.json").read_text(encoding="utf-8"))
+    comptes: dict[str, int] = {}
+    for retrait in results["chunks"]["retraits"]:
+        qid = retrait["qid"]
+        comptes[qid] = comptes.get(qid, 0) + 1
+    assert comptes, "Aucun retrait dans results.chunks.retraits"
+
+    qid_demo = max(comptes, key=lambda q: comptes[q])
+    blocs_demo = [r for r in results["chunks"]["retraits"] if r["qid"] == qid_demo]
+    assert sum(1 for b in blocs_demo if b["statut"] == "utile") >= 1, (
+        f"Question démo {qid_demo} doit avoir au moins 1 retrait utile"
+    )
+    assert sum(1 for b in blocs_demo if b["statut"] == "neutre") >= 1, (
+        f"Question démo {qid_demo} doit avoir au moins 1 retrait neutre"
+    )
+
+    runs_aucune = [r for r in results["runs"] if r["politique"] == "aucune"]
+    assert len(runs_aucune) >= 1, "Attendu au moins 1 run politique=='aucune'"
+    question_obj = next((q for q in results["questions"] if q["qid"] == qid_demo), None)
+    assert question_obj is not None, f"Question {qid_demo} absente de results.questions"
+    note_ref = question_obj["runs"][runs_aucune[0]["run"]]["note"]
+    assert note_ref in {"juste", "partiel", "faux"}, f"Note de référence invalide : {note_ref!r}"
+
+    assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
+    index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
+    for expr in ("qidDemo", "blocsDemo", "questionDemo", "noteRef"):
+        assert expr in index_txt, f"Expression {expr!r} manquante dans index.astro"
+
+
+def test_site_ecran1_schema_structure() -> None:
+    """Vérifie H3 et H4 (M6-E1c) : 4 pas, zéro carte-a-venir dans #ecran-1, zéro littéral en dur.
+
+    Entrée : aucun paramètre.
+    Comment : inspecte la section #ecran-1 de index.astro pour vérifier la présence
+        de article.cadre-coins.schema-projet avec aria-labelledby, h3.sr-seulement,
+        ol.pas-schema contenant 4 <li> dans l'ordre (« Le règlement », « L'agent »,
+        « Le contexte reçu », « Le banc d'essai »), la classe bloc-schema, l'absence
+        de carte-a-venir et l'absence de littéraux figés (68, 59, 5 chunks, gemini, m06).
+    Sortie : None (lève AssertionError si la structure ou les interpolations divergent).
+    """
+    assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
+    e1 = _extraire_sections(INDEX_ASTRO.read_text(encoding="utf-8")).get("ecran-1", "")
+    assert "carte-a-venir" not in e1, "carte-a-venir doit être supprimée de #ecran-1"
+    assert re.search(r'<article\b[^>]*class="[^"]*\bcadre-coins\b[^"]*\bschema-projet\b[^"]*"', e1), (
+        "article.cadre-coins.schema-projet manquant dans #ecran-1"
+    )
+    assert re.search(r'aria-labelledby="[^"]+"', e1), (
+        "Attribut aria-labelledby manquant sur .schema-projet"
+    )
+    assert "sr-seulement" in e1, "Titre h3.sr-seulement manquant dans #ecran-1"
+    m_ol = re.search(r'<ol\b[^>]*class="[^"]*\bpas-schema\b[^"]*"[^>]*>(.*?)</ol>', e1, re.DOTALL)
+    assert m_ol, "Liste <ol class='pas-schema'> manquante dans #ecran-1"
+    items = re.findall(r"<li\b[^>]*>(.*?)</li>", m_ol.group(1), re.DOTALL)
+    assert len(items) == 4, f"Attendu 4 <li> dans .pas-schema, trouvé {len(items)}"
+    for titre, item in zip(
+        ("Le règlement", "L'agent", "Le contexte reçu", "Le banc d'essai"),
+        items,
+    ):
+        assert titre in item, f"Titre {titre!r} manquant dans son pas de .pas-schema"
+    assert "bloc-schema" in items[2] and "bloc-schema" in items[3], (
+        "Les pas 3 et 4 doivent contenir les blocs .bloc-schema"
+    )
+    assert "question-demo" in e1 and "title={questionDemo}" in e1, (
+        "Zone de légende partagée .question-demo avec title={questionDemo} manquante"
+    )
+
+    e1_min = e1.lower()
+    for interdit in ("68", "59", "5 chunks", "gemini", "m06"):
+        assert interdit not in e1_min, f"Littéral interdit {interdit!r} trouvé dans #ecran-1"
+
+
+def test_site_ecran1_schema_mouvement() -> None:
+    """Vérifie H6 (M6-E1c) : état final par défaut sans JS, reduced-motion et script <= 15 lignes.
+
+    Entrée : aucun paramètre.
+    Comment : vérifie dans global.css que @media (prefers-reduced-motion: reduce)
+        couvre .pas-schema, .bloc-schema et .schema-projet et qu'aucune règle CSS
+        ne masque le contenu lorsque data-lecture est absent ; puis vérifie dans
+        #ecran-1 de index.astro la présence d'un script schema-projet utilisant
+        IntersectionObserver en 15 lignes non vides au plus.
+    Sortie : None (lève AssertionError si l'animation ou l'accessibilité diverge).
+    """
+    assert GLOBAL_CSS.is_file(), f"Fichier absent : {GLOBAL_CSS}"
+    css = GLOBAL_CSS.read_text(encoding="utf-8")
+    m_rm = re.search(r"@media\s*\(prefers-reduced-motion\s*:\s*reduce\s*\)\s*\{(.*)\}\s*$", css, re.DOTALL)
+    assert m_rm, "Bloc @media (prefers-reduced-motion: reduce) introuvable en fin de global.css"
+    bloc_rm = m_rm.group(1)
+    for selecteur in (".pas-schema", ".bloc-schema", ".schema-projet"):
+        assert selecteur in bloc_rm, f"{selecteur} doit être couvert dans prefers-reduced-motion"
+
+    for regle in re.finditer(r"([^{]+)\{([^}]*)\}", css, re.DOTALL):
+        sel, corps = regle.group(1), regle.group(2)
+        if ".schema-projet" in sel and "data-lecture" not in sel and "opacity: 0" in corps:
+            raise AssertionError(f"Règle masquant le contenu sans data-lecture interdite : {sel.strip()}")
+
+    assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
+    e1 = _extraire_sections(INDEX_ASTRO.read_text(encoding="utf-8")).get("ecran-1", "")
+    scripts = re.findall(r"<script\b[^>]*>(.*?)</script>", e1, re.DOTALL)
+    scripts_schema = [s for s in scripts if "schema-projet" in s or "IntersectionObserver" in s]
+    assert len(scripts_schema) == 1, (
+        f"Attendu 1 <script> pour .schema-projet dans #ecran-1, trouvé {len(scripts_schema)}"
+    )
+    script_schema = scripts_schema[0]
+    assert "IntersectionObserver" in script_schema, (
+        "IntersectionObserver manquant dans le script du schéma"
+    )
+    lignes = [ligne for ligne in script_schema.splitlines() if ligne.strip()]
+    assert len(lignes) <= 15, f"Script du schéma trop long : {len(lignes)} lignes (max 15)"
+    assert "fetch(" not in script_schema and not re.search(r"https?://", script_schema), (
+        "Appel réseau ou URL interdit dans le script du schéma"
+    )
+

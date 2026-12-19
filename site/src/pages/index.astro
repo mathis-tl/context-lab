@@ -135,6 +135,34 @@ const groupesChunks = STATUTS_CHUNKS.map(({ statut, libelle }) => {
 
 const groupesSansNeutres = groupesChunks.filter((g) => g.statut !== "neutre");
 const totalRetraitsSansNeutres = groupesSansNeutres.reduce((acc, g) => acc + g.nombre, 0);
+
+const comptesRetraits = new Map<string, number>();
+for (const retrait of results.chunks.retraits) {
+  comptesRetraits.set(retrait.qid, (comptesRetraits.get(retrait.qid) ?? 0) + 1);
+}
+let qidDemo = "";
+let maxRetraits = -1;
+for (const [qid, nb] of comptesRetraits) {
+  if (nb > maxRetraits) {
+    maxRetraits = nb;
+    qidDemo = qid;
+  }
+}
+const blocsDemo = results.chunks.retraits.filter((r) => r.qid === qidDemo);
+const questionObjDemo = results.questions.find((q) => q.qid === qidDemo);
+if (!questionObjDemo) {
+  throw new Error(`Question démo introuvable : ${qidDemo}`);
+}
+const questionDemo = questionObjDemo.question;
+const runRef = results.runs.find((r) => r.politique === "aucune");
+if (!runRef) {
+  throw new Error('Run de référence ("aucune") introuvable dans results.runs');
+}
+const noteRef = questionObjDemo.runs[runRef.run]?.note;
+if (!noteRef) {
+  throw new Error(`Note de référence introuvable pour ${qidDemo}`);
+}
+const barresReglement = Array.from({ length: 12 });
 ---
 
 <!doctype html>
@@ -218,12 +246,113 @@ const totalRetraitsSansNeutres = groupesSansNeutres.reduce((acc, g) => acc + g.n
             </article>
           </div>
 
-          <article class="cadre-coins carte-a-venir">
-            <span class="numero-ecran">Écran 1 / 6</span>
-            <h2>Schéma animé du projet</h2>
-            <p class="badge-a-venir">À venir</p>
+          <article class="cadre-coins schema-projet" aria-labelledby="titre-schema-projet">
+            <h3 id="titre-schema-projet" class="sr-seulement">Schéma du projet en quatre étapes</h3>
+            <ol class="pas-schema">
+              <li>
+                <div class="entete-pas">
+                  <span class="numero-pas" aria-hidden="true">1</span>
+                  <h4 class="titre-pas">Le règlement</h4>
+                </div>
+                <div class="visuel-pas visuel-reglement" aria-hidden="true">
+                  <span class="pile-feuilles">
+                    <span class="feuille"></span>
+                    <span class="feuille"></span>
+                    <span class="feuille"></span>
+                  </span>
+                  <span class="fleche-interne">→</span>
+                  {/* 12 barres représentatives pour les ${projet.corpus.chunks} chunks */}
+                  <span class="grille-barres-reglement">
+                    {barresReglement.map(() => <span class="barre-reglement" />)}
+                  </span>
+                </div>
+                <p class="legende-pas">
+                  {projet.corpus.demi_pages} demi-pages, {projet.corpus.chunks} chunks
+                </p>
+              </li>
+
+              <li>
+                <div class="entete-pas">
+                  <span class="numero-pas" aria-hidden="true">2</span>
+                  <h4 class="titre-pas">L'agent</h4>
+                </div>
+                <div class="visuel-pas visuel-agent" aria-hidden="true">
+                  <span class="pastille-agent">planifier</span>
+                  <span class="fleche-interne">→</span>
+                  <span class="pastille-agent pastille-recuperer">
+                    <span>récupérer</span>
+                    <span class="detail-pastille">{projet.agent.k} chunks</span>
+                  </span>
+                  <span class="fleche-interne">→</span>
+                  <span class="pastille-agent">évaluer</span>
+                  <span class="fleche-interne">→</span>
+                  <span class="pastille-agent">répondre</span>
+                </div>
+                <p class="legende-pas">un petit modèle ({projet.agent.modele})</p>
+              </li>
+
+              <li>
+                <div class="entete-pas">
+                  <span class="numero-pas" aria-hidden="true">3</span>
+                  <h4 class="titre-pas">Le contexte reçu</h4>
+                </div>
+                <div class="visuel-pas visuel-contexte" aria-hidden="true">
+                  <div class="rangee-schema">
+                    {
+                      blocsDemo.map((bloc) => (
+                        <span
+                          class="bloc-schema"
+                          data-statut={bloc.statut}
+                          style={`flex-grow: ${bloc.tokens}`}
+                        />
+                      ))
+                    }
+                  </div>
+                </div>
+                <p class="legende-pas">
+                  question {qidDemo} : {blocsDemo.length} chunks testés
+                </p>
+              </li>
+
+              <li>
+                <div class="entete-pas">
+                  <span class="numero-pas" aria-hidden="true">4</span>
+                  <h4 class="titre-pas">Le banc d'essai</h4>
+                </div>
+                <div class="visuel-pas visuel-banc">
+                  <div class="rangee-schema" aria-hidden="true">
+                    {
+                      blocsDemo.map((bloc) => (
+                        <span
+                          class="bloc-schema"
+                          data-statut={bloc.statut}
+                          style={`flex-grow: ${bloc.tokens}`}
+                        />
+                      ))
+                    }
+                  </div>
+                  <span class="note-juge-schema">note du juge : {noteRef}</span>
+                </div>
+                <p class="legende-pas">on retire, on rejoue, le juge note</p>
+              </li>
+            </ol>
+            <p class="question-demo" title={questionDemo}>« {questionDemo} »</p>
           </article>
         </div>
+        <script is:inline>
+          (() => {
+            const ecran = document.getElementById("ecran-1");
+            const schema = ecran?.querySelector(".schema-projet");
+            if (!ecran || !schema || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+            schema.setAttribute("data-lecture", "attente");
+            const obs = new IntersectionObserver((entries) => {
+              if (!entries.some((e) => e.isIntersecting)) return;
+              requestAnimationFrame(() => schema.setAttribute("data-lecture", "true"));
+              obs.disconnect();
+            }, { threshold: 0.5 });
+            obs.observe(ecran);
+          })();
+        </script>
         <script is:inline>
           (() => {
             const ecran = document.getElementById("ecran-1");
