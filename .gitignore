@@ -31,3 +31,5 @@ results/index/
 node_modules/
 site/dist/
 site/.astro/
+.vercel
+.env*

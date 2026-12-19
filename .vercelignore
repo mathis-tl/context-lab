@@ -1,0 +1,13 @@
+.venv
+.agent-work
+Mathis.md
+.env
+.env.*
+.claude
+docs
+tests
+results
+site/node_modules
+site/dist
+site/.astro
+**/__pycache__

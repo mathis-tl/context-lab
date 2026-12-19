@@ -256,8 +256,8 @@ def test_site_cadre_coins_usage() -> None:
 
     Entrée : aucun paramètre.
     Comment : analyse les attributs class= de index.astro et vérifie que
-        cadre-coins apparaît sur exactement 7 éléments (2 définitions + 5 À venir)
-        et que les 3 éléments carte-politique conservent la classe carte.
+        cadre-coins apparaît sur exactement 7 éléments (2 définitions + 1 écran 2
+        + 4 À venir) et que les 3 éléments carte-politique conservent la classe carte.
     Sortie : None (lève AssertionError si le décompte diverge).
     """
     assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
@@ -271,8 +271,8 @@ def test_site_cadre_coins_usage() -> None:
     assert sum(1 for cls in avec_cadre_coins if "carte-definition" in cls) == 2, (
         "Les 2 cartes-definition doivent porter cadre-coins"
     )
-    assert sum(1 for cls in avec_cadre_coins if "carte-a-venir" in cls) == 5, (
-        "Les 5 cartes-a-venir doivent porter cadre-coins"
+    assert sum(1 for cls in avec_cadre_coins if "carte-a-venir" in cls) == 4, (
+        "Les 4 cartes-a-venir restantes (écrans 3 à 6) doivent porter cadre-coins"
     )
     assert all("carte" not in cls for cls in avec_cadre_coins), (
         "Aucun élément cadre-coins ne doit conserver la classe carte"
@@ -428,4 +428,174 @@ def test_site_reference_renommee() -> None:
     )
     assert "agent de base" in html_sans_data.lower(), (
         "La mention « agent de base » doit apparaître dans le texte visible de index.astro"
+    )
+
+
+def _extraire_sections(index_txt: str) -> dict[str, str]:
+    """Découpe index.astro par section <section id="...">...</section>.
+
+    Entrée : index_txt (str), contenu complet de site/src/pages/index.astro.
+    Comment : repère chaque bloc <section ... id="ecran-N">...</section> et
+        retourne un dictionnaire indexé par identifiant de section.
+    Sortie : dict[str, str] associant chaque id de section à son HTML complet.
+    """
+    sections: dict[str, str] = {}
+    for m in re.finditer(r'<section\b[^>]*\bid=["\']([^"\']+)["\'][^>]*>.*?</section>', index_txt, re.DOTALL):
+        sections[m.group(1)] = m.group(0)
+    return sections
+
+
+def test_site_couleurs_politiques() -> None:
+    """Vérifie H1 (M6-E2) : couleurs rouge/vert/noir dans global.css et absence de #2f6bff.
+
+    Entrée : aucun paramètre.
+    Comment : vérifie les valeurs exactes de --pol-evaluer, --pol-fusion et
+        --pol-fusion-2 dans site/src/styles/global.css, puis contrôle l'absence
+        du bleu #2f6bff dans tout site/src/.
+    Sortie : None (lève AssertionError si une variable ou couleur diverge).
+    """
+    assert GLOBAL_CSS.is_file(), f"Fichier absent : {GLOBAL_CSS}"
+    css = GLOBAL_CSS.read_text(encoding="utf-8")
+    attendues = {
+        "--pol-evaluer": "#e5352b",
+        "--pol-fusion": "#12a36b",
+        "--pol-fusion-2": "#1d1d1b",
+    }
+    for var, hex_attendu in attendues.items():
+        m = re.search(rf"{re.escape(var)}\s*:\s*([^;]+);", css)
+        assert m, f"Variable {var} absente de global.css"
+        assert m.group(1).strip().lower() == hex_attendu, (
+            f"Pour {var}, attendu {hex_attendu}, trouvé {m.group(1).strip()!r}"
+        )
+
+    for chemin in sorted(SRC_DIR.rglob("*")):
+        if chemin.is_file():
+            texte = chemin.read_text(encoding="utf-8").lower()
+            assert "#2f6bff" not in texte, f"Ancien bleu #2f6bff interdit dans {chemin}"
+
+
+def test_site_ecran2_donnees() -> None:
+    """Vérifie H2 (M6-E2) : données du graphique calculées depuis results.json.
+
+    Entrée : aucun paramètre.
+    Comment : recalcule les abscisses (100 * tokens_prompt / tokens_prompt_reference)
+        et les ordonnées (note_moyenne, note_moyenne_reference) depuis data/site/results.json,
+        vérifie les valeurs attendues (86.0, 56.3, 75.9 et 0.667, 0.667, 0.7), puis
+        contrôle que index.astro lit ces 4 champs depuis results.json.
+    Sortie : None (lève AssertionError si les valeurs ou champs lus divergent).
+    """
+    results = json.loads((ROOT / "data" / "site" / "results.json").read_text(encoding="utf-8"))
+    paires = results["paires"]
+    assert len(paires) == 3, f"Attendu 3 paires, trouvé {len(paires)}"
+
+    abscisses = [
+        round(100 * p["tokens_prompt"] / p["tokens_prompt_reference"], 1)
+        for p in paires
+    ]
+    assert abscisses == [86.0, 56.3, 75.9], f"Abscisses inattendues : {abscisses}"
+
+    ordonnees = [p["note_moyenne"] for p in paires]
+    assert ordonnees == [0.667, 0.667, 0.7], f"Ordonnées inattendues : {ordonnees}"
+
+    refs = {p["note_moyenne_reference"] for p in paires}
+    assert refs == {0.7}, f"note_moyenne_reference inattendue : {refs}"
+
+    assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
+    index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
+    for champ in (
+        "tokens_prompt_reference",
+        "tokens_prompt",
+        "note_moyenne",
+        "note_moyenne_reference",
+    ):
+        assert champ in index_txt, f"Champ {champ!r} non lu dans index.astro"
+
+
+def test_site_ecran2_structure() -> None:
+    """Vérifie H3 (M6-E2) : structure SVG de #ecran-2 et cartes À venir restantes.
+
+    Entrée : aucun paramètre.
+    Comment : découpe index.astro par section, vérifie dans #ecran-2 la présence
+        d'un <svg role="img" aria-label=...> avec viewBox="0 0 640 400", la classe
+        cadre-coins, 3 liens href="#ecran-4" contenant chacun un <title>, les textes
+        « L'agent de base » et « axe tronqué », l'absence de carte-a-venir dans #ecran-2,
+        et la présence d'une carte-a-venir dans chacun des écrans 3 à 6.
+    Sortie : None (lève AssertionError si la structure d'une section diverge).
+    """
+    assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
+    sections = _extraire_sections(INDEX_ASTRO.read_text(encoding="utf-8"))
+    assert "ecran-2" in sections, "Section ecran-2 absente de index.astro"
+    e2 = sections["ecran-2"]
+
+    m_svg = re.search(r"<svg\b([^>]*)>", e2, re.DOTALL)
+    assert m_svg, "Balise <svg> manquante dans #ecran-2"
+    attrs_svg = m_svg.group(1)
+    assert re.search(r'\brole=["\']img["\']', attrs_svg), 'role="img" manquant sur le <svg> de #ecran-2'
+    assert re.search(r'\baria-label=["\'][^"\']+["\']', attrs_svg), (
+        "aria-label manquant sur le <svg> de #ecran-2"
+    )
+    assert re.search(r'\bviewBox=["\']0\s+0\s+640\s+400["\']', attrs_svg), (
+        'viewBox="0 0 640 400" manquant sur le <svg> de #ecran-2'
+    )
+    assert "cadre-coins" in e2, "Classe cadre-coins manquante dans #ecran-2"
+
+    assert "carte-a-venir" not in e2, "carte-a-venir doit être retirée de #ecran-2"
+    assert "L'agent de base" in e2, "Étiquette « L'agent de base » manquante dans #ecran-2"
+    assert "axe tronqué" in e2.lower(), "Mention « axe tronqué » manquante dans #ecran-2"
+
+    liens_e4 = re.findall(
+        r'<a\b[^>]*\bhref=["\']#ecran-4["\'][^>]*>(.*?)</a>',
+        e2,
+        re.DOTALL,
+    )
+    results = json.loads((ROOT / "data" / "site" / "results.json").read_text(encoding="utf-8"))
+    assert len(results["paires"]) == 3 and "pointsGraphique.map" in e2 and len(liens_e4) == 1, (
+        "Attendu le gabarit de lien <a href=\"#ecran-4\"> sur les 3 paires dans pointsGraphique.map de #ecran-2"
+    )
+    assert re.search(r"<title\b[^>]*>.*?</title>", liens_e4[0], re.DOTALL), (
+        "Balise <title> manquante dans le lien <a href=\"#ecran-4\"> de #ecran-2"
+    )
+
+    for num in range(3, 7):
+        cle = f"ecran-{num}"
+        assert cle in sections, f"Section {cle} absente"
+        assert "carte-a-venir" in sections[cle], f"carte-a-venir manquante dans #{cle}"
+
+
+def test_site_ecran2_mouvement() -> None:
+    """Vérifie H4 (M6-E2) : focus visible, prefers-reduced-motion et script < 20 lignes.
+
+    Entrée : aucun paramètre.
+    Comment : vérifie dans global.css un style :focus-visible pour les liens du
+        graphique et la désactivation de la transition des points sous
+        prefers-reduced-motion: reduce ; vérifie dans #ecran-2 la présence d'un
+        script utilisant IntersectionObserver de moins de 20 lignes sans fetch ni URL.
+    Sortie : None (lève AssertionError si une contrainte manque).
+    """
+    assert GLOBAL_CSS.is_file(), f"Fichier absent : {GLOBAL_CSS}"
+    css = GLOBAL_CSS.read_text(encoding="utf-8")
+    assert re.search(r"\.point-lien:focus-visible\s*\{[^}]+\}", css, re.DOTALL), (
+        "Style .point-lien:focus-visible manquant dans global.css"
+    )
+    m_reduced = re.search(
+        r"@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)\s*\{(.*)\}\s*$",
+        css,
+        re.DOTALL,
+    )
+    assert m_reduced, "Bloc @media (prefers-reduced-motion: reduce) manquant dans global.css"
+    assert ".point-methode" in m_reduced.group(1) and "transition" in m_reduced.group(1), (
+        "Désactivation de la transition de .point-methode manquante sous prefers-reduced-motion"
+    )
+
+    assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
+    sections = _extraire_sections(INDEX_ASTRO.read_text(encoding="utf-8"))
+    e2 = sections.get("ecran-2", "")
+    scripts = re.findall(r"<script\b[^>]*>(.*?)</script>", e2, re.DOTALL)
+    assert len(scripts) == 1, f"Attendu 1 <script> dans #ecran-2, trouvé {len(scripts)}"
+    script = scripts[0]
+    assert "IntersectionObserver" in script, "IntersectionObserver manquant dans le script de #ecran-2"
+    lignes = [ligne for ligne in script.splitlines() if ligne.strip()]
+    assert len(lignes) < 20, f"Script de #ecran-2 trop long : {len(lignes)} lignes (max 19)"
+    assert "fetch(" not in script and not re.search(r"https?://", script), (
+        "Appel réseau ou URL interdit dans le script de #ecran-2"
     )
