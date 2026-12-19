@@ -291,6 +291,7 @@ def test_build_results_projet() -> None:
     assert projet["agent"] == {
         "modele": agent_config.AGENT_LLM["model"],
         "k": agent_config.AGENT_K,
+        "max_tours": agent_config.MAX_TOURS,
         "variante": agent_config.AGENT_VARIANT,
     }
     assert projet["embeddings"] == {
