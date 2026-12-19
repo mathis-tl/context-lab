@@ -42,7 +42,7 @@ Mis à jour : 2026-12-18 (Langfuse LF0 + LF1 terminés : 150 traces publiques ex
 
 ## 3. Prochaine étape
 
-**1.** **Concept du site M6 validé le 19/12 (voir `docs/specs/spec-m6-site.md` §2) :** page unique en 6 écrans (promesse, graphique qualité/tokens, répartition des chunks, 3 fiches, grille de preuves 30×5 vers Langfuse, méthode et limites). D.A validée le 19/12 (spec §3 : néo-brutaliste type Langfuse, scroll par section, mascotte animée ; mascotte et nom du projet restent à choisir par Mathis). Suite : sonde `summary.json` puis ticket brique données `results.json`, puis ticket site. L'ancien ticket M6a (`.agent-work/TICKET-M6a-en-attente.md`) ne connaît que `evaluer-m5` : à réécrire.
+**1.** **Concept du site M6 validé le 19/12 (voir `docs/specs/spec-m6-site.md` §2) :** page unique en 6 écrans (promesse, graphique qualité/tokens, répartition des chunks, 3 fiches, grille de preuves 30×5 vers Langfuse, méthode et limites). D.A validée le 19/12 (spec §3 : néo-brutaliste type Langfuse, scroll par section, mascotte animée ; mascotte et nom du projet restent à choisir par Mathis). Ticket M6-D1 (brique données `data/site/results.json`) prêt dans `.agent-work/TICKET.md`, puis ticket maquette écran 1. L'ancien ticket M6a (`.agent-work/TICKET-M6a-en-attente.md`) ne connaît que `evaluer-m5` : à réécrire.
 
 **2.** **Captures Langfuse avant le 17/01/2027** (l'offre gratuite n'affiche que 30 jours). Coût affiché par Langfuse = coût théorique au tarif payant.
 

@@ -88,7 +88,7 @@
 
 • **Écran 2, graphique central qualité / tokens :** 4 points (référence + 3 politiques), cliquables vers leur fiche.
 
-• **Écran 3, pourquoi on peut alléger :** barre de répartition des 187 chunks retirés en M4 : 38 utiles (`15 141` tokens), 144 neutres (`57 461`), 5 gênants (`2 049`).
+• **Écran 3, pourquoi on peut alléger :** barre de répartition des 187 retraits de chunk testés en M4 (47 chunks distincts) : 38 utiles (`15 141` tokens), 144 neutres (`57 461`), 5 gênants (`2 049`).
 
 • **Écran 4, 3 fiches « ce que ça coûte » :** mécanisme en une phrase, gain, coût honnête (ex. `fusion` : 5 notes changées dont 3 arrêts trop précoces au 1er `evaluer`), capture Langfuse.
 
