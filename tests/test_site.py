@@ -252,12 +252,12 @@ def test_site_cadre_coins_css() -> None:
 
 
 def test_site_cadre_coins_usage() -> None:
-    """Vérifie H3 (M6-M2) : 7 .cadre-coins et 3 .carte-politique avec .carte dans index.astro.
+    """Vérifie H3 (M6-M2) : 8 .cadre-coins et 3 .carte-politique avec .carte dans index.astro.
 
     Entrée : aucun paramètre.
     Comment : analyse les attributs class= de index.astro et vérifie que
-        cadre-coins apparaît sur exactement 7 éléments (2 définitions + 1 écran 2
-        + 4 À venir) et que les 3 éléments carte-politique conservent la classe carte.
+        cadre-coins apparaît sur exactement 8 éléments (2 définitions + 1 écran 2
+        + 2 écran 3 + 3 À venir) et que les 3 éléments carte-politique conservent la classe carte.
     Sortie : None (lève AssertionError si le décompte diverge).
     """
     assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
@@ -265,8 +265,8 @@ def test_site_cadre_coins_usage() -> None:
     classes_elements = [c.split() for c in re.findall(r'\bclass=["\']([^"\']+)["\']', contenu)]
 
     avec_cadre_coins = [cls for cls in classes_elements if "cadre-coins" in cls]
-    assert len(avec_cadre_coins) == 7, (
-        f"Attendu exactement 7 éléments avec cadre-coins, trouvé {len(avec_cadre_coins)}"
+    assert len(avec_cadre_coins) == 8, (
+        f"Attendu exactement 8 éléments avec cadre-coins, trouvé {len(avec_cadre_coins)}"
     )
     assert sum(1 for cls in avec_cadre_coins if "carte-definition" in cls) == 2, (
         "Les 2 cartes-definition doivent porter cadre-coins"
@@ -640,13 +640,16 @@ def test_site_ecran3_donnees() -> None:
 
 
 def test_site_ecran3_structure() -> None:
-    """Vérifie H2 (M6-E3) : barre, groupes, bouton, légende et avertissement dans #ecran-3.
+    """Vérifie H2 (M6-E3/E3c) : deux barres, libellés, bouton, légende et avertissement dans #ecran-3.
 
     Entrée : aucun paramètre.
     Comment : découpe index.astro par section, vérifie dans #ecran-3 la présence
-        de cadre-coins, des 3 groupes (utile, neutre, genant), des blocs .bloc-chunk,
-        du bouton avec aria-pressed, de la légende, de l'avertissement et l'absence
-        de carte-a-venir ; puis vérifie que #ecran-4 à #ecran-6 gardent carte-a-venir.
+        de deux .cadre-barre avec .cadre-coins, des libellés « Tous les retraits testés »
+        et « Sans les neutres », des barres data-barre="complet" et
+        data-barre="sans-neutres" (hidden, data-rempli="false"), des groupes
+        .groupe-chunks, des blocs .bloc-chunk, du bouton avec aria-pressed, de la
+        légende, de l'avertissement et l'absence de carte-a-venir ; puis vérifie
+        que #ecran-4 à #ecran-6 gardent carte-a-venir.
     Sortie : None (lève AssertionError si la structure d'une section diverge).
     """
     assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
@@ -654,9 +657,18 @@ def test_site_ecran3_structure() -> None:
     assert "ecran-3" in sections, "Section ecran-3 absente de index.astro"
     e3 = sections["ecran-3"]
 
-    assert "cadre-coins" in e3, "Classe cadre-coins manquante dans #ecran-3"
+    cadres_barre = re.findall(r'\bclass=["\'][^"\']*\bcadre-coins\b[^"\']*\bcadre-barre\b[^"\']*["\']', e3)
+    assert len(cadres_barre) == 2, f"Attendu 2 .cadre-coins.cadre-barre dans #ecran-3, trouvé {len(cadres_barre)}"
     assert "carte-a-venir" not in e3, "carte-a-venir doit être retirée de #ecran-3"
     assert "Pourquoi on peut alléger" in e3, "Titre manquant dans #ecran-3"
+    assert "Tous les retraits testés" in e3, "Libellé de la 1re barre manquant dans #ecran-3"
+    assert "Sans les neutres" in e3, "Libellé de la 2e barre manquant dans #ecran-3"
+    assert 'data-barre="complet"' in e3, 'Attribut data-barre="complet" manquant dans #ecran-3'
+    m_b2 = re.search(r'<div\b[^>]*\bdata-barre="sans-neutres"[^>]*>', e3, re.DOTALL)
+    assert m_b2, 'Barre data-barre="sans-neutres" manquante dans #ecran-3'
+    assert 'data-rempli="false"' in m_b2.group(0) and re.search(r"\bhidden\b", m_b2.group(0)), (
+        "La 2e barre doit porter hidden et data-rempli=\"false\" au départ"
+    )
     assert "Mesuré un chunk à la fois" in e3, "Avertissement d'honnêteté manquant dans #ecran-3"
 
     index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
@@ -679,6 +691,74 @@ def test_site_ecran3_structure() -> None:
         cle = f"ecran-{num}"
         assert cle in sections, f"Section {cle} absente"
         assert "carte-a-venir" in sections[cle], f"carte-a-venir manquante dans #{cle}"
+
+
+def test_site_ecran3_deux_barres() -> None:
+    """Vérifie H1, H2, H3 (M6-E3c) : même échelle, 43 blocs sans neutres et zéro data-sans-neutres.
+
+    Entrée : aucun paramètre.
+    Comment : contrôle dans data/site/results.json que utile + gênant + neutre = total
+        (74 651) et que utile + gênant compte 43 retraits (23,0 %) ; vérifie dans
+        index.astro la présence de .reste-barre alimenté par tokensNeutres (issu de
+        results.chunks.tokens.neutre, jamais en dur), le filtrage utile/gênant de la
+        2e barre, et l'absence complète de data-sans-neutres dans index.astro et global.css.
+    Sortie : None (lève AssertionError si une contrainte d'échelle ou de structure échoue).
+    """
+    results = json.loads((ROOT / "data" / "site" / "results.json").read_text(encoding="utf-8"))
+    chunks = results["chunks"]
+    tokens = chunks["tokens"]
+    resume = chunks["resume"]
+    assert tokens["utile"] + tokens["genant"] + tokens["neutre"] == tokens["total"], (
+        f"Somme des tokens incohérente : {tokens}"
+    )
+    assert resume["utile"] + resume["genant"] == 43, (
+        f"Attendu 43 blocs utile+gênant (38+5), trouvé {resume['utile'] + resume['genant']}"
+    )
+    pct_reste = round(100 * (tokens["utile"] + tokens["genant"]) / tokens["total"], 1)
+    assert pct_reste == 23.0, f"Attendu 23.0 % restants, obtenu {pct_reste} %"
+
+    assert INDEX_ASTRO.is_file() and GLOBAL_CSS.is_file()
+    index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
+    css = GLOBAL_CSS.read_text(encoding="utf-8")
+
+    assert "data-sans-neutres" not in index_txt, (
+        "L'ancien attribut data-sans-neutres doit être supprimé de index.astro"
+    )
+    assert "data-sans-neutres" not in css, (
+        "Les anciennes règles data-sans-neutres doivent être supprimées de global.css"
+    )
+    assert "57461" not in index_txt and "57 461" not in index_txt, (
+        "tokensNeutres ne doit jamais être écrit en dur dans index.astro"
+    )
+    assert re.search(r"\btokensNeutres\s*=\s*results\.chunks\.tokens\.neutre\b", index_txt), (
+        "tokensNeutres doit provenir de results.chunks.tokens.neutre"
+    )
+
+    sections = _extraire_sections(index_txt)
+    e3 = sections.get("ecran-3", "")
+    m_b2_bloc = re.search(
+        r'<div\b[^>]*\bdata-barre="sans-neutres"[^>]*>(.*?)</div>\s*</div>',
+        e3,
+        re.DOTALL,
+    )
+    assert m_b2_bloc, "Contenu de la 2e barre sans-neutres introuvable dans #ecran-3"
+    b2_html = m_b2_bloc.group(1)
+    assert re.search(
+        r'<span\b[^>]*\bclass="reste-barre"[^>]*\bflex-grow:\s*\$\{tokensNeutres\}',
+        b2_html,
+    ), "Élément .reste-barre avec style flex-grow: ${tokensNeutres} manquant en fin de 2e barre"
+    assert b2_html.index("groupe-chunks") < b2_html.index("reste-barre"), (
+        ".reste-barre doit être placé après les groupes utile et gênant"
+    )
+    assert 'statut !== "neutre"' in b2_html or "groupesSansNeutres" in b2_html, (
+        "La 2e barre doit filtrer uniquement les groupes utile et gênant (sans neutre)"
+    )
+
+    assert re.search(
+        r'\.barre-chunks\[data-barre="sans-neutres"\]\[data-rempli="false"\][^{]*\{[^}]*flex-grow\s*:\s*0\s*!important',
+        css,
+        re.DOTALL,
+    ), 'Règle CSS flex-grow: 0 !important manquante pour [data-barre="sans-neutres"][data-rempli="false"]'
 
 
 def test_site_ecran3_couleurs() -> None:
@@ -749,13 +829,13 @@ def test_site_ecran3_couleurs() -> None:
 
 
 def test_site_ecran3_mouvement() -> None:
-    """Vérifie H4 (M6-E3) : transition flex-grow, reduced-motion, focus et script < 25 lignes.
+    """Vérifie H4 (M6-E3/E3c) : transition flex-grow, reduced-motion, focus et script <= 30 lignes.
 
     Entrée : aucun paramètre.
     Comment : vérifie dans global.css la transition sur flex-grow pour .bloc-chunk,
-        sa désactivation sous prefers-reduced-motion: reduce et :focus-visible sur
-        .btn-retirer ; puis vérifie que le script de #ecran-3 compte moins de 25
-        lignes sans fetch( ni URL.
+        sa désactivation ainsi que celle de .groupe-chunks sous
+        prefers-reduced-motion: reduce et :focus-visible sur .btn-retirer ; puis
+        vérifie que le script de #ecran-3 compte au plus 30 lignes sans fetch( ni URL.
     Sortie : None (lève AssertionError si une contrainte d'animation ou d'accessibilité manque).
     """
     assert GLOBAL_CSS.is_file(), f"Fichier absent : {GLOBAL_CSS}"
@@ -773,8 +853,12 @@ def test_site_ecran3_mouvement() -> None:
         re.DOTALL,
     )
     assert m_reduced, "Bloc @media (prefers-reduced-motion: reduce) manquant dans global.css"
-    assert ".bloc-chunk" in m_reduced.group(1) and "transition" in m_reduced.group(1), (
-        "Désactivation de la transition de .bloc-chunk manquante sous prefers-reduced-motion"
+    assert (
+        ".bloc-chunk" in m_reduced.group(1)
+        and ".groupe-chunks" in m_reduced.group(1)
+        and "transition" in m_reduced.group(1)
+    ), (
+        "Désactivation de la transition de .bloc-chunk et .groupe-chunks manquante sous prefers-reduced-motion"
     )
 
     assert re.search(r"\.btn-retirer[^{]*:focus-visible[^{]*\{[^}]+\}", css, re.DOTALL), (
@@ -788,7 +872,7 @@ def test_site_ecran3_mouvement() -> None:
     assert len(scripts) == 1, f"Attendu 1 <script> dans #ecran-3, trouvé {len(scripts)}"
     script = scripts[0]
     lignes = [ligne for ligne in script.splitlines() if ligne.strip()]
-    assert len(lignes) < 25, f"Script de #ecran-3 trop long : {len(lignes)} lignes (max 24)"
+    assert len(lignes) <= 30, f"Script de #ecran-3 trop long : {len(lignes)} lignes (max 30)"
     assert "fetch(" not in script and not re.search(r"https?://", script), (
         "Appel réseau ou URL interdit dans le script de #ecran-3"
     )

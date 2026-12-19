@@ -10,6 +10,7 @@
   --chunk-neutre: #c4c4be;
   --chunk-genant: var(--pol-evaluer);
   --ref: #8a8a85;
+  --hauteur-barre: 72px;
   --ombre: 4px 4px 0 var(--ink);
   --rayon: 0;
 }
@@ -499,18 +500,42 @@ main {
 }
 
 /* --- Écran 3 : Pourquoi on peut alléger --- */
+.zone-barre {
+  margin-bottom: 0.75rem;
+}
+
+.zone-barre[hidden] {
+  display: none;
+}
+
+.libelle-barre {
+  margin: 0 0 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
 .cadre-barre {
-  padding: clamp(0.85rem, 2vw, 1.25rem);
-  margin-bottom: 1rem;
+  padding: clamp(0.75rem, 1.8vw, 1.1rem);
 }
 
 .barre-chunks {
   display: flex;
   width: 100%;
-  height: 72px;
+  height: var(--hauteur-barre);
   background: #ffffff;
   border-radius: var(--rayon);
   overflow: hidden;
+}
+
+.barre-chunks[hidden] {
+  display: none;
+}
+
+.reste-barre {
+  flex-basis: 0;
+  min-width: 0;
+  height: 100%;
 }
 
 .groupe-chunks {
@@ -550,12 +575,12 @@ main {
   background: var(--chunk-genant);
 }
 
-.barre-chunks[data-sans-neutres="true"] .groupe-chunks[data-statut="neutre"] {
+.barre-chunks[data-barre="sans-neutres"][data-rempli="false"] .groupe-chunks {
   flex-grow: 0 !important;
   margin-left: 0;
 }
 
-.barre-chunks[data-sans-neutres="true"] .bloc-chunk[data-statut="neutre"] {
+.barre-chunks[data-barre="sans-neutres"][data-rempli="false"] .bloc-chunk {
   flex-grow: 0 !important;
 }
 
