@@ -16,6 +16,8 @@ from rag import config as rag_config
 M4_DEFAUT = Path("data/eval/m4-chunk-importance.json")
 SORTIE_DEFAUT = Path("data/site/results.json")
 ACCORD_M2_DEFAUT = Path("data/eval/accord-m2.json")
+ACCORD_M3_DEFAUT = Path("data/eval/accord-m3.json")
+M4_NOTES_DEFAUT = Path("data/eval/m4-ablation-notes.jsonl")
 ABLA_JUDGE_PATH = Path("lab/ablation_judge.py")
 CORPUS_NOM = "Lois du Jeu IFAB 2026/27"
 
@@ -293,6 +295,48 @@ def _construire_projet(
     }
 
 
+def _construire_methode(
+    accord_m2_path: Path = ACCORD_M2_DEFAUT,
+    accord_m3_path: Path = ACCORD_M3_DEFAUT,
+    m4_notes_path: Path = M4_NOTES_DEFAUT,
+) -> dict[str, Any]:
+    """Assemble les mesures de fiabilité affichées sur l'écran « Méthode et limites ».
+
+    Entrée : accord_m2_path (Path), accord_m3_path (Path), m4_notes_path (Path),
+        fichiers JSON d'accord juge/humain et JSONL des notes du juge sur les rejeux M4.
+    Comment : lit les deux accords, puis compare pour chaque question la note du rejeu
+        `rep-1` à celle du rejeu `rep-2` (même prompt joué deux fois, niveau `bruit`).
+    Sortie : dict {calibration: [M2, M3], bruit_repetition: {questions, notes_differentes}}.
+    Piège : lève ValueError si une question n'a pas ses deux rejeux notés.
+    """
+    calibration = []
+    for jeu, chemin in (("M2", accord_m2_path), ("M3", accord_m3_path)):
+        accord = json.loads(chemin.read_text(encoding="utf-8"))
+        calibration.append(
+            {
+                "jeu": jeu,
+                "n_communes": int(accord["n_communes"]),
+                "accord": float(accord["accord_brut"]),
+                "kappa": float(accord["kappa"]),
+            }
+        )
+    rejeux: dict[str, dict[str, str]] = {}
+    for ligne in m4_notes_path.read_text(encoding="utf-8").splitlines():
+        entree = json.loads(ligne)
+        if entree.get("niveau") == "bruit":
+            rejeux.setdefault(entree["qid"], {})[entree["variante"]] = entree["note"]
+    for qid, notes in rejeux.items():
+        if set(notes) != {"rep-1", "rep-2"}:
+            raise ValueError(f"Rejeux de bruit incomplets pour {qid} : {sorted(notes)}")
+    return {
+        "calibration": calibration,
+        "bruit_repetition": {
+            "questions": len(rejeux),
+            "notes_differentes": sum(1 for n in rejeux.values() if n["rep-1"] != n["rep-2"]),
+        },
+    }
+
+
 def construire_results(
     artefacts_dir: Path,
     summary_path: Path,
@@ -305,7 +349,7 @@ def construire_results(
         questions_path (Path).
     Comment : prépare les 5 runs via preparer_tous_runs, lit traces dans summary.json
         et les retraits stables dans m4_path, puis construit paires, runs, questions,
-        chunks et projet.
+        chunks, projet et methode.
     Sortie : dict prêt à être sérialisé en JSON sans horodatage.
     """
     runs_prepares = export_mod.preparer_tous_runs(
@@ -329,6 +373,7 @@ def construire_results(
         "questions": _construire_questions(runs_prepares, traces_summary),
         "chunks": _construire_chunks(m4_path),
         "projet": _construire_projet(questions_path=questions_path),
+        "methode": _construire_methode(),
     }
 
 

@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-19 (M6-E4 terminé sur `m6-ecran4` : écran 4 avec 3 fiches, mini-schémas et changements mesurés, 33 tests verts dans `tests/test_site.py`, contenu `566,4 px` dans `900 px` à `1440 x 900` ; prochaine étape : revue visuelle de Mathis et vérification d'accès anonyme aux liens Langfuse, puis écrans 5 et 6). Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-19 (M6-E5 et M6-E6 sur `m6-ecran5` : les 6 écrans du site sont réalisés ; bloc `methode` dans `results.json` ; 469 tests ; reste : validation visuelle de Mathis, captures Langfuse avant le 17/01/2027, déploiement en production).
 
 
 

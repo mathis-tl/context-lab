@@ -326,7 +326,7 @@ def test_build_results_projet_fichier_a_jour() -> None:
 def test_build_results_projet_cles_existantes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Vérifie H9 (M6-D1b) : les 4 clés existantes sont présentes et 'projet' est en dernier."""
     data = _charger_results()
-    assert list(data.keys()) == ["paires", "runs", "questions", "chunks", "projet"]
+    assert list(data.keys()) == ["paires", "runs", "questions", "chunks", "projet", "methode"]
 
     artefacts_dir, summary_path, m4_path, fake_runs = _creer_fixture_complete(tmp_path)
     import lab.langfuse_export as export_mod
@@ -335,4 +335,34 @@ def test_build_results_projet_cles_existantes(tmp_path: Path, monkeypatch: pytes
     from lab.build_results import construire_results
 
     res = construire_results(artefacts_dir, summary_path, m4_path=m4_path)
-    assert list(res.keys()) == ["paires", "runs", "questions", "chunks", "projet"]
+    assert list(res.keys()) == ["paires", "runs", "questions", "chunks", "projet", "methode"]
+
+
+def test_build_results_methode() -> None:
+    """Vérifie le bloc 'methode' : accords M2 et M3 et bruit de rejeu recalculés depuis les fichiers."""
+    from lab.build_results import _construire_methode
+
+    methode = _construire_methode()
+    accord_m2 = json.loads(Path("data/eval/accord-m2.json").read_text(encoding="utf-8"))
+    accord_m3 = json.loads(Path("data/eval/accord-m3.json").read_text(encoding="utf-8"))
+    assert [c["jeu"] for c in methode["calibration"]] == ["M2", "M3"]
+    assert methode["calibration"][0]["n_communes"] == accord_m2["n_communes"] == 39
+    assert methode["calibration"][1]["accord"] == accord_m3["accord_brut"] == 0.9
+
+    rejeux: dict[str, dict[str, str]] = {}
+    for ligne in Path("data/eval/m4-ablation-notes.jsonl").read_text(encoding="utf-8").splitlines():
+        entree = json.loads(ligne)
+        if entree["niveau"] == "bruit":
+            rejeux.setdefault(entree["qid"], {})[entree["variante"]] = entree["note"]
+    assert methode["bruit_repetition"]["questions"] == len(rejeux) == 30
+    assert methode["bruit_repetition"]["notes_differentes"] == sum(
+        1 for n in rejeux.values() if n["rep-1"] != n["rep-2"]
+    ) == 3
+
+
+def test_build_results_methode_fichier_a_jour() -> None:
+    """Vérifie que data/site/results.json['methode'] égale _construire_methode()."""
+    from lab.build_results import _construire_methode
+
+    data = _charger_results()
+    assert data["methode"] == _construire_methode()
