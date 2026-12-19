@@ -188,7 +188,7 @@ const methodeSansPerte = pairesSansPerte.length > 0
 /** Étapes du récit : question qui relance, affichée au pied de chaque écran (clé = numéro de l'écran qui la porte). */
 const SUITES: Record<number, string> = {
   1: "Qu'est-ce qui sert vraiment dans ce contexte ?",
-  2: "Peut-on s'en passer sans perdre en qualité ?",
+  2: "Comment alléger l'agent sans connaître les neutres à l'avance ?",
   3: "Que donne chacune de ces méthodes ?",
   4: "Où la qualité baisse-t-elle ?",
   5: "Peut-on le vérifier question par question ?",
@@ -357,9 +357,11 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
             <span class="surligne">Le projet : un agent et son banc d'essai</span>
           </h2>
 
-          <p class="resultat-annonce">
-            <span class="resultat-etiquette">Résultat</span>
-            En envoyant {gainMin} % à {gainMax} % de tokens en moins, chaque méthode change au plus {maxChangementsMethode} notes sur {totalQuestions}, alors que deux exécutions de l'agent de base en changent {bruitBase}.
+          <p class="mots-cles">
+            <span class="mots-cles-etiquette">Trois mots à connaître <span class="mots-cles-aide">(survole ou touche)</span></span>
+            <span class="bulle" tabindex="0"><span class="surligne">Agent RAG</span><span class="bulle-texte" role="tooltip">Un programme qui cherche des extraits dans des documents puis répond avec eux.</span></span>
+            <span class="bulle" tabindex="0"><span class="surligne">Token</span><span class="bulle-texte" role="tooltip">L'unité de texte envoyée au modèle (environ trois quarts d'un mot) : elle fixe le coût.</span></span>
+            <span class="bulle" tabindex="0"><span class="surligne">Chunk</span><span class="bulle-texte" role="tooltip">Un extrait du règlement, découpé pour la recherche : de {tokensChunkMin} à {tokensChunkMax} tokens ici.</span></span>
           </p>
 
           <div class="texte-projet">
@@ -386,21 +388,6 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
               </p>
             </div>
           </div>
-
-          <dl class="grille-definitions">
-            <div class="definition cadre-coins">
-              <dt>Agent RAG ?</dt>
-              <dd>Un programme qui cherche des extraits dans des documents puis répond avec eux.</dd>
-            </div>
-            <div class="definition cadre-coins">
-              <dt>Token ?</dt>
-              <dd>L'unité de texte envoyée au modèle (environ trois quarts d'un mot) : elle fixe le coût.</dd>
-            </div>
-            <div class="definition cadre-coins">
-              <dt>Chunk ?</dt>
-              <dd>Un extrait du règlement, découpé pour la recherche : de {tokensChunkMin} à {tokensChunkMax} tokens ici.</dd>
-            </div>
-          </dl>
 
           <p class="question-exemple">
             <span class="question-exemple-etiquette">Exemple</span> « {questionDemo} »
@@ -563,104 +550,143 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
           <h2 class="titre-ecran">
             <span class="surligne">Beaucoup de chunks ne changent rien</span>
           </h2>
-          <p class="intro-ecran">
-            Pour chaque question, on a retiré un extrait de texte (un chunk) à la fois et regardé si la réponse du juge change : elle baisse (utile), reste la même (neutre) ou s'améliore (gênant).
-          </p>
 
-          <div class="zone-barre">
-            <p class="libelle-barre">Tous les retraits testés</p>
-            <div class="cadre-coins cadre-barre">
-              <div
-                class="barre-chunks"
-                data-barre="complet"
-                role="group"
-                aria-label={`Répartition des ${results.chunks.retraits.length} retraits de chunk par effet sur la note`}
-              >
+          <ol class="recit-mesure">
+            <li class="temps-mesure">
+              <div class="entete-pas">
+                <span class="numero-pas" aria-hidden="true">1</span>
+                <h3 class="titre-pas">Mesurer sur une question</h3>
+              </div>
+              <p class="texte-temps">
+                On pose une question à l'agent. Il cherche des chunks (des extraits du règlement) pour y répondre. Pour savoir lesquels servent vraiment, on en retire un, on rejoue la réponse, et le juge la note à nouveau.
+              </p>
+              <p class="question-exemple">
+                <span class="question-exemple-etiquette">Question</span> « {questionDemo} »
+              </p>
+              <div class="cadre-coins cadre-barre cadre-barre-exemple">
+                <div
+                  class="barre-chunks barre-exemple"
+                  data-barre="exemple"
+                  role="group"
+                  aria-label={`Les ${blocsDemo.length} chunks reçus pour cette question : ${nbUtilesDemo} utiles, ${nbNeutresDemo} neutres`}
+                >
+                  {
+                    blocsDemo.map((bloc) => (
+                      <span
+                        class="bloc-chunk"
+                        data-statut={bloc.statut}
+                        style={`flex-grow: ${bloc.tokens}`}
+                        title={`${bloc.tokens} tokens, ${bloc.statut}`}
+                      />
+                    ))
+                  }
+                </div>
+              </div>
+              <ul class="legende-chunks legende-mesure">
+                <li class="entree-legende-chunk">
+                  <span class="pastille-chunk" data-statut="utile" aria-hidden="true" />
+                  <span><strong>utile</strong> : sans lui, la note baisse ({nbUtilesDemo} ici)</span>
+                </li>
+                <li class="entree-legende-chunk">
+                  <span class="pastille-chunk" data-statut="neutre" aria-hidden="true" />
+                  <span><strong>neutre</strong> : sans lui, la note ne change pas ({nbNeutresDemo} ici)</span>
+                </li>
+                <li class="entree-legende-chunk">
+                  <span class="pastille-chunk" data-statut="genant" aria-hidden="true" />
+                  <span><strong>gênant</strong> : sans lui, la note monte ({nbGenantsDemo} ici)</span>
+                </li>
+              </ul>
+            </li>
+
+            <li class="temps-mesure">
+              <div class="entete-pas">
+                <span class="numero-pas" aria-hidden="true">2</span>
+                <h3 class="titre-pas">Répéter sur toutes les questions</h3>
+              </div>
+              <p class="texte-temps">
+                Même mesure pour chacune des {totalQuestions} questions : {results.chunks.retraits.length} retraits au total, chacun suivi d'un rejeu de la réponse. Chaque trait ci-dessous est un chunk, d'autant plus large qu'il contient de tokens.
+              </p>
+              <div class="cadre-coins cadre-barre">
+                <div
+                  class="barre-chunks"
+                  data-barre="complet"
+                  role="group"
+                  aria-label={`Répartition des ${results.chunks.retraits.length} retraits de chunk par effet sur la note`}
+                >
+                  {
+                    groupesChunks.map((groupe) => (
+                      <div
+                        class="groupe-chunks"
+                        data-statut={groupe.statut}
+                        style={`flex-grow: ${groupe.tokens}`}
+                      >
+                        {groupe.items.map((retrait) => (
+                          <span
+                            class="bloc-chunk"
+                            data-statut={retrait.statut}
+                            style={`flex-grow: ${retrait.tokens}`}
+                            title={`${retrait.chunk_id} : ${retrait.tokens} tokens`}
+                          />
+                        ))}
+                      </div>
+                    ))
+                  }
+                </div>
+              </div>
+              <ul class="legende-chunks">
                 {
                   groupesChunks.map((groupe) => (
-                    <div
-                      class="groupe-chunks"
-                      data-statut={groupe.statut}
-                      style={`flex-grow: ${groupe.tokens}`}
-                    >
-                      {groupe.items.map((retrait) => (
-                        <span
-                          class="bloc-chunk"
-                          data-statut={retrait.statut}
-                          style={`flex-grow: ${retrait.tokens}`}
-                          title={`${retrait.chunk_id}, question ${retrait.qid} : ${retrait.tokens} tokens`}
-                        />
-                      ))}
-                    </div>
+                    <li class="entree-legende-chunk">
+                      <span class="pastille-chunk" data-statut={groupe.statut} aria-hidden="true" />
+                      <span>
+                        <strong>{groupe.libelle}</strong> : {groupe.nombre} retraits, {groupe.tokensFormates} tokens, {groupe.pctFormate} %
+                      </span>
+                    </li>
                   ))
                 }
+              </ul>
+            </li>
+
+            <li class="temps-mesure">
+              <div class="entete-pas">
+                <span class="numero-pas" aria-hidden="true">3</span>
+                <h3 class="titre-pas">Le gain idéal, et son piège</h3>
               </div>
-            </div>
-          </div>
-
-          <div class="zone-barre" data-zone="sans-neutres" hidden>
-            <p class="libelle-barre">Sans les neutres</p>
-            <div class="cadre-coins cadre-barre">
-              <div
-                class="barre-chunks"
-                data-barre="sans-neutres"
-                data-rempli="false"
-                hidden
-                role="group"
-                aria-label={`Répartition des ${totalRetraitsSansNeutres} retraits utiles ou gênants (${pctRestants} % des tokens testés)`}
-              >
-                {
-                  groupesSansNeutres.map((groupe) => (
-                    <div
-                      class="groupe-chunks"
-                      data-statut={groupe.statut}
-                      style={`flex-grow: ${groupe.tokens}`}
-                    >
-                      {groupe.items.map((retrait) => (
-                        <span
-                          class="bloc-chunk"
-                          data-statut={retrait.statut}
-                          style={`flex-grow: ${retrait.tokens}`}
-                          title={`${retrait.chunk_id}, question ${retrait.qid} : ${retrait.tokens} tokens`}
-                        />
-                      ))}
-                    </div>
-                  ))
-                }
-                <span class="reste-barre" style={`flex-grow: ${tokensNeutres}`} />
+              <p class="texte-temps">
+                Retirer tous les neutres serait le gain idéal : {pctRestants} % des tokens testés suffiraient (barre ci-dessous). Mais on ne connaît les neutres qu'après les avoir tous testés un par un, et chaque mesure retire un seul chunk : en retirer plusieurs ensemble n'est pas garanti sans effet.
+              </p>
+              <div class="cadre-coins cadre-barre">
+                <div
+                  class="barre-chunks"
+                  data-barre="sans-neutres"
+                  data-rempli="false"
+                  role="group"
+                  aria-label={`Répartition des ${totalRetraitsSansNeutres} retraits utiles ou gênants (${pctRestants} % des tokens testés)`}
+                >
+                  {
+                    groupesSansNeutres.map((groupe) => (
+                      <div
+                        class="groupe-chunks"
+                        data-statut={groupe.statut}
+                        style={`flex-grow: ${groupe.tokens}`}
+                      >
+                        {groupe.items.map((retrait) => (
+                          <span
+                            class="bloc-chunk"
+                            data-statut={retrait.statut}
+                            style={`flex-grow: ${retrait.tokens}`}
+                            title={`${retrait.chunk_id} : ${retrait.tokens} tokens`}
+                          />
+                        ))}
+                      </div>
+                    ))
+                  }
+                  <span class="reste-barre" style={`flex-grow: ${tokensNeutres}`} />
+                </div>
               </div>
-            </div>
-          </div>
+            </li>
+          </ol>
 
-          <ul class="legende-chunks">
-            {
-              groupesChunks.map((groupe) => (
-                <li class="entree-legende-chunk">
-                  <span class="pastille-chunk" data-statut={groupe.statut} aria-hidden="true" />
-                  <span>
-                    <strong>{groupe.libelle}</strong> : {groupe.nombre} retraits, {groupe.tokensFormates} tokens, {groupe.pctFormate} %
-                  </span>
-                </li>
-              ))
-            }
-          </ul>
-
-          <div class="barre-actions-chunks">
-            <button type="button" aria-pressed="false" class="btn-retirer" hidden>
-              <span class="btn-retirer-texte">Retirer les neutres</span>
-              <kbd class="touche">N</kbd>
-            </button>
-            <p class="etat-barre-chunks" data-etat="complet">
-              Barre complète : {totalTokensChunks.toLocaleString("fr-FR")} tokens testés sur {results.chunks.retraits.length} retraits.
-            </p>
-            <p class="etat-barre-chunks" data-etat="sans-neutres" hidden>
-              Sans les neutres, il reste {pctRestants} % des tokens testés.
-            </p>
-          </div>
-
-          <p class="avertissement-chunks">
-            Mesuré un chunk à la fois : retirer plusieurs chunks neutres ensemble n'est pas garanti sans effet. C'est ce que testent les trois méthodes présentées ensuite.
-          </p>
           <a href="#ecran-3" class="suite-ecran">
             <span class="suite-etiquette">Suite</span>
             <span class="suite-question">{SUITES[2]}</span>
@@ -672,32 +698,17 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
         <script is:inline>
           (() => {
             const ecran = document.getElementById("ecran-2");
-            const zone = ecran?.querySelector('[data-zone="sans-neutres"]');
-            const barre = zone?.querySelector('[data-barre="sans-neutres"]');
-            const btn = ecran?.querySelector(".btn-retirer");
-            const libelle = btn?.querySelector(".btn-retirer-texte");
-            const etats = ecran ? ecran.querySelectorAll(".etat-barre-chunks") : [];
-            if (!zone || !barre || !btn || !libelle || etats.length !== 2) return;
+            const barre = ecran?.querySelector('[data-barre="sans-neutres"]');
+            if (!ecran || !barre) return;
             const reduit = window.matchMedia("(prefers-reduced-motion: reduce)");
-            let timer;
-            const cacher = (v) => { zone.hidden = v; barre.hidden = v; };
-            btn.hidden = false;
-            const basculer = () => {
-              clearTimeout(timer);
-              const ouvert = btn.getAttribute("aria-pressed") !== "true";
-              btn.setAttribute("aria-pressed", String(ouvert));
-              libelle.textContent = ouvert ? "Remettre les neutres" : "Retirer les neutres";
-              etats[0].hidden = ouvert; etats[1].hidden = !ouvert;
-              if (!ouvert) { barre.dataset.rempli = "false"; timer = reduit.matches ? cacher(true) : setTimeout(() => cacher(true), 700); return; }
-              cacher(false);
-              if (reduit.matches) { barre.dataset.rempli = "true"; return; }
+            if (reduit.matches || !("IntersectionObserver" in window)) { barre.dataset.rempli = "true"; return; }
+            const obs = new IntersectionObserver((entries) => {
+              if (!entries.some((e) => e.isIntersecting)) return;
               void barre.offsetWidth;
-              requestAnimationFrame(() => { if (btn.getAttribute("aria-pressed") === "true") barre.dataset.rempli = "true"; });
-            };
-            btn.addEventListener("click", basculer);
-            window.addEventListener("keydown", (e) => {
-              if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === "n" && !(e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) basculer();
-            });
+              requestAnimationFrame(() => { barre.dataset.rempli = "true"; });
+              obs.disconnect();
+            }, { threshold: 0.6 });
+            obs.observe(ecran);
           })();
         </script>
       </section>

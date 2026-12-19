@@ -257,11 +257,11 @@ def test_site_cadre_coins_css() -> None:
 
 
 def test_site_cadre_coins_usage() -> None:
-    """Vérifie H3 (M6-M2 / M6-S1 / M6-E4) : 10 .cadre-coins et 3 .carte-politique avec .carte dans index.astro.
+    """Vérifie H3 (M6-M2 / M6-S1 / M6-E4) : 8 .cadre-coins et 3 .carte-politique avec .carte dans index.astro.
 
     Entrée : aucun paramètre.
     Comment : analyse les attributs class= de index.astro et vérifie que
-        cadre-coins apparaît sur exactement 10 éléments (3 définitions + 1 schéma écran 1
+        cadre-coins apparaît sur exactement 8 éléments (1 schéma écran 1
         + 1 graphique écran 2 + 2 écran 3 + 1 grille écran 5 + 2 écran 6) et que les 3 éléments
         carte-politique conservent la classe carte.
     Sortie : None (lève AssertionError si le décompte diverge).
@@ -271,11 +271,14 @@ def test_site_cadre_coins_usage() -> None:
     classes_elements = [c.split() for c in re.findall(r'\bclass=["\']([^"\']+)["\']', contenu)]
 
     avec_cadre_coins = [cls for cls in classes_elements if "cadre-coins" in cls]
-    assert len(avec_cadre_coins) == 10, (
-        f"Attendu exactement 10 éléments avec cadre-coins, trouvé {len(avec_cadre_coins)}"
+    assert len(avec_cadre_coins) == 8, (
+        f"Attendu exactement 8 éléments avec cadre-coins, trouvé {len(avec_cadre_coins)}"
     )
-    assert sum(1 for cls in avec_cadre_coins if "definition" in cls) == 3, (
-        "Les 3 définitions de l'écran 1 doivent porter cadre-coins"
+    assert not any("definition" in cls for cls in avec_cadre_coins), (
+        "Les définitions de l'écran 1 sont des bulles, sans cadre"
+    )
+    assert sum(1 for cls in avec_cadre_coins if "cadre-barre" in cls) == 3, (
+        "L'écran 2 doit porter 3 cadres de barre (question d'exemple, toutes les questions, sans les neutres)"
     )
     assert sum(1 for cls in avec_cadre_coins if "carte-a-venir" in cls) == 0, (
         "Plus aucune carte-a-venir ne doit subsister (les 7 écrans sont réalisés)"
@@ -646,38 +649,38 @@ def test_site_ecran3_donnees() -> None:
 
 
 def test_site_ecran3_structure() -> None:
-    """Vérifie H2 (M6-E3/E3c) : deux barres, libellés, bouton, légende et avertissement dans #ecran-2.
+    """Vérifie la structure de #ecran-2 (récit de mesure) : 3 temps, 3 barres, légendes, sans bouton.
 
     Entrée : aucun paramètre.
-    Comment : découpe index.astro par section, vérifie dans #ecran-2 la présence
-        de deux .cadre-barre avec .cadre-coins, des libellés « Tous les retraits testés »
-        et « Sans les neutres », des barres data-barre="complet" et
-        data-barre="sans-neutres" (hidden, data-rempli="false"), des groupes
-        .groupe-chunks, des blocs .bloc-chunk, du bouton avec aria-pressed, de la
-        légende, de l'avertissement et l'absence de carte-a-venir ; puis vérifie
-        que #ecran-5 à #ecran-7 gardent carte-a-venir.
+    Comment : découpe index.astro par section, vérifie dans #ecran-2 la présence de 3 .cadre-barre
+        avec .cadre-coins (barre de la question d'exemple, barre de tous les retraits, barre
+        sans les neutres), des barres data-barre="exemple", "complet" et "sans-neutres"
+        (data-rempli="false" au départ, jamais hidden), des groupes .groupe-chunks, des blocs
+        .bloc-chunk avec flex-grow et title, des légendes .legende-chunks, et l'absence de
+        bouton, de touche N et de carte-a-venir.
     Sortie : None (lève AssertionError si la structure d'une section diverge).
     """
     assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
-    sections = _extraire_sections(INDEX_ASTRO.read_text(encoding="utf-8"))
+    index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
+    sections = _extraire_sections(index_txt)
     assert "ecran-2" in sections, "Section ecran-2 absente de index.astro"
     e3 = sections["ecran-2"]
 
     cadres_barre = re.findall(r'\bclass=["\'][^"\']*\bcadre-coins\b[^"\']*\bcadre-barre\b[^"\']*["\']', e3)
-    assert len(cadres_barre) == 2, f"Attendu 2 .cadre-coins.cadre-barre dans #ecran-2, trouvé {len(cadres_barre)}"
+    assert len(cadres_barre) == 3, f"Attendu 3 .cadre-coins.cadre-barre dans #ecran-2, trouvé {len(cadres_barre)}"
     assert "carte-a-venir" not in e3, "carte-a-venir doit être retirée de #ecran-2"
     assert "Beaucoup de chunks ne changent rien" in e3, "Titre manquant dans #ecran-2"
-    assert "Tous les retraits testés" in e3, "Libellé de la 1re barre manquant dans #ecran-2"
-    assert "Sans les neutres" in e3, "Libellé de la 2e barre manquant dans #ecran-2"
-    assert 'data-barre="complet"' in e3, 'Attribut data-barre="complet" manquant dans #ecran-2'
-    m_b2 = re.search(r'<div\b[^>]*\bdata-barre="sans-neutres"[^>]*>', e3, re.DOTALL)
-    assert m_b2, 'Barre data-barre="sans-neutres" manquante dans #ecran-2'
-    assert 'data-rempli="false"' in m_b2.group(0) and re.search(r"\bhidden\b", m_b2.group(0)), (
-        "La 2e barre doit porter hidden et data-rempli=\"false\" au départ"
+    for barre in ("exemple", "complet", "sans-neutres"):
+        assert f'data-barre="{barre}"' in e3, f'Barre data-barre="{barre}" manquante dans #ecran-2'
+    m_b3 = re.search(r'<div\b[^>]*\bdata-barre="sans-neutres"[^>]*>', e3, re.DOTALL)
+    assert m_b3 and 'data-rempli="false"' in m_b3.group(0) and not re.search(r"\bhidden\b", m_b3.group(0)), (
+        "La barre sans neutres doit partir de data-rempli=\"false\" et rester visible (animée à l'arrivée)"
     )
-    assert "Mesuré un chunk à la fois" in e3, "Avertissement d'honnêteté manquant dans #ecran-2"
+    assert not re.search(r"<button\b", e3) and "btn-retirer" not in e3 and "Retirer les neutres" not in e3, (
+        "Plus aucun bouton dans #ecran-2 : la barre sans neutres s'anime seule"
+    )
+    assert 'toLowerCase() === "n"' not in e3, "La touche N ne doit plus exister"
 
-    index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
     pos_statuts = [index_txt.index(f'statut: "{s}"') for s in ("utile", "neutre", "genant")]
     assert pos_statuts == sorted(pos_statuts), (
         "Les 3 statuts doivent être ordonnés utile, neutre, genant"
@@ -688,15 +691,7 @@ def test_site_ecran3_structure() -> None:
     assert 'class="bloc-chunk"' in e3 and "flex-grow" in e3 and "title=" in e3, (
         "Blocs .bloc-chunk avec flex-grow et title manquants dans #ecran-2"
     )
-    assert re.search(r"<button\b[^>]*aria-pressed=", e3), (
-        "Bouton avec aria-pressed manquant dans #ecran-2"
-    )
-    assert "legende-chunks" in e3, "Légende .legende-chunks manquante dans #ecran-2"
-
-    for num in range(7, 7):
-        cle = f"ecran-{num}"
-        assert cle in sections, f"Section {cle} absente"
-        assert "carte-a-venir" in sections[cle], f"carte-a-venir manquante dans #{cle}"
+    assert e3.count("legende-chunks") >= 2, "Légendes .legende-chunks manquantes dans #ecran-2"
 
 
 def test_site_ecran3_deux_barres() -> None:
@@ -965,8 +960,8 @@ def test_site_ecran2_resultats() -> None:
     assert "carte-politique" not in e1, "carte-politique doit être retirée de #ecran-1"
     assert "btn-preuve" not in e1, "btn-preuve doit être retiré de #ecran-1"
     assert "pied-ecran-1" not in e1, "pied-ecran-1 doit être retiré de #ecran-1"
-    assert "carte-definition" not in e1 and e1.count('class="definition cadre-coins"') == 3, (
-        "Attendu 3 définitions encadrées (.definition.cadre-coins) dans #ecran-1"
+    assert "carte-definition" not in e1 and 'class="mots-cles"' in e1 and e1.count('<span class="surligne">') >= 3, (
+        "Attendu la ligne .mots-cles avec 3 termes surlignés dans #ecran-1"
     )
     assert "schema-projet" in e1 and "carte-a-venir" not in e1, (
         "Le schéma animé .schema-projet doit remplacer .carte-a-venir dans #ecran-1"
@@ -1061,12 +1056,17 @@ def test_site_ecran1_texte() -> None:
     questions_m3 = json.loads((ROOT / "data" / "questions-m3.json").read_text(encoding="utf-8"))
     assert len(questions_m3) == results["projet"]["questions"]["total"]
     assert all(len(q["needs"]) >= 2 for q in questions_m3), "« au moins deux passages » doit valoir pour les 30 questions"
-    termes = re.findall(r"<dt>(.*?)</dt>", e1)
-    assert termes == ["Agent RAG ?", "Token ?", "Chunk ?"], termes
+    m_mots = re.search(r'<p class="mots-cles">(.*?)</p>', e1, re.DOTALL)
+    assert m_mots, "Ligne .mots-cles absente de #ecran-1"
+    termes = re.findall(r'<span class="bulle" tabindex="0"><span class="surligne">(.*?)</span><span class="bulle-texte" role="tooltip">(.*?)</span></span>', m_mots.group(1), re.DOTALL)
+    assert [x for x, _ in termes] == ["Agent RAG", "Token", "Chunk"], termes
+    assert all(info.strip() for _, info in termes)
+    assert e1.index('class="mots-cles"') < e1.index('class="texte-projet"'), "Les mots-clés précèdent le texte d'explication"
+    assert "<dl" not in e1
     assert "En clair" not in e1 and "etiquette-clair" not in e1
     tokens = [r["tokens"] for r in results["chunks"]["retraits"]]
     assert (min(tokens), max(tokens)) == (194, 411), (min(tokens), max(tokens))
-    assert "{tokensChunkMin}" in e1 and "{tokensChunkMax}" in e1
+    assert "{tokensChunkMin}" in termes[2][1] and "{tokensChunkMax}" in termes[2][1]
     assert re.search(r'<h2 class="titre-ecran sr-seulement">', e1), "Le titre de #ecran-1 ne doit plus s'afficher (lecteurs d'écran seulement)"
     assert '>Exemple</span>' in e1 and "Exemple suivi" not in e1
     juge = results["projet"]["juge"]
@@ -1088,7 +1088,7 @@ def test_site_ecran1_sans_gras() -> None:
     """
     assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
     e1 = _extraire_sections(INDEX_ASTRO.read_text(encoding="utf-8")).get("ecran-1", "")
-    m_bloc = re.search(r'<div\b[^>]*class="[^"]*\btexte-projet\b[^"]*"[^>]*>.*?</article>|<div\b[^>]*class="[^"]*\btexte-projet\b[^"]*"[^>]*>.*?<div class="grille-definitions">', e1, re.DOTALL)
+    m_bloc = re.search(r'<div\b[^>]*class="[^"]*\btexte-projet\b[^"]*"[^>]*>.*?</article>', e1, re.DOTALL)
     assert m_bloc, "Bloc .texte-projet introuvable dans #ecran-1"
     bloc = m_bloc.group(0)
     assert "<strong" not in bloc.lower() and "<b" not in re.sub(r"<button\b", "", bloc.lower()), (
@@ -1237,6 +1237,10 @@ def test_site_ecran1_schema_structure() -> None:
     e1_min = e1.lower()
     for interdit in ("68", "59", "5 chunks", "gemini", "m06"):
         assert interdit not in e1_min, f"Littéral interdit {interdit!r} trouvé dans #ecran-1"
+
+    css = GLOBAL_CSS.read_text(encoding="utf-8")
+    assert not re.search(r"\.pas-schema\s*>\s*li[^{]*::after", css), "Les grosses flèches entre les pas du schéma sont supprimées"
+    assert e1.count("fleche-interne") >= 3 and ".fleche-interne" in css, "Les petites flèches de la chaîne de l'agent restent"
 
 
 def test_site_ecran1_schema_mouvement() -> None:
@@ -1753,7 +1757,7 @@ def test_site_texte_noir() -> None:
     """
     css = GLOBAL_CSS.read_text(encoding="utf-8")
     principaux = (
-        ".intro-ecran", ".definition dd", ".definition dt", ".legende-pas", ".legende-graphique",
+        ".intro-ecran", ".mots-cles", ".texte-temps", ".legende-pas", ".legende-graphique",
         ".avertissement-chunks", ".graphe-agent-legende", ".mecanisme", ".sous-titre-delta",
         ".question-exemple", ".question-exemple-etiquette",
     )
@@ -1857,11 +1861,12 @@ def test_site_fil_conducteur() -> None:
         assert f"{{SUITES[{n}]}}" in corps and f'<kbd class="touche">{n + 1}</kbd>' in corps
 
     attendu = ("{gainMin} %", "{gainMax} %", "{maxChangementsMethode}", "{totalQuestions}", "{bruitBase}")
-    for n in (1, 4):
-        e = sections[f"ecran-{n}"]
-        for expr in attendu:
-            assert expr in e, f"Résultat de l'écran {n} : {expr} manquant"
-    assert "resultat-annonce" in sections["ecran-1"] and "sous-titre-ecran" in sections["ecran-4"]
+    e = sections["ecran-4"]
+    for expr in attendu:
+        assert expr in e, f"Résultat de l'écran 4 : {expr} manquant"
+    assert "resultat-annonce" not in sections["ecran-1"] and "{gainMin}" not in sections["ecran-1"], "Le résultat n'est plus annoncé à l'écran 1"
+    assert "sous-titre-ecran" in sections["ecran-4"]
+    assert suites[1][1] == "Comment alléger l'agent sans connaître les neutres à l'avance ?"
     assert "En bref" in sections["ecran-7"] and "methodeSansPerte" in sections["ecran-7"]
     assert 'event.key >= "1" && event.key <= "7"' in index_txt
     texte_visible = re.sub(r"/\*.*?\*/", "", index_txt, flags=re.DOTALL)
@@ -1898,3 +1903,48 @@ def test_site_ecran3_methodes() -> None:
     assert re.search(r'<span class="bulle" tabindex="0">tour<span class="bulle-texte" role="tooltip">[^<]*\{projet\.agent\.max_tours\}', e3)
     for interdit in ("deltaFormate", "notesIdentiques", "{gainMin}", "note moyenne"):
         assert interdit not in e3, f"{interdit} est un résultat : il va à l'écran 4"
+
+
+def test_site_ecran2_recit() -> None:
+    """Vérifie le récit de #ecran-2 : mesure sur une question, répétition sur toutes, gain idéal et piège.
+
+    Entrée : aucun paramètre.
+    Comment : recalcule depuis results.json la question d'exemple (la plus fournie en retraits : 10
+        chunks, 2 utiles, 8 neutres), les 187 retraits (38 utiles, 144 neutres, 5 gênants) et la part
+        de tokens restants sans les neutres (23,0 %) ; vérifie dans #ecran-2 trois temps numérotés
+        (<ol class="recit-mesure">, 3 <li class="temps-mesure">), la question affichée par
+        {questionDemo} sans identifiant, la 1re barre bâtie sur blocsDemo, les nombres affichés par
+        interpolation (jamais en dur : blocsDemo.length, nbUtilesDemo, nbNeutresDemo,
+        results.chunks.retraits.length, totalQuestions, pctRestants), la phrase du piège (neutres
+        connus seulement après test, un chunk à la fois) et l'animation automatique de la barre
+        sans neutres (IntersectionObserver, repli sans mouvement), sans bouton.
+    Sortie : None (lève AssertionError si un temps, une valeur ou une interpolation manque).
+    """
+    results = json.loads((ROOT / "data" / "site" / "results.json").read_text(encoding="utf-8"))
+    retraits = results["chunks"]["retraits"]
+    comptes: dict[str, int] = {}
+    for r in retraits:
+        comptes[r["qid"]] = comptes.get(r["qid"], 0) + 1
+    qid_demo = max(comptes, key=lambda q: comptes[q])
+    demo = [r for r in retraits if r["qid"] == qid_demo]
+    assert len(demo) == 10 and sum(r["statut"] == "utile" for r in demo) == 2 and sum(r["statut"] == "neutre" for r in demo) == 8
+    assert len(retraits) == 187
+    assert (results["chunks"]["resume"]["utile"], results["chunks"]["resume"]["neutre"], results["chunks"]["resume"]["genant"]) == (38, 144, 5)
+    tokens = results["chunks"]["tokens"]
+    assert round(100 * (tokens["utile"] + tokens["genant"]) / tokens["total"], 1) == 23.0
+
+    e2 = _extraire_sections(INDEX_ASTRO.read_text(encoding="utf-8"))["ecran-2"]
+    assert '<ol class="recit-mesure">' in e2 and e2.count('<li class="temps-mesure">') == 3
+    numeros = re.findall(r'<span class="numero-pas" aria-hidden="true">(\d)</span>', e2)
+    assert numeros == ["1", "2", "3"], numeros
+    assert "« {questionDemo} »" in e2 and "qidDemo" not in e2
+    assert "blocsDemo.map" in e2 and 'data-barre="exemple"' in e2
+    for expr in ("{blocsDemo.length}", "{nbUtilesDemo}", "{nbNeutresDemo}", "{results.chunks.retraits.length}", "{totalQuestions}", "{pctRestants}"):
+        assert expr in e2, f"Interpolation {expr} manquante dans #ecran-2"
+    texte = re.sub(r"\{[^}]*\}", "", re.sub(r"<[^>]+>", " ", e2))
+    assert not re.search(r"\b(187|144|38|23[,.]0|57 ?461)\b", texte), "Aucun chiffre mesuré écrit en dur dans #ecran-2"
+    assert "on ne connaît les neutres qu'après les avoir tous testés un par un" in e2
+    assert "retire un seul chunk" in e2
+    assert "on en retire un, on rejoue la réponse, et le juge la note à nouveau" in e2
+    assert "IntersectionObserver" in e2 and "prefers-reduced-motion" in e2
+    assert not re.search(r"<button\b", e2)
