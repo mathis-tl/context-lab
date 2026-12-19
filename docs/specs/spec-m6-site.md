@@ -282,6 +282,22 @@
 
 • **Hauteurs mesurées** (fenêtre utile 780 px, Chrome headless, mesure manuelle) : écrans 1 à 7 = 608, 718, 598, 765, 510, 716, 617 px.
 
+### Retours du 19/12 (soir) : libellés qN, liste des questions, écran 4 en tableau, écran 3 expliqué
+
+• **Libellés :** `libelleQuestion(qid)` donne `q7` pour `m07` (grille des preuves, fiches de pertes, panneau). Test : `test_site_questions_libelles`.
+
+• **Grille des preuves (écran 6) :** colonne de série en nom court (« Base 1 », « Le tri »…), le détail (référence, nombre de justes/partielles/fausses) en `title` au survol ; cases sans coche ni croix : couleur pleine (juste, faux) et trame rayée (partiel), cadre épais pour une note différente. Limite assumée : sans glyphe, juste et faux ne se distinguent que par la couleur (vert / rouge) ; le survol et le nom accessible de la case donnent la note.
+
+• **Bouton « Liste des questions » (toutes pages, haut à droite)** : `<dialog>` ouvert par `showModal()` (panneau latéral, Échap natif, clic sur le fond, bouton Fermer), 30 lignes `qN` + énoncé + lien « trace » Langfuse de la première exécution de l'agent de base ; en tête, 2 phrases expliquant Langfuse ; une ligne reprise à l'écran 7. Aucune donnée ni appel ajouté. Test : `test_site_liste_questions`.
+
+• **Écran 4, tableau à barres** (remplace les 3 cartes et le nuage) : 4 lignes (agent de base à 100 %, puis les 3 méthodes), barre de tokens de prompt (% de la propre référence de la paire), barre de note moyenne sur l'échelle complète 0 à 1 (axe non tronqué), notes identiques ; le détail de la méthode (mécanisme, baisses/hausses, code) au survol du nom ; « ? Lire avec prudence » en bulle. Tests : `test_site_ecran2_structure` (tableau), `test_site_ecran2_mouvement` (accessibilité du survol), `test_site_bruit_mesure`.
+
+• **Écran 3 :** une phrase d'explication (`EXPLICATIONS_METHODES`) au-dessus de chaque graphe ; graphes allégés (plus de sous-texte dans les nœuds, plus de note interne, étiquettes raccourcies). Fidélité au code inchangée (`test_site_graphe_agent_fidele`).
+
+• **Écran 1 :** barre de l'étape 4 alignée sur celle de l'étape 3 (note du juge en absolu sous la barre, `.visuel-pas` à 62 px). Test : `test_site_ecran1_schema_alignement`.
+
+• **Hauteurs mesurées** (fenêtre utile 780 px, mesure manuelle) : écrans 1 à 7 = 626, 718, 631, 629, 510, 569, 639 px.
+
 ### Tests et limites assumées
 
 • **Écran 1, Le projet (« Le projet : un agent et son banc d'essai ») :** `site/src/pages/index.astro` choisit au build `qidDemo` (max de retraits dans `results.chunks.retraits`, première en cas d'égalité), `blocsDemo`, `questionDemo` et `noteRef` (run `politique === "aucune"`). Le cadre `article.cadre-coins.schema-projet` (`h3.sr-seulement`, `ol.pas-schema` 4 colonnes / 2×2 sous `800 px`, flèches `→` en CSS) affiche : 1) « Le règlement » (pile de feuilles → 12 barres représentatives), 2) « L'agent » (4 pastilles `planifier → récupérer (k chunks) → évaluer → répondre`), 3) « Le contexte reçu » (`blocsDemo` en `.bloc-schema`), 4) « Le banc d'essai » (retrait des `neutre` en `flex-grow` + `note du juge : {noteRef}`), puis `questionDemo` tronquée à 2 lignes (`title` complet). Script inline `<= 15` lignes (`IntersectionObserver`, seuil `0,5`, une fois) posant `data-lecture="true"` ; état final visible sans JS ou sous `prefers-reduced-motion: reduce`. Hauteur mesurée à `1440 x 900` : section `900 px`, schéma `140,8 px`.

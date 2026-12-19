@@ -154,17 +154,26 @@ const moyennesBase = runsBase.map((r) => {
 const moyenneBaseFormatee = moyennesBase.length >= 2 && moyennesBase.every((m) => Math.abs(m - moyennesBase[0]) < 1e-9)
   ? moyennesBase[0].toLocaleString("fr-FR", { minimumFractionDigits: 3 })
   : null;
-const ONGLETS_METHODES: { id: "aucune" | "evaluer-m5" | "fusion" | "fusion-2"; nom: string; glyphe: string; resume: string }[] = [
+/** Une phrase sans jargon par méthode, affichée au-dessus de son graphe. */
+const EXPLICATIONS_METHODES: Record<string, string> = {
+  "evaluer-m5": "Avant de juger s'il en sait assez, l'agent écarte les chunks les moins proches de la question : il lit moins de texte.",
+  "fusion": "Quand l'agent juge qu'il en sait assez, il rédige tout de suite la réponse, sans faire un appel de plus pour répondre.",
+  "fusion-2": "Même idée, mais l'agent ne répond directement qu'à partir du deuxième tour : le premier tour reste celui de l'agent de base.",
+};
+
+const ONGLETS_METHODES: { id: "aucune" | "evaluer-m5" | "fusion" | "fusion-2"; nom: string; glyphe: string; explication: string; resume: string }[] = [
   {
     id: "aucune",
     nom: "L'agent de base",
     glyphe: "",
+    explication: `L'agent cherche des chunks, juge s'il en sait assez, puis répond ; sinon il relance une recherche, ${projet.agent.max_tours} tours au plus.`,
     resume: "rien : c'est l'original. À chaque tour, évaluer lit tous les chunks, puis l'agent répond ou relance une recherche.",
   },
   ...cartesPolitiques.map((c) => ({
     id: c.politique as "evaluer-m5" | "fusion" | "fusion-2",
     nom: c.nom,
     glyphe: c.glyphe,
+    explication: EXPLICATIONS_METHODES[c.politique],
     resume: c.mecanisme,
   })),
 ];
@@ -773,6 +782,7 @@ const nbGenantsDemo = blocsDemo.filter((b) => b.statut === "genant").length;
                   data-panneau={o.id}
                   hidden={index === 0 ? undefined : true}
                 >
+                  <p class="explication-methode">{o.explication}</p>
                   <GrapheAgent maxTours={projet.agent.max_tours} methode={o.id} />
                   <p class="ce-qui-change"><strong>Ce qui change :</strong> {o.resume}</p>
                 </div>

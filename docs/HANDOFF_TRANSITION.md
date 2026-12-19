@@ -1,6 +1,6 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-19 (nuit, 2e passe) : `m6-fil-conducteur` : écran 1 (définitions au survol, plus d'air), écran 2 (légendes en bulles au survol), écran 3 (onglets : un graphe par méthode, cartes supprimées) ; 479 tests verts ; hauteurs 608/718/598/765/510/716/617 px ; PR #34 non fusionnée, en attente de l'accord de Mathis sur l'aperçu.
+Mis à jour : 2026-12-19 (soir, 3e passe) : `m6-fil-conducteur` : libellés qN, grille sans coches, bouton Liste des questions (panneau latéral + Langfuse), écran 4 en tableau à barres, écran 3 expliqué et allégé, schéma écran 1 aligné ; 482 tests verts ; hauteurs 626/718/631/629/510/569/639 px ; PR #34 non fusionnée, en attente de l'accord de Mathis sur l'aperçu.
 
 
 

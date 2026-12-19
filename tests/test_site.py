@@ -1868,6 +1868,11 @@ def test_site_ecran3_methodes() -> None:
     assert 'nom: "L\'agent de base"' in bloc.group(0)
     assert 'aria-selected={index === 0 ? "true" : "false"}' in e3, "l'agent de base est sélectionné au départ"
     assert "ce-qui-change" in e3 and "Commun aux trois méthodes" in e3
+    assert e3.index("explication-methode") < e3.index("<GrapheAgent"), "la phrase d'explication est au-dessus du graphe"
+    expl = re.search(r"const EXPLICATIONS_METHODES.*?\n\};", index_txt, re.DOTALL).group(0)
+    for pol in ("evaluer-m5", '"fusion"', "fusion-2"):
+        assert pol in expl, f"explication manquante pour {pol}"
+    assert "note-graphe" not in GRAPHE_AGENT_ASTRO.read_text(encoding="utf-8"), "plus de note interne dans le graphe"
     for ancien in ("grille-explications", "carte-explication", "mini-schema-agent", "SCHEMA_METHODES"):
         assert ancien not in index_txt, f"{ancien} doit être supprimé"
     assert "fetch(" not in e3 and "XMLHttpRequest" not in e3

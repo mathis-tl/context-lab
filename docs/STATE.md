@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-19 (nuit, 2e passe) : PR #30 à #33 fusionnées ; PR #34 (`m6-fil-conducteur`, non fusionnée) : squelette en 7 écrans, écran 1 (définitions au survol), écran 2 (légendes en bulles au survol), écran 3 (onglets, un graphe par méthode montrant ce qui change par rapport à l'agent de base) ; en attente de l'accord de Mathis sur l'aperçu Vercel.
+Mis à jour : 2026-12-19 (soir, 3e passe) : `m6-fil-conducteur` : libellés qN, grille sans coches, bouton Liste des questions (panneau latéral + Langfuse), écran 4 en tableau à barres, écran 3 expliqué et allégé, schéma écran 1 aligné ; 482 tests verts ; hauteurs 626/718/631/629/510/569/639 px ; PR #34 non fusionnée, en attente de l'accord de Mathis sur l'aperçu.
 
 
 
