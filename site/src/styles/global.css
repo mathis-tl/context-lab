@@ -1041,6 +1041,204 @@ main {
   padding-left: 0.85rem;
 }
 
+/* --- Écran 4 : Ce que chaque méthode fait perdre --- */
+#ecran-4 {
+  padding-top: 1.25rem;
+  padding-bottom: 1.25rem;
+}
+
+.grille-fiches {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+  align-items: stretch;
+}
+
+.fiche-methode {
+  padding: 0.85rem 0.95rem;
+  border-top-width: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.fiche-methode[data-politique="evaluer-m5"] {
+  border-top-color: var(--pol-evaluer);
+}
+
+.fiche-methode[data-politique="fusion"] {
+  border-top-color: var(--pol-fusion);
+}
+
+.fiche-methode[data-politique="fusion-2"] {
+  border-top-color: var(--pol-fusion-2);
+}
+
+.mini-schema-agent {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.45rem 0.5rem;
+  background: var(--bg);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--rayon);
+}
+
+.rangee-mini-schema {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.18rem;
+}
+
+.pastille-mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.14rem 0.28rem;
+  font-size: 0.64rem;
+  font-weight: 700;
+  line-height: 1.1;
+  background: #ffffff;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--rayon);
+  white-space: nowrap;
+}
+
+.pastille-mini-filtre {
+  border-color: var(--pol-evaluer);
+  background-image: linear-gradient(
+    to top right,
+    transparent calc(50% - 1px),
+    var(--pol-evaluer) calc(50% - 1px),
+    var(--pol-evaluer) calc(50% + 1px),
+    transparent calc(50% + 1px)
+  );
+}
+
+.pastille-mini-fusion {
+  flex: 1;
+  background: var(--highlight);
+  border-color: var(--ink);
+  font-weight: 800;
+}
+
+.mini-schema-agent[data-politique="fusion"] .pastille-mini-fusion {
+  border-color: var(--pol-fusion);
+}
+
+.fleche-mini {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.etiquette-mini-schema {
+  align-self: flex-start;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.bilan-fiche {
+  margin: 0;
+  padding-top: 0.35rem;
+  border-top: 1px solid rgba(29, 29, 27, 0.15);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.liste-changements {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.ligne-changement {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.76rem;
+  line-height: 1.25;
+  padding: 0.22rem 0.35rem;
+  background: var(--bg);
+  border: 1px solid rgba(29, 29, 27, 0.2);
+  border-radius: var(--rayon);
+  font-variant-numeric: tabular-nums;
+}
+
+.pastille-sens {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.05rem;
+  height: 1.05rem;
+  font-size: 0.62rem;
+  font-weight: 900;
+  color: #ffffff;
+  border: 1px solid var(--ink);
+  border-radius: var(--rayon);
+  flex-shrink: 0;
+}
+
+.pastille-sens[data-sens="baisse"] {
+  background: var(--pol-evaluer);
+}
+
+.pastille-sens[data-sens="hausse"] {
+  background: var(--pol-fusion);
+}
+
+.notes-changement {
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.appels-changement {
+  margin-left: auto;
+  font-size: 0.7rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.lien-trace {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+.lien-trace:hover,
+.lien-trace:focus-visible {
+  background: var(--highlight);
+  outline: 1.5px solid var(--ink);
+}
+
+.pied-fiche {
+  margin: auto 0 0;
+  padding-top: 0.35rem;
+  border-top: 1px solid rgba(29, 29, 27, 0.15);
+  font-size: 0.85rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.fiche-methode .code-technique {
+  margin: 0;
+  padding-top: 0;
+}
+
 /* --- Écrans 4 à 6 (cadres « À venir ») --- */
 .carte-a-venir {
   padding: clamp(1.75rem, 4vw, 3rem);
@@ -1114,7 +1312,8 @@ main {
 }
 
 @media (max-width: 1099px) {
-  .grille-resultats {
+  .grille-resultats,
+  .grille-fiches {
     grid-template-columns: 1fr;
   }
 }

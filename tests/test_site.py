@@ -252,12 +252,12 @@ def test_site_cadre_coins_css() -> None:
 
 
 def test_site_cadre_coins_usage() -> None:
-    """Vérifie H3 (M6-M2 / M6-S1) : 9 .cadre-coins et 3 .carte-politique avec .carte dans index.astro.
+    """Vérifie H3 (M6-M2 / M6-S1 / M6-E4) : 8 .cadre-coins et 3 .carte-politique avec .carte dans index.astro.
 
     Entrée : aucun paramètre.
     Comment : analyse les attributs class= de index.astro et vérifie que
-        cadre-coins apparaît sur exactement 9 éléments (2 définitions + 1 écran 1 à venir
-        + 1 graphique écran 2 + 2 écran 3 + 3 À venir écrans 4-6) et que les 3 éléments
+        cadre-coins apparaît sur exactement 8 éléments (2 définitions + 1 schéma écran 1
+        + 1 graphique écran 2 + 2 écran 3 + 2 À venir écrans 5-6) et que les 3 éléments
         carte-politique conservent la classe carte.
     Sortie : None (lève AssertionError si le décompte diverge).
     """
@@ -266,14 +266,14 @@ def test_site_cadre_coins_usage() -> None:
     classes_elements = [c.split() for c in re.findall(r'\bclass=["\']([^"\']+)["\']', contenu)]
 
     avec_cadre_coins = [cls for cls in classes_elements if "cadre-coins" in cls]
-    assert len(avec_cadre_coins) == 9, (
-        f"Attendu exactement 9 éléments avec cadre-coins, trouvé {len(avec_cadre_coins)}"
+    assert len(avec_cadre_coins) == 8, (
+        f"Attendu exactement 8 éléments avec cadre-coins, trouvé {len(avec_cadre_coins)}"
     )
     assert sum(1 for cls in avec_cadre_coins if "carte-definition" in cls) == 2, (
         "Les 2 cartes-definition doivent porter cadre-coins"
     )
-    assert sum(1 for cls in avec_cadre_coins if "carte-a-venir" in cls) == 3, (
-        "Les 3 cartes-a-venir (écrans 4 à 6) doivent porter cadre-coins"
+    assert sum(1 for cls in avec_cadre_coins if "carte-a-venir" in cls) == 2, (
+        "Les 2 cartes-a-venir (écrans 5 et 6) doivent porter cadre-coins"
     )
     assert sum(1 for cls in avec_cadre_coins if "schema-projet" in cls) == 1, (
         "La carte schema-projet (écran 1) doit porter cadre-coins"
@@ -560,7 +560,7 @@ def test_site_ecran2_structure() -> None:
         "Balise <title> manquante dans le lien <a href=\"#ecran-4\"> de #ecran-2"
     )
 
-    for num in range(4, 7):
+    for num in range(5, 7):
         cle = f"ecran-{num}"
         assert cle in sections, f"Section {cle} absente"
         assert "carte-a-venir" in sections[cle], f"carte-a-venir manquante dans #{cle}"
@@ -691,7 +691,7 @@ def test_site_ecran3_structure() -> None:
     )
     assert "legende-chunks" in e3, "Légende .legende-chunks manquante dans #ecran-3"
 
-    for num in range(4, 7):
+    for num in range(5, 7):
         cle = f"ecran-{num}"
         assert cle in sections, f"Section {cle} absente"
         assert "carte-a-venir" in sections[cle], f"carte-a-venir manquante dans #{cle}"
@@ -1254,5 +1254,164 @@ def test_site_ecran1_schema_mouvement() -> None:
     assert len(lignes) <= 15, f"Script du schéma trop long : {len(lignes)} lignes (max 15)"
     assert "fetch(" not in script_schema and not re.search(r"https?://", script_schema), (
         "Appel réseau ou URL interdit dans le script du schéma"
+    )
+
+
+def test_site_ecran4_donnees() -> None:
+    """Vérifie H1 et H4 (M6-E4) : changements recalculés, bilans, URL Langfuse et lecture index.astro.
+
+    Entrée : aucun paramètre.
+    Comment : recalcule pour chaque paire de data/site/results.json la liste des
+        questions dont la note change entre le run de référence et le run de la politique
+        (dans l'ordre de results.questions), vérifie les couples (nbBaisses, nbHausses)
+        attendus (2/0, 4/1, 1/1), le préfixe https://cloud.langfuse.com/project/ de chaque
+        traceUrl utilisée, et la lecture de changements, nbBaisses, nbHausses dans index.astro.
+    Sortie : None (lève AssertionError si les totaux, URLs ou expressions divergent).
+    """
+    results = json.loads((ROOT / "data" / "site" / "results.json").read_text(encoding="utf-8"))
+    rang = {"faux": 0, "partiel": 1, "juste": 2}
+    bilans: dict[str, tuple[int, int]] = {}
+    changements_par_politique: dict[str, list[dict[str, object]]] = {}
+
+    for paire in results["paires"]:
+        politique = paire["politique"]
+        run_id = paire["run"]
+        ref_id = paire["reference"]
+        changements = []
+        for q in results["questions"]:
+            r_run = q["runs"][run_id]
+            r_ref = q["runs"][ref_id]
+            avant = r_ref["note"]
+            apres = r_run["note"]
+            assert avant in rang and apres in rang, f"Note invalide : {avant!r} / {apres!r}"
+            if apres != avant:
+                sens = "baisse" if rang[apres] < rang[avant] else "hausse"
+                trace_url = r_run["trace_url"]
+                assert trace_url.startswith("https://cloud.langfuse.com/project/"), (
+                    f"URL trace invalide pour {politique}/{q['qid']} : {trace_url!r}"
+                )
+                assert isinstance(r_ref["n_appels"], int) and r_ref["n_appels"] > 0
+                assert isinstance(r_run["n_appels"], int) and r_run["n_appels"] > 0
+                changements.append(
+                    {
+                        "qid": q["qid"],
+                        "avant": avant,
+                        "apres": apres,
+                        "appelsAvant": r_ref["n_appels"],
+                        "appelsApres": r_run["n_appels"],
+                        "sens": sens,
+                        "traceUrl": trace_url,
+                    }
+                )
+        nb_baisses = sum(1 for c in changements if c["sens"] == "baisse")
+        nb_hausses = sum(1 for c in changements if c["sens"] == "hausse")
+        bilans[politique] = (nb_baisses, nb_hausses)
+        changements_par_politique[politique] = changements
+
+    assert bilans == {
+        "evaluer-m5": (2, 0),
+        "fusion": (4, 1),
+        "fusion-2": (1, 1),
+    }, f"Bilans inattendus : {bilans}"
+    assert len(changements_par_politique["evaluer-m5"]) == 2
+    assert len(changements_par_politique["fusion"]) == 5
+    assert len(changements_par_politique["fusion-2"]) == 2
+
+    assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
+    index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
+    for expr in ("changements", "nbBaisses", "nbHausses", "appelsAvant", "appelsApres", "traceUrl"):
+        assert expr in index_txt, f"Expression {expr!r} absente de index.astro"
+
+
+def test_site_ecran4_structure() -> None:
+    """Vérifie H2, H3 et H6 (M6-E4) : 3 fiches sans cadre-coins, mini-schémas, liens, zéro qid en dur.
+
+    Entrée : aucun paramètre.
+    Comment : vérifie dans #ecran-4 de index.astro le H2 avec .surligne, le texte intro,
+        .grille-fiches, 3 fiches .carte.fiche-methode (sans cadre-coins) issues de
+        cartesPolitiques, l'absence de carte-a-venir et de <script> dans #ecran-4, la
+        présence de carte-a-venir dans #ecran-5 et #ecran-6, les 3 variantes de
+        mini-schéma (data-politique, role="img", aria-label, 4 ou 3 pastilles),
+        les pastilles ▼/▲ accessibles, les liens trace avec rel="noopener noreferrer",
+        la règle CSS responsive 1100 px pour .grille-fiches, et l'absence de qid
+        codés en dur dans site/src/.
+    Sortie : None (lève AssertionError si la structure, l'accessibilité ou les données divergent).
+    """
+    qids_interdits = ("m07", "m13", "m16", "m19", "m20", "m25")
+    for chemin in sorted(SRC_DIR.rglob("*")):
+        if chemin.is_file():
+            texte_sans_svg_path = re.sub(r'\bd=["\'][^"\']*["\']', "", chemin.read_text(encoding="utf-8"))
+            for qid in qids_interdits:
+                assert not re.search(rf"\b{qid}\b", texte_sans_svg_path, re.IGNORECASE), (
+                    f"qid {qid!r} écrit en dur interdit dans {chemin}"
+                )
+
+    assert INDEX_ASTRO.is_file(), f"Fichier absent : {INDEX_ASTRO}"
+    index_txt = INDEX_ASTRO.read_text(encoding="utf-8")
+    sections = _extraire_sections(index_txt)
+    assert "ecran-4" in sections, "Section ecran-4 absente de index.astro"
+    e4 = sections["ecran-4"]
+
+    assert "carte-a-venir" not in e4, "carte-a-venir doit être retirée de #ecran-4"
+    assert "<script" not in e4, "Aucun <script> autorisé dans #ecran-4"
+    assert re.search(r'<h2\b[^>]*>\s*<span\b[^>]*class="surligne"[^>]*>Ce que chaque méthode fait perdre</span>\s*</h2>', e4), (
+        "Titre H2 avec .surligne manquant dans #ecran-4"
+    )
+    assert 'class="intro-ecran"' in e4, "Paragraphe .intro-ecran manquant dans #ecran-4"
+    assert 'class="grille-fiches"' in e4, "Conteneur .grille-fiches manquant dans #ecran-4"
+    assert "cartesPolitiques.map" in e4, "Génération via cartesPolitiques.map manquante dans #ecran-4"
+
+    m_fiche = re.search(r'<article\b([^>]*)>', e4)
+    assert m_fiche, "Balise <article> manquante pour les fiches de #ecran-4"
+    cls_fiche = re.search(r'\bclass="([^"]*)"', m_fiche.group(1))
+    assert cls_fiche, "Attribut class manquant sur <article> de #ecran-4"
+    classes_fiche = cls_fiche.group(1).split()
+    assert "carte" in classes_fiche and "fiche-methode" in classes_fiche, (
+        "Chaque fiche de #ecran-4 doit porter les classes carte et fiche-methode"
+    )
+    assert "cadre-coins" not in classes_fiche, "Les fiches de #ecran-4 ne doivent pas porter cadre-coins"
+
+    assert 'class="mini-schema-agent"' in e4 and 'role="img"' in e4 and "aria-label=" in e4, (
+        "Mini-schéma .mini-schema-agent avec role=\"img\" et aria-label manquant dans #ecran-4"
+    )
+    assert "data-politique={carte.politique}" in e4, (
+        "Attribut data-politique={carte.politique} manquant sur le mini-schéma de #ecran-4"
+    )
+    assert "SCHEMA_METHODES" in index_txt, "Table SCHEMA_METHODES manquante dans index.astro"
+    for pol in ("evaluer-m5", "fusion", "fusion-2"):
+        assert f'"{pol}"' in index_txt, f"Politique {pol!r} manquante pour les variantes de mini-schéma"
+    assert "tri des extraits" in index_txt and "1 appel en moins" in index_txt and "à partir du 2e tour" in index_txt, (
+        "Étiquettes des 3 variantes de mini-schéma manquantes"
+    )
+    assert "pastille-mini-fusion" in e4 and "pastille-mini-filtre" in e4, (
+        "Variantes CSS .pastille-mini-filtre (4 pastilles) et .pastille-mini-fusion (3 pastilles) requises"
+    )
+    for etape in ("planifier", "récupérer", "évaluer", "répondre"):
+        assert etape in e4, f"Étape {etape!r} manquante dans le mini-schéma de #ecran-4"
+
+    assert "aria-label={ch.sens}" in e4, "aria-label={ch.sens} manquant sur les pastilles ▼/▲"
+    assert 'rel="noopener noreferrer"' in e4 and 'target="_blank"' in e4, (
+        'Liens de trace avec target="_blank" et rel="noopener noreferrer" requis dans #ecran-4'
+    )
+    assert "Trace Langfuse de la question" in e4, (
+        "aria-label « Trace Langfuse de la question ... » manquant sur les liens de trace"
+    )
+    assert "de tokens de prompt" in e4 and "code : {carte.politique}" in e4, (
+        "Pied de fiche (delta de tokens et code technique) manquant dans #ecran-4"
+    )
+
+    for num in (5, 6):
+        assert "carte-a-venir" in sections.get(f"ecran-{num}", ""), (
+            f"carte-a-venir doit rester présente dans #ecran-{num}"
+        )
+
+    assert GLOBAL_CSS.is_file(), f"Fichier absent : {GLOBAL_CSS}"
+    css = GLOBAL_CSS.read_text(encoding="utf-8")
+    assert re.search(r"\.grille-fiches\s*\{[^}]*repeat\(\s*3\s*,", css, re.DOTALL), (
+        ".grille-fiches doit utiliser 3 colonnes au-dessus de 1100 px"
+    )
+    m_media = re.search(r"@media\s*\(\s*max-width\s*:\s*1099px\s*\)\s*\{(.*?)\n\}", css, re.DOTALL)
+    assert m_media and ".grille-fiches" in m_media.group(1), (
+        ".grille-fiches doit passer en 1 colonne sous 1100 px (@media (max-width: 1099px))"
     )
 
