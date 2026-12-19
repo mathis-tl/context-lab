@@ -2492,5 +2492,25 @@
       "distracteurs": 15,
       "enchainees": 11
     }
+  },
+  "methode": {
+    "calibration": [
+      {
+        "jeu": "M2",
+        "n_communes": 39,
+        "accord": 0.949,
+        "kappa": 0.809
+      },
+      {
+        "jeu": "M3",
+        "n_communes": 10,
+        "accord": 0.9,
+        "kappa": 0.808
+      }
+    ],
+    "bruit_repetition": {
+      "questions": 30,
+      "notes_differentes": 3
+    }
   }
 }
