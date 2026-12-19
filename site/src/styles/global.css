@@ -1,0 +1,489 @@
+:root {
+  --bg: #f5f5f0;
+  --ink: #1d1d1b;
+  --muted: #6b6b66;
+  --highlight: #eef27c;
+  --pol-evaluer: #2f6bff;
+  --pol-fusion: #ff5a36;
+  --pol-fusion-2: #12a36b;
+  --ref: #8a8a85;
+  --ombre: 4px 4px 0 var(--ink);
+  --rayon: 0;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-snap-type: y mandatory;
+  scroll-behavior: smooth;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: ui-sans-serif, system-ui, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+main {
+  width: 100%;
+}
+
+.ecran {
+  min-height: 100svh;
+  scroll-snap-align: start;
+  display: flex;
+  align-items: center;
+  padding: clamp(1.5rem, 3.5vw, 3rem) clamp(1.25rem, 5vw, 4.5rem);
+  padding-right: clamp(4.25rem, 7vw, 6.5rem);
+  border-bottom: 1px dashed rgba(29, 29, 27, 0.14);
+}
+
+.ecran:last-of-type {
+  border-bottom: none;
+}
+
+.conteneur {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+/* --- En-tête de marque & raccourcis --- */
+.barre-haut {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: clamp(1rem, 2.2vh, 1.75rem);
+}
+
+.marque {
+  font-size: 0.875rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.25rem 0.6rem;
+  border: 2px solid var(--ink);
+  border-radius: var(--rayon);
+  background: #ffffff;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.nav-ecrans {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.nav-ecrans a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--rayon);
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 700;
+  background: #ffffff;
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.nav-ecrans a:hover,
+.nav-ecrans a:focus-visible {
+  background: var(--highlight);
+  transform: translate(-1px, -1px);
+}
+
+/* --- Titre principal avec surlignage tracé à la main --- */
+.titre-principal {
+  margin: 0 0 clamp(1.25rem, 3vh, 2rem);
+  font-size: clamp(1.65rem, 3.4vw, 2.95rem);
+  line-height: 1.22;
+  font-weight: 850;
+  letter-spacing: -0.025em;
+  max-width: 28ch;
+}
+
+.surligne {
+  position: relative;
+  display: inline-block;
+  z-index: 1;
+  padding: 0 0.12em;
+}
+
+.surligne::before {
+  content: "";
+  position: absolute;
+  inset: 0.1em -0.14em 0.02em -0.1em;
+  background: linear-gradient(179deg, rgba(238, 242, 124, 0.94), #eef27c 65%, rgba(238, 242, 124, 0.88));
+  transform: rotate(-0.5deg) translate(2px, 2px);
+  clip-path: polygon(
+    0% 12%,
+    16% 4%,
+    38% 10%,
+    62% 3%,
+    84% 9%,
+    100% 4%,
+    99% 90%,
+    81% 96%,
+    55% 91%,
+    29% 97%,
+    8% 92%,
+    0% 95%
+  );
+  z-index: -1;
+}
+
+/* --- Cartes néo-brutalistes --- */
+.carte {
+  background: #ffffff;
+  border: 2px solid var(--ink);
+  border-radius: var(--rayon);
+  box-shadow: var(--ombre);
+}
+
+.cadre-coins {
+  --coin: 18px;
+  --coin-epais: 3px;
+  background-color: #ffffff;
+  border: 1px solid var(--ink);
+  box-shadow: none;
+  background-image:
+    linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink));
+  background-size:
+    var(--coin) var(--coin-epais),
+    var(--coin-epais) var(--coin),
+    var(--coin) var(--coin-epais),
+    var(--coin-epais) var(--coin),
+    var(--coin) var(--coin-epais),
+    var(--coin-epais) var(--coin),
+    var(--coin) var(--coin-epais),
+    var(--coin-epais) var(--coin);
+  background-position:
+    top left,
+    top left,
+    top right,
+    top right,
+    bottom left,
+    bottom left,
+    bottom right,
+    bottom right;
+  background-repeat: no-repeat;
+}
+
+.grille-definitions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: clamp(1rem, 2.5vh, 1.5rem);
+}
+
+.carte-definition {
+  padding: 0.9rem 1.1rem;
+}
+
+.etiquette-clair {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin-bottom: 0.35rem;
+}
+
+.carte-definition h2 {
+  margin: 0 0 0.3rem;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.carte-definition p {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.grille-politiques {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: clamp(1.25rem, 3vh, 1.85rem);
+}
+
+.carte-politique {
+  padding: 1.05rem 1.15rem 1.15rem;
+  border-top-width: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.carte-politique[data-politique="evaluer-m5"] {
+  border-top-color: var(--pol-evaluer);
+}
+
+.carte-politique[data-politique="fusion"] {
+  border-top-color: var(--pol-fusion);
+}
+
+.carte-politique[data-politique="fusion-2"] {
+  border-top-color: var(--pol-fusion-2);
+}
+
+.nom-politique {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.mecanisme {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.pastille-couleur {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 0;
+  border: 1.5px solid var(--ink);
+  flex-shrink: 0;
+}
+
+.pastille-couleur[data-politique="evaluer-m5"] {
+  background: var(--pol-evaluer);
+}
+
+.pastille-couleur[data-politique="fusion"] {
+  background: var(--pol-fusion);
+}
+
+.pastille-couleur[data-politique="fusion-2"] {
+  background: var(--pol-fusion-2);
+}
+
+.delta-tokens {
+  margin: 0.1rem 0 0;
+  font-size: clamp(2.1rem, 4vw, 3rem);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.sous-titre-delta {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.ligne-identiques {
+  margin: 0.35rem 0 0;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(29, 29, 27, 0.15);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.code-technique {
+  margin: auto 0 0;
+  padding-top: 0.25rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+/* --- Bouton d'action avec raccourci --- */
+.pied-ecran-1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.btn-preuve {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.75rem 1.2rem;
+  background: var(--highlight);
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 800;
+  font-size: 1rem;
+  border: 2px solid var(--ink);
+  border-radius: var(--rayon);
+  box-shadow: var(--ombre);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.btn-preuve:hover,
+.btn-preuve:focus-visible {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.touche {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.45rem;
+  height: 1.45rem;
+  padding: 0 0.35rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+  font-weight: 800;
+  background: #ffffff;
+  border: 1.5px solid var(--ink);
+  border-radius: 0;
+}
+
+.mention-ref {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.puce-ref {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  background: var(--ref);
+  border: 1px solid var(--ink);
+  margin-right: 0.35rem;
+  vertical-align: middle;
+}
+
+/* --- Écrans 2 à 6 (cadres « À venir ») --- */
+.carte-a-venir {
+  padding: clamp(1.75rem, 4vw, 3rem);
+  max-width: 680px;
+}
+
+.numero-ecran {
+  display: inline-block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85rem;
+  font-weight: 800;
+  padding: 0.2rem 0.55rem;
+  background: var(--highlight);
+  border: 2px solid var(--ink);
+  border-radius: var(--rayon);
+  margin-bottom: 1rem;
+}
+
+.carte-a-venir h2 {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.6rem, 3.2vw, 2.4rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.badge-a-venir {
+  display: inline-block;
+  margin: 0;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1.5px dashed var(--ink);
+  border-radius: var(--rayon);
+}
+
+/* --- Mascotte rail latéral --- */
+.mascotte-rail {
+  position: fixed;
+  top: 10svh;
+  right: clamp(0.65rem, 2vw, 1.75rem);
+  height: 80svh;
+  width: 44px;
+  pointer-events: none;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+}
+
+.mascotte-rail::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(29, 29, 27, 0.25) 0 6px,
+    transparent 6px 12px
+  );
+}
+
+.mascotte-mobile {
+  position: relative;
+  width: 40px;
+  height: 52px;
+  will-change: transform;
+}
+
+@media (max-width: 820px) {
+  .grille-definitions,
+  .grille-politiques {
+    grid-template-columns: 1fr;
+  }
+
+  .ecran {
+    padding-right: 3.5rem;
+  }
+
+  .mascotte-rail {
+    right: 0.45rem;
+    width: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+
+  .mascotte-mobile {
+    transform: none !important;
+  }
+}

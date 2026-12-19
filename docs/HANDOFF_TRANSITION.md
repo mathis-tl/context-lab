@@ -1,29 +1,29 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-19 (M6-D1 terminé : brique données `data/site/results.json` générée et testée).
+Mis à jour : 2026-12-19 (M6-M3 terminé sur `m6-maquette` : noms parlants et mécanismes des 3 méthodes).
 
 
 
 ## 1. Ce qui s'est passé
 
-• **M6-D1 (local, 0 appel API) :** création de `lab/build_results.py`, génération déterministe de `data/site/results.json` (80 560 octets) à partir des 5 artefacts M5, de `summary.json` (LF1) et de `data/eval/m4-chunk-importance.json`, avec 9 tests dans `tests/test_build_results.py`.
+• **M6-M3 (local, 0 appel API) :** ajout de `NOMS_METHODES` et d'un garde `throw new Error` dans `site/src/pages/index.astro` pour afficher « Le tri » (`evaluer-m5`), « Le raccourci » (`fusion`) et « Le raccourci prudent » (`fusion-2`) avec leur phrase de mécanisme (`.mecanisme`), reléguer `code : <politique>` en bas de carte (`.code-technique` monospace dans `site/src/styles/global.css`) et renommer la référence `aucune` en « L'agent de base ».
 
-• **Langfuse (PR #19 `c37b237`, PR #20 `2ea17f9`) :** groupe `obs` isolé dans Actions, 150 traces publiques envoyées une seule fois (run `50300681723`), 957 unités sur 50 000.
+• **Tests et docs :** 4 nouveaux tests dans `tests/test_site.py` (`test_site_noms_methodes`, `test_site_noms_couvrent_results`, `test_site_code_technique_secondaire`, `test_site_reference_renommee`), mise à jour de `docs/specs/spec-m6-site.md`, `docs/STATE.md` et du présent fichier.
 
 
 
 ## 2. Découvertes
 
-• **`results.json` :** 79 Ko (80 560 octets, sous le plafond de 150 Ko), aucune date ni horodatage, 150 URL publiques Langfuse vérifiées et 187 retraits stables M4.
+• **Build Astro :** `cd site && npm run build` reconstruit 1 page statique sans erreur (`1 page(s) built`).
 
-• **Empreinte des appels en cache :** `sha256(prompt + réponse)` requis (26 conflits de `output_tokens` avec le prompt seul).
+• **Contraste visuel :** les 3 cartes politiques restent en `.carte` (contour 2 px + ombre dure) face aux 7 `.cadre-coins` (contour 1 px + équerres 18 × 3 px) pour l'évaluation visuelle.
 
 
 
 ## 3. Points en suspens
 
-• **Site M6 :** concept et D.A validés (`docs/specs/spec-m6-site.md` §2-§3), nom `ContextLab` retenu ; mascotte à choisir par Mathis avant la maquette écran 1.
+• **Validation visuelle :** Mathis doit lancer `cd site && npm run dev` pour juger le rendu (dont les cartes sans débordement à 1280 px et 390 px), les coins carrés, les équerres et les nouveaux noms parlants avant d'ouvrir les tickets des écrans 2 à 6.
 
-• **Captures Langfuse avant le 17/01/2027** (fenêtre Hobby de 30 jours, coût affiché théorique).
+• **Build CI :** `npm ci && npm run build` vérifié manuellement ; l'ajout à `.github/workflows/` reste à trancher dans un ticket séparé.
 
-• **Tâches manuelles :** voir `docs/STATE.md` §4.
+• **Captures Langfuse avant le 17/01/2027** (fenêtre Hobby de 30 jours) et tâches manuelles dans `docs/STATE.md` §4.

@@ -112,11 +112,13 @@
 
 • **Palette :** fond blanc cassé, texte noir, un surlignage jaune-vert tracé à la main (léger décalage, bords irréguliers) sur titres et chiffres clés, une couleur par politique (3) et du gris pour la référence `aucune`.
 
-• **Typographie et cadres :** grande sans-serif libre (type Inter), titres très gros, corps gris foncé. Cartes à contour noir de 2 px, coins peu arrondis, ombre dure décalée. Boutons avec raccourci clavier affiché.
+• **Typographie et cadres :** grande sans-serif libre (type Inter), titres très gros, corps gris foncé. Coins carrés partout (`--rayon: 0`, aucun `border-radius` non nul). Deux familles de cadres coexistent pour essai : la famille `.cadre-coins` (bordure fine 1 px et 4 équerres d'angle épaisses de 18 × 3 px via 8 `linear-gradient`, sans ombre) et la famille épaisse `.carte` (contour noir de 2 px, ombre dure décalée). Boutons, touches, barre de navigation et pastilles gardent leur contour épais à coins carrés.
+
+• **Noms parlants des 3 méthodes et référence :** pour qu'un visiteur comprenne sans jargon, chaque politique reçoit un nom parlant (sans chiffre) en titre principal, suivi d'une phrase de mécanisme (`.mecanisme`), le nom de code technique étant relégué en bas de carte en chasse fixe (`.code-technique`, préfixé `code : `) : `evaluer-m5` → « Le tri », `fusion` → « Le raccourci », `fusion-2` → « Le raccourci prudent ». La référence `aucune` est appelée « L'agent de base ». Toute politique absente de la table `NOMS_METHODES` fait échouer la construction du site (`throw new Error`).
 
 • **Scroll par section :** chaque écran occupe la hauteur de la fenêtre et un geste de scroll mène à la section suivante (CSS `scroll-snap-type: y mandatory`, sans bibliothèque). Les écrans plus hauts que la fenêtre (5 et 6) utilisent `proximity` ou un défilement interne. Respect de `prefers-reduced-motion` et navigation clavier.
 
-• **Mascotte animée :** sur un rail latéral, elle descend avec la progression du scroll et se déplace de gauche à droite. Pacman est abandonné. Recommandation : un surligneur jaune qui surligne les chunks utiles et barre les neutres (écho au surlignage et à l'idée « garder l'essentiel »). Alternatives : une gomme, des ciseaux. **Choix final : Mathis.**
+• **Mascotte animée :** sur un rail latéral, elle descend avec la progression du scroll et se déplace de gauche à droite. Pacman est abandonné. **Mascotte retenue par Mathis le 19/12 : un surligneur jaune** qui surligne les chunks utiles et barre les neutres (écho au surlignage et à l'idée « garder l'essentiel »).
 
 • **Schémas animés par écran :** écran 2, nuage qualité/tokens en SVG ; écran 3, rangée de chunks colorés utile/neutre/gênant dont les neutres disparaissent ; écran 4, mini-schéma de l'agent (planifier, récupérer, évaluer, répondre) montrant ce que chaque politique coupe, et pour `fusion` l'arrêt trop précoce ; écran 5, grille 30 × 5 ; écran 6, maquettes simples du juge, du bruit et des limites.
 
@@ -153,3 +155,35 @@
 • `data/site/results.json` : généré localement depuis les 5 artefacts M5 et `.agent-work/lf-export-50300681723/summary.json`.
 
 • `tests/test_build_results.py` (9 tests dans `check.sh`) : `test_results_paires_chiffres_figes`, `test_results_150_urls_traces`, `test_results_notes_egales_data_eval`, `test_results_chunks_m4`, `test_results_tokens_par_run`, `test_build_results_deterministe_fixture`, `test_build_results_sans_reseau`, `test_build_results_refuse_url_manquante`, `test_results_poids_borne`.
+
+## 5. Maquette du site (M6-M1)
+
+**But :** valider la direction artistique néo-brutaliste minimaliste sur une page Astro statique réelle : 6 sections plein écran avec accroche au scroll, écran 1 complet alimenté par `data/site/results.json`, mascotte surligneur jaune sur rail latéral, écrans 2 à 6 en cadres « À venir ».
+
+### Arborescence `site/`
+
+• `site/package.json` (`"type": "module"`, scripts `dev`, `build`, `preview`, dépendance unique `"astro": "7.5.2"` épinglée) et `site/package-lock.json` (`node_modules/` de 173 Mo, `site/dist/` de 16 Ko et `site/.astro/` ignorés dans `.gitignore`).
+
+• `site/astro.config.mjs` (`output: "static"`, `integrations: []`).
+
+• `site/src/styles/global.css` : pile typographique système uniquement, `--rayon: 0` (zéro coin arrondi), famille `.carte` (contour 2 px, ombre dure) et famille `.cadre-coins` (`border: 1px solid`, `--coin: 18px`, `--coin-epais: 3px`, 8 `linear-gradient` en `background-image`, `background-repeat: no-repeat`, sans ombre), `scroll-snap-type: y mandatory` sur `html`, `min-height: 100svh` et `scroll-snap-align: start` sur `.ecran`, `@media (prefers-reduced-motion: reduce)` (`scroll-behavior: auto`, animations désactivées, mascotte figée en haut du rail).
+
+• `site/src/components/Mascotte.astro` : surligneur jaune en `<svg aria-hidden="true" role="presentation">` fixé à droite dans `#mascotte-rail`, déplacé en `requestAnimationFrame` sur `scroll` (position verticale proportionnelle à la progression, décalage horizontal `sin(progression × 6π) × 14 px`, immobile sans JS ou sous `prefers-reduced-motion`).
+
+• `site/src/pages/index.astro` : importe `../../../data/site/results.json` à la construction, associe chaque `paires[].politique` via `NOMS_METHODES` (lève `Error` si absente) aux noms parlants (« Le tri », « Le raccourci », « Le raccourci prudent ») et à leur mécanisme (`.mecanisme`), formate `delta_tokens_pct` via `toLocaleString("fr-FR", {minimumFractionDigits: 1})` avec signe moins typographique `−` face à « l'agent de base », place le code technique en bas de carte (`.code-technique`), affiche les 2 cartes « En clair » (« Agent RAG », « Token ») en `.cadre-coins`, les 3 cartes politiques en `.carte`, le bouton « Voir la preuve ↓ » (`5` → `#ecran-5`), et les sections `ecran-1` à `ecran-6` (dont les 5 cartes « À venir » en `.cadre-coins`).
+
+### Variables CSS et touches clavier
+
+• Palette (`:root` dans `global.css`) : `--bg` (`#f5f5f0`), `--ink` (`#1d1d1b`), `--muted` (`#6b6b66`), `--highlight` (`#eef27c`), `--pol-evaluer` (`#2f6bff`), `--pol-fusion` (`#ff5a36`), `--pol-fusion-2` (`#12a36b`), `--ref` (`#8a8a85`).
+
+• Raccourcis clavier : touches `1` à `6` sautent à `#ecran-1`..`#ecran-6` ; `↑` / `↓` gardent le défilement natif.
+
+### Tests et limites assumées
+
+• `tests/test_site.py` (14 tests dans `check.sh`) : `test_site_scroll_snap` (H1), `test_site_six_sections` (H2), `test_site_reduced_motion` (H3), `test_site_sans_appel_externe` (H4), `test_site_chiffres_depuis_results` (H5), `test_site_dependances` (H6), `test_site_mascotte` (H7), `test_site_sans_coins_arrondis` (M6-M2 H1), `test_site_cadre_coins_css` (M6-M2 H2), `test_site_cadre_coins_usage` (M6-M2 H3), `test_site_noms_methodes` (M6-M3 H1), `test_site_noms_couvrent_results` (M6-M3 H2), `test_site_code_technique_secondaire` (M6-M3 H3), `test_site_reference_renommee` (M6-M3 H4).
+
+• **Limite H8 (build) :** non exécuté dans `check.sh` (`node_modules` de 173 Mo absent de l'environnement Python) ; vérifié localement par `cd site && npm ci && npm run build` (1 page construite, `dist` 16 Ko). L'ajout du build dans Actions reste à décider dans un ticket dédié.
+
+• **Limite H9 (rendu visuel) :** non testable automatiquement ; validé visuellement par Mathis via `npm run dev`.
+
+> **Cadres validés par Mathis le 19/12 :** cadre fin à équerres épaisses (`cadre-coins`) et contour épais avec ombre dure coexistent ; coins carrés partout.

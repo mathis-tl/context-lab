@@ -1,0 +1,192 @@
+---
+import Mascotte from "../components/Mascotte.astro";
+import "../styles/global.css";
+import results from "../../../data/site/results.json";
+
+const NOMS_METHODES: Record<string, { nom: string; mecanisme: string }> = {
+  "evaluer-m5": {
+    nom: "Le tri",
+    mecanisme: "L'agent écarte les extraits peu pertinents avant de les lire et limite sa recherche à deux tours.",
+  },
+  "fusion": {
+    nom: "Le raccourci",
+    mecanisme: "L'agent juge qu'il en sait assez et rédige la réponse dans le même appel : une étape en moins.",
+  },
+  "fusion-2": {
+    nom: "Le raccourci prudent",
+    mecanisme: "Même raccourci, mais seulement à partir du deuxième tour : le premier reste identique à l'agent de base.",
+  },
+};
+
+const totalQuestions = results.questions.length;
+
+const cartesPolitiques = results.paires.map((paire) => {
+  const methode = NOMS_METHODES[paire.politique];
+  if (!methode) {
+    throw new Error(`Politique inconnue dans NOMS_METHODES : ${paire.politique}`);
+  }
+  const valeurAbsolue = Math.abs(paire.delta_tokens_pct).toLocaleString("fr-FR", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  const signe = paire.delta_tokens_pct < 0 ? "−" : "+";
+  return {
+    politique: paire.politique,
+    nom: methode.nom,
+    mecanisme: methode.mecanisme,
+    deltaFormate: `${signe}${valeurAbsolue} %`,
+    notesIdentiques: paire.notes_identiques,
+  };
+});
+---
+
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ContextLab — Moins de contexte, même qualité</title>
+  </head>
+  <body>
+    <Mascotte />
+    <main>
+      <section id="ecran-1" class="ecran">
+        <div class="conteneur">
+          <div class="barre-haut">
+            <span class="marque">ContextLab</span>
+            <nav class="nav-ecrans" aria-label="Accès rapide aux écrans">
+              <span>Touches</span>
+              <a href="#ecran-1">1</a>
+              <a href="#ecran-2">2</a>
+              <a href="#ecran-3">3</a>
+              <a href="#ecran-4">4</a>
+              <a href="#ecran-5">5</a>
+              <a href="#ecran-6">6</a>
+            </nav>
+          </div>
+
+          <h1 class="titre-principal">
+            <span class="surligne">Moins de contexte, même qualité :</span>
+            <span class="surligne">trois façons mesurées d'alléger</span>
+            <span class="surligne">un agent RAG, et ce qu'elles coûtent</span>
+          </h1>
+
+          <div class="grille-definitions">
+            <article class="cadre-coins carte-definition">
+              <span class="etiquette-clair">En clair</span>
+              <h2>Agent RAG</h2>
+              <p>
+                Un programme qui cherche des extraits pertinents dans des documents avant de formuler une réponse appuyée sur ces sources.
+              </p>
+            </article>
+            <article class="cadre-coins carte-definition">
+              <span class="etiquette-clair">En clair</span>
+              <h2>Token</h2>
+              <p>
+                L'unité de texte envoyée au modèle de langage, environ trois quarts d'un mot en français, qui détermine coût et latence.
+              </p>
+            </article>
+          </div>
+
+          <div class="grille-politiques">
+            {
+              cartesPolitiques.map((carte) => (
+                <article class="carte carte-politique" data-politique={carte.politique}>
+                  <div class="nom-politique">
+                    <span class="pastille-couleur" data-politique={carte.politique} />
+                    <span>{carte.nom}</span>
+                  </div>
+                  <p class="mecanisme">{carte.mecanisme}</p>
+                  <p class="delta-tokens">{carte.deltaFormate}</p>
+                  <p class="sous-titre-delta">de tokens de prompt vs l'agent de base</p>
+                  <p class="ligne-identiques">
+                    {carte.notesIdentiques} notes du juge identiques sur {totalQuestions}
+                  </p>
+                  <p class="code-technique">code : {carte.politique}</p>
+                </article>
+              ))
+            }
+          </div>
+
+          <div class="pied-ecran-1">
+            <a href="#ecran-5" class="btn-preuve">
+              <span>Voir la preuve ↓</span>
+              <kbd class="touche">5</kbd>
+            </a>
+            <p class="mention-ref">
+              <span class="puce-ref" />
+              Comparaison appariée sur {totalQuestions} questions face à l'agent de base.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="ecran-2" class="ecran">
+        <div class="conteneur">
+          <article class="cadre-coins carte-a-venir">
+            <span class="numero-ecran">Écran 2 / 6</span>
+            <h2>Qualité contre tokens</h2>
+            <p class="badge-a-venir">À venir</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="ecran-3" class="ecran">
+        <div class="conteneur">
+          <article class="cadre-coins carte-a-venir">
+            <span class="numero-ecran">Écran 3 / 6</span>
+            <h2>Pourquoi on peut alléger</h2>
+            <p class="badge-a-venir">À venir</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="ecran-4" class="ecran">
+        <div class="conteneur">
+          <article class="cadre-coins carte-a-venir">
+            <span class="numero-ecran">Écran 4 / 6</span>
+            <h2>Ce que ça coûte</h2>
+            <p class="badge-a-venir">À venir</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="ecran-5" class="ecran">
+        <div class="conteneur">
+          <article class="cadre-coins carte-a-venir">
+            <span class="numero-ecran">Écran 5 / 6</span>
+            <h2>Les preuves, question par question</h2>
+            <p class="badge-a-venir">À venir</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="ecran-6" class="ecran">
+        <div class="conteneur">
+          <article class="cadre-coins carte-a-venir">
+            <span class="numero-ecran">Écran 6 / 6</span>
+            <h2>Méthode et limites</h2>
+            <p class="badge-a-venir">À venir</p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <script is:inline>
+      (() => {
+        const reduit = window.matchMedia("(prefers-reduced-motion: reduce)");
+        window.addEventListener("keydown", (event) => {
+          if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+          if (event.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
+          if (event.key >= "1" && event.key <= "6") {
+            const cible = document.getElementById(`ecran-${event.key}`);
+            if (cible) {
+              event.preventDefault();
+              cible.scrollIntoView({ behavior: reduit.matches ? "auto" : "smooth", block: "start" });
+            }
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
