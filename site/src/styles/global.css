@@ -1498,3 +1498,55 @@ main {
   border: 2px solid var(--ink);
   border-radius: var(--rayon);
 }
+
+/* --- Écran 6 : méthode et limites --- */
+.grille-methode {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+@media (min-width: 900px) {
+  .grille-methode {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.carte-methode {
+  padding: 1.1rem 1.25rem;
+}
+
+.liste-methode {
+  margin: 0.55rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.7rem;
+  font-size: 0.95rem;
+}
+
+.liste-methode li {
+  padding-left: 1.1rem;
+  position: relative;
+}
+
+.liste-methode li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 0.5rem;
+  height: 0.5rem;
+  background: var(--ink);
+}
+
+.liens-projet {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.liens-projet a {
+  color: var(--ink);
+  font-weight: 700;
+}

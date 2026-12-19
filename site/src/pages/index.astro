@@ -146,6 +146,14 @@ const bruitBase = runsBase.length >= 2
       return runsQ[runsBase[0].run].note !== runsQ[runsBase[1].run].note;
     }).length
   : null;
+const methode = results.methode;
+const formaterPct = (x: number) => (x * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+const formaterKappa = (x: number) => x.toLocaleString("fr-FR", { minimumFractionDigits: 3 });
+const calibrationM2 = methode.calibration.find((c) => c.jeu === "M2");
+const calibrationM3 = methode.calibration.find((c) => c.jeu === "M3");
+if (!calibrationM2 || !calibrationM3) {
+  throw new Error("Calibration M2 ou M3 absente de results.methode");
+}
 const totalCasesPreuves = lignesPreuves.reduce((somme, l) => somme + l.cases.length, 0);
 
 const X_MIN = 50;
@@ -965,11 +973,62 @@ const barresReglement = Array.from({ length: 12 });
 
       <section id="ecran-6" class="ecran">
         <div class="conteneur">
-          <article class="cadre-coins carte-a-venir">
-            <span class="numero-ecran">Écran 6 / 6</span>
-            <h2>Méthode et limites</h2>
-            <p class="badge-a-venir">À venir</p>
-          </article>
+          <h2 class="titre-ecran">
+            <span class="surligne">Méthode et limites</span>
+          </h2>
+          <p class="intro-ecran">
+            Ce qui rend les mesures crédibles, et ce qu'elles ne permettent pas de conclure.
+          </p>
+
+          <div class="grille-methode">
+            <article class="cadre-coins carte-methode">
+              <span class="etiquette-clair">Comment on mesure</span>
+              <ul class="liste-methode">
+                <li>
+                  Un juge LLM ({projet.juge.modele}) note chaque réponse. Il a été comparé à des notes humaines : accord de {formaterPct(calibrationM2.accord)} % sur {calibrationM2.n_communes} réponses (kappa {formaterKappa(calibrationM2.kappa)}), puis de {formaterPct(calibrationM3.accord)} % sur {calibrationM3.n_communes} cas douteux (kappa {formaterKappa(calibrationM3.kappa)}).
+                </li>
+                <li>
+                  Une comparaison appariée : chaque méthode est comparée à l'agent de base sur les mêmes {totalQuestions} questions.
+                </li>
+                <li>
+                  Un chunk à la fois : chacun des {results.chunks.retraits.length} retraits de l'écran 3 enlève un seul chunk, puis rejoue la réponse.
+                </li>
+                <li>
+                  Un bruit mesuré : rejouer deux fois le même prompt change la note sur {methode.bruit_repetition.notes_differentes} questions sur {methode.bruit_repetition.questions}.
+                </li>
+              </ul>
+            </article>
+
+            <article class="cadre-coins carte-methode">
+              <span class="etiquette-clair">Ce qu'on ne peut pas conclure</span>
+              <ul class="liste-methode">
+                <li>
+                  Seulement {totalQuestions} questions, un seul corpus ({projet.corpus.nom}) et un seul petit modèle ({projet.agent.modele}) : rien ne prouve que cela se généralise.
+                </li>
+                {
+                  bruitBase !== null && (
+                    <li>
+                      Le bruit dépasse les écarts : deux mesures de l'agent de base diffèrent sur {bruitBase} questions, alors que les méthodes changent {cartesPolitiques.map((c) => c.changements.length).join(", ")} notes.
+                    </li>
+                  )
+                }
+                <li>
+                  « Neutre » est mesuré un chunk à la fois : retirer plusieurs chunks neutres ensemble n'est pas garanti sans effet.
+                </li>
+                <li>
+                  Un seul juge, lui-même un modèle de langage, calibré sur peu de notes humaines : il peut se tromper.
+                </li>
+                <li>
+                  Les gains sont comptés en tokens de prompt (le texte envoyé au modèle), pas en temps de réponse ni en facture réelle.
+                </li>
+              </ul>
+            </article>
+          </div>
+
+          <p class="liens-projet">
+            Code, données et pistes abandonnées :{" "}
+            <a href="https://github.com/mathis-tl/context-lab" target="_blank" rel="noopener noreferrer">dépôt GitHub du projet</a>.
+          </p>
         </div>
       </section>
     </main>
