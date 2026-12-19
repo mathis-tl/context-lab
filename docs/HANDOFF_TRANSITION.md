@@ -1,12 +1,13 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-19 (M6-E5 sur `m6-ecran5` : écran 5 en tableau accessible de 150 cases, 35 tests dans `tests/test_site.py`, 9 cadres épais, bruit de base 9/30).
+Mis à jour : 2026-12-19 (M6-E6 : écran 6 « Méthode et limites » codé par l'architecte à la demande de Mathis ; 37 tests du site, bloc `methode` dans `results.json`).
 
 
 
 ## 1. Ce qui s'est passé
 
 • **M6-E5 (`m6-ecran5`, 19/12, codé par l'architecte à la demande de Mathis) :** `#ecran-5` : `table.grille-preuves` (5 séries × 30 questions, liens Langfuse), légende, paragraphe `.alerte-bruit` (`bruitBase`). Découverte : les deux runs `aucune` diffèrent sur 9 questions sur 30, plus que chaque méthode (2, 5, 2).
+• **M6-E6 (`m6-ecran5`, 19/12) :** `#ecran-6` en 2 cadres (comment on mesure / ce qu'on ne peut pas conclure) ; `_construire_methode` ajoute `calibration` (M2, M3) et `bruit_repetition` (3 questions sur 30) à `results.json`. Plus aucune `carte-a-venir`.
 • **M6-E4 (`m6-ecran4`, 19/12) :** remplacement de `carte-a-venir` dans `#ecran-4` par `.grille-fiches` (3 `article.carte.fiche-methode`, 3 colonnes >= 1100 px / 1 en dessous, 0 `<script>`), mini-schémas CSS (`SCHEMA_METHODES`), bilans (`2/0`, `4/1`, `1/1`) et changements calculés depuis `results.json` (`9` liens Langfuse au build, `8` `.cadre-coins` et `2` `carte-a-venir`), section à `900 px` (`566,4 px` de contenu à `1440 x 900`), `33` tests verts (`tests/test_site.py`).
 
 • **M6-E1c (`m6-squelette`, 19/12) :** remplacement de `carte-a-venir` dans `#ecran-1` par `article.cadre-coins.schema-projet` en 4 pas (`Le règlement`, `L'agent`, `Le contexte reçu`, `Le banc d'essai`) calculés au build depuis `results.json` (`qidDemo`, `blocsDemo`, `questionDemo`, `noteRef`), animation `IntersectionObserver` (`12` lignes, état final visible sans JS et sous `prefers-reduced-motion: reduce`), `900 px` à `1440 x 900` (schéma `140,8 px`), `31` tests verts (`tests/test_site.py`) et build Astro `20` `.bloc-schema` / `230` `.bloc-chunk`.

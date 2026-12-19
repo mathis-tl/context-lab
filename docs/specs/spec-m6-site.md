@@ -214,11 +214,19 @@
 
 • **Bruit de mesure affiché (`bruitBase`) :** les deux runs `aucune` donnent des notes différentes sur 9 questions sur 30, plus que les notes changées par chaque méthode (2, 5, 2). Le paragraphe `.alerte-bruit` le dit sans conclure sur la cause. Tests : `test_site_ecran5_donnees`, `test_site_ecran5_structure`. Limite : l'accès public aux traces Langfuse n'est pas vérifié (à vérifier par Mathis).
 
+### Écran 6 — « Méthode et limites » (M6-E6)
+
+• **Données :** `results.methode` (ajouté à `data/site/results.json` par `lab/build_results.py::_construire_methode`) : `calibration` (accord et kappa de M2 sur 39 réponses, de M3 sur 10 cas douteux) et `bruit_repetition` (même prompt rejoué deux fois : 3 questions sur 30 changent de note). Aucune valeur en dur dans `index.astro` ; tests `test_build_results_methode` et `test_build_results_methode_fichier_a_jour`.
+
+• **Structure :** deux `article.cadre-coins.carte-methode` (« Comment on mesure » : juge calibré, comparaison appariée, un chunk à la fois, bruit mesuré ; « Ce qu'on ne peut pas conclure » : 30 questions, un corpus, un modèle ; bruit de l'agent de base supérieur aux écarts des méthodes ; neutre mesuré un par un ; un seul juge ; gains en tokens de prompt seulement), un lien vers le dépôt GitHub public. Tests : `test_site_ecran6_donnees`, `test_site_ecran6_structure`. Plus aucune `carte-a-venir` : `test_site_cadre_coins_usage` attend 9 `.cadre-coins`.
+
+• **Écarté volontairement :** « coût Langfuse théorique contre coût réel nul » (aucune source chiffrée trouvée dans les fichiers du dépôt) ; liste détaillée des pistes abandonnées (renvoi vers `docs/PISTES_ABANDONNEES.md` par le dépôt).
+
 ### Tests et limites assumées
 
 • **Écran 1, Le projet (« Le projet : un agent et son banc d'essai ») :** `site/src/pages/index.astro` choisit au build `qidDemo` (max de retraits dans `results.chunks.retraits`, première en cas d'égalité), `blocsDemo`, `questionDemo` et `noteRef` (run `politique === "aucune"`). Le cadre `article.cadre-coins.schema-projet` (`h3.sr-seulement`, `ol.pas-schema` 4 colonnes / 2×2 sous `800 px`, flèches `→` en CSS) affiche : 1) « Le règlement » (pile de feuilles → 12 barres représentatives), 2) « L'agent » (4 pastilles `planifier → récupérer (k chunks) → évaluer → répondre`), 3) « Le contexte reçu » (`blocsDemo` en `.bloc-schema`), 4) « Le banc d'essai » (retrait des `neutre` en `flex-grow` + `note du juge : {noteRef}`), puis `questionDemo` tronquée à 2 lignes (`title` complet). Script inline `<= 15` lignes (`IntersectionObserver`, seuil `0,5`, une fois) posant `data-lecture="true"` ; état final visible sans JS ou sous `prefers-reduced-motion: reduce`. Hauteur mesurée à `1440 x 900` : section `900 px`, schéma `140,8 px`.
 
-• `tests/test_site.py` (35 tests dans `check.sh`) : `test_site_ecran5_donnees` et `test_site_ecran5_structure` (M6-E5), inclut `test_site_ecran1_schema_*` (M6-E1c), `test_site_ecran4_donnees`, `test_site_ecran4_structure` (M6-E4) et `test_site_cadre_coins_usage` (8 `.cadre-coins`, 2 `carte-a-venir`).
+• `tests/test_site.py` (37 tests dans `check.sh`) : `test_site_ecran5_donnees` et `test_site_ecran5_structure` (M6-E5), inclut `test_site_ecran1_schema_*` (M6-E1c), `test_site_ecran4_donnees`, `test_site_ecran4_structure` (M6-E4) et `test_site_cadre_coins_usage` (8 `.cadre-coins`, 2 `carte-a-venir`).
 
 • **Limite H8 (build) :** non exécuté dans `check.sh` (`node_modules` de 173 Mo absent de l'environnement Python) ; vérifié localement par `cd site && npm run build` (1 page construite, `dist/index.html`, `230` `.bloc-chunk` = `187 + 43`). L'ajout du build dans Actions reste à décider dans un ticket dédié.
 
