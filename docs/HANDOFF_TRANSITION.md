@@ -1,29 +1,29 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-19 (M6-D1 terminé : brique données `data/site/results.json` générée et testée).
+Mis à jour : 2026-12-19 (M6-M1 terminé sur `m6-maquette` : maquette réelle Astro du site).
 
 
 
 ## 1. Ce qui s'est passé
 
-• **M6-D1 (local, 0 appel API) :** création de `lab/build_results.py`, génération déterministe de `data/site/results.json` (80 560 octets) à partir des 5 artefacts M5, de `summary.json` (LF1) et de `data/eval/m4-chunk-importance.json`, avec 9 tests dans `tests/test_build_results.py`.
+• **M6-M1 (local, 0 appel API) :** squelette Astro `7.5.2` statique dans `site/` (`package.json`, `package-lock.json`, `astro.config.mjs`, `global.css`, `Mascotte.astro`, `index.astro`), règles ajoutées dans `.gitignore` (`node_modules/`, `site/dist/`, `site/.astro/`), et 7 tests dans `tests/test_site.py`.
 
-• **Langfuse (PR #19 `c37b237`, PR #20 `2ea17f9`) :** groupe `obs` isolé dans Actions, 150 traces publiques envoyées une seule fois (run `50300681723`), 957 unités sur 50 000.
+• **Écran 1 complet :** titre surligné en jaune sans image (`clip-path` + rotation −0,5°), 2 cartes « En clair », 3 cartes politiques lues depuis `data/site/results.json` à la construction, bouton vers `#ecran-5`, raccourcis clavier `1`–`6`, écrans 2–6 en cadres « À venir », mascotte surligneur sur rail droit.
 
 
 
 ## 2. Découvertes
 
-• **`results.json` :** 79 Ko (80 560 octets, sous le plafond de 150 Ko), aucune date ni horodatage, 150 URL publiques Langfuse vérifiées et 187 retraits stables M4.
+• **Poids et build local :** `site/node_modules` pèse 173 Mo (283 paquets) ; `npm run build` génère 1 page statique (`site/dist` de 16 Ko) en moins d'une seconde.
 
-• **Empreinte des appels en cache :** `sha256(prompt + réponse)` requis (26 conflits de `output_tokens` avec le prompt seul).
+• **Sans ressource externe :** l'absence d'attribut `xmlns="http://www.w3.org/2000/svg"` sur le `<svg>` HTML5 évite toute URL `http://` dans `site/src/`.
 
 
 
 ## 3. Points en suspens
 
-• **Site M6 :** concept et D.A validés (`docs/specs/spec-m6-site.md` §2-§3), nom `ContextLab` retenu ; mascotte à choisir par Mathis avant la maquette écran 1.
+• **Validation visuelle (H9) :** Mathis doit lancer `cd site && npm run dev` pour juger la D.A sur du réel avant d'ouvrir les tickets des écrans 2 à 6.
 
-• **Captures Langfuse avant le 17/01/2027** (fenêtre Hobby de 30 jours, coût affiché théorique).
+• **Build CI (H8) :** `npm ci && npm run build` vérifié manuellement ; l'ajout à `.github/workflows/` reste à trancher dans un ticket séparé.
 
-• **Tâches manuelles :** voir `docs/STATE.md` §4.
+• **Captures Langfuse avant le 17/01/2027** (fenêtre Hobby de 30 jours) et tâches manuelles dans `docs/STATE.md` §4.

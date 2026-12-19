@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-19 (M6-D1 terminé : `data/site/results.json` et `lab/build_results.py` prêts ; prochaine étape : maquette écran 1 du site M6). Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-19 (M6-M1 terminé sur `m6-maquette` : maquette réelle Astro, 6 sections scroll-snap, écran 1 complet depuis `results.json`, mascotte surligneur ; prochaine étape : revue visuelle de Mathis sur `npm run dev` puis écrans 2 à 6). Ce fichier est écrasé sur place à chaque fin de tâche.
 
 
 
@@ -8,11 +8,11 @@ Mis à jour : 2026-12-19 (M6-D1 terminé : `data/site/results.json` et `lab/buil
 
 • **`origin/main` (`2ea17f9`, PR #20) :** M0 (`b7eb3f4`), M1 (PR #4, `cc805f7`), M2 (PR #9, `6520b63`), M3 (PR #11, `ee31f16`), M4a+M4b (PR #13, `8ebcc7d`), M4c1 (PR #14, `03f1d4f`), M4c2 (PR #15, `0395504`), M5a + sonde M5b1 (PR #16, `65a141f`) M5b2 + M5c + M5d (PR #17, `1dd3fc5`), M5e (PR #18, `36d5734`), sonde Langfuse LF0 (PR #19, `c37b237`) et exporteur LF1 (PR #20, `2ea17f9`) fusionnés ; PR #12 : règles de style de la session Architecture.
 
-• **Jalon courant : M6 (Observabilité & Site). Langfuse terminé :** sonde LF0 (run `50293678494`) puis export LF1 (à blanc `50300512918`, envoi unique `50300681723`) : 150 traces publiques (5 runs appariés × 30 questions) dans Langfuse Cloud EU, avec appels, tokens, note du juge et étiquettes par politique (spec M6 §1). **M5 clos sur 3 résultats présentés à égalité** (décision de Mathis du 16/12) : `evaluer-m5` −14,0 % (28/30 notes identiques), `fusion` −43,7 % (25/30), `fusion-2` −24,1 % (28/30, même note moyenne que la référence).
+• **Jalon courant : M6 (Observabilité & Site).** Langfuse terminé (150 traces publiques dans Langfuse Cloud EU, run `50300681723`). Brique données M6-D1 prête (`lab/build_results.py`, `data/site/results.json` de 80 560 octets). Maquette M6-M1 prête sur `m6-maquette` (`site/` sous Astro `7.5.2` statique, `dist` 16 Ko, `node_modules` 173 Mo non commité, 7 tests verts dans `tests/test_site.py`).
 
-• **Résultat apparié M5d (référence avant M5e) :** `evaluer-m5` = `−14,0 %` de tokens de prompt vs `aucune` (runs `48514512376` vs `48791250354`), 28/30 notes du juge identiques (juges `48781563816` et `48801775474`, `data/eval/judge-m5d-notes.jsonl` et `judge-m5d-ref-notes.jsonl`).
+• **M5 clos sur 3 résultats présentés à égalité** (décision de Mathis du 16/12) : `evaluer-m5` −14,0 % (28/30 notes identiques), `fusion` −43,7 % (25/30), `fusion-2` −24,1 % (28/30, même note moyenne que la référence).
 
-• **M4 (Ablations) terminé et versionné :** 345 variantes (`data/eval/m4-ablation-answers.jsonl`), 345 notes (`data/eval/m4-ablation-notes.jsonl`), importance par chunk (`data/eval/m4-chunk-importance.json`) : 25 questions stables sur 30, 187 retraits stables → **38 utiles** (`15 141` tokens), **144 neutres** (`57 461` tokens), **5 gênants** (`2 049` tokens) ; bruit de répétition mesuré en M4b.
+• **M4 (Ablations) terminé et versionné :** 345 variantes, 345 notes, 25 questions stables sur 30, 187 retraits stables → **38 utiles** (`15 141` tokens), **144 neutres** (`57 461` tokens), **5 gênants** (`2 049` tokens) ; bruit de répétition mesuré en M4b.
 
 • **Juge retenu :** `gemma-4-26b-a4b-it`, raisonnement `minimal`, prompt `v0-min` figé, 25 requêtes/min. Calibration : M2 (39 communes) accord `0,949`, kappa `0,809` ; M3 (10 douteux) accord `0,900`, kappa `0,808`.
 
@@ -36,19 +36,21 @@ Mis à jour : 2026-12-19 (M6-D1 terminé : `data/site/results.json` et `lab/buil
 
 **6.** **[docs/specs/spec-m5-politiques.md](docs/specs/spec-m5-politiques.md)** : politiques M5a–M5d3 et politiques `fusion` / `fusion-2` M5e (§11).
 
-**7.** **[docs/specs/spec-m6-site.md](docs/specs/spec-m6-site.md)** : sonde Langfuse LF0 (§0), export Langfuse LF1 (§1) et site statique M6.
+**7.** **[docs/specs/spec-m6-site.md](docs/specs/spec-m6-site.md)** : sonde Langfuse LF0 (§0), export Langfuse LF1 (§1), concept et D.A (§2-§3), données `results.json` (§4), maquette du site M6-M1 (§5).
 
 
 
 ## 3. Prochaine étape
 
-**1.** **Brique données M6-D1 prête (19/12, spec §4) :** `lab/build_results.py` génère `data/site/results.json` (80 560 octets, 9 tests verts). Prochaine étape : ticket maquette réelle écran 1 (scroll par section et mascotte, spec §2-§3 ; mascotte à trancher par Mathis). L'ancien ticket M6a (`.agent-work/TICKET-M6a-en-attente.md`) ne connaît que `evaluer-m5` : à réécrire.
+**1.** **Revue visuelle M6-M1 par Mathis (`cd site && npm run dev`) :** valider la D.A, le surlignage, les 3 cartes de politique, le scroll par section et la mascotte surligneur, puis fusionner `m6-maquette`.
 
-**2.** **Captures Langfuse avant le 17/01/2027** (l'offre gratuite n'affiche que 30 jours). Coût affiché par Langfuse = coût théorique au tarif payant.
+**2.** **Écrans 2 à 6 et workflow de build :** tickets suivants par écran ou paire d'écrans (spec §2-§3), plus décision sur le build Astro dans Actions.
 
-**3.** **Ticket optionnel M2 (dette mineure) :** tracer réessais et durées dans `agent/trace.py`, restaurer `answers.jsonl` entre runs, écrire les traces de `tests/test_real_agent.py` dans l'artefact.
+**3.** **Captures Langfuse avant le 17/01/2027** (l'offre gratuite n'affiche que 30 jours). Coût affiché par Langfuse = coût théorique au tarif payant.
 
-**4.** **Avant de rendre le dépôt public :** relire les conditions Gemma. Renommer éventuellement le projet (à décider pendant la conception du site).
+**4.** **Ticket optionnel M2 (dette mineure) :** tracer réessais et durées dans `agent/trace.py`, restaurer `answers.jsonl` entre runs, écrire les traces de `tests/test_real_agent.py` dans l'artefact.
+
+**5.** **Avant de rendre le dépôt public :** relire les conditions Gemma.
 
 
 

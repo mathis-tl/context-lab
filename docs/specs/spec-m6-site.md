@@ -153,3 +153,33 @@
 • `data/site/results.json` : généré localement depuis les 5 artefacts M5 et `.agent-work/lf-export-50300681723/summary.json`.
 
 • `tests/test_build_results.py` (9 tests dans `check.sh`) : `test_results_paires_chiffres_figes`, `test_results_150_urls_traces`, `test_results_notes_egales_data_eval`, `test_results_chunks_m4`, `test_results_tokens_par_run`, `test_build_results_deterministe_fixture`, `test_build_results_sans_reseau`, `test_build_results_refuse_url_manquante`, `test_results_poids_borne`.
+
+## 5. Maquette du site (M6-M1)
+
+**But :** valider la direction artistique néo-brutaliste minimaliste sur une page Astro statique réelle : 6 sections plein écran avec accroche au scroll, écran 1 complet alimenté par `data/site/results.json`, mascotte surligneur jaune sur rail latéral, écrans 2 à 6 en cadres « À venir ».
+
+### Arborescence `site/`
+
+• `site/package.json` (`"type": "module"`, scripts `dev`, `build`, `preview`, dépendance unique `"astro": "7.5.2"` épinglée) et `site/package-lock.json` (`node_modules/` de 173 Mo, `site/dist/` de 16 Ko et `site/.astro/` ignorés dans `.gitignore`).
+
+• `site/astro.config.mjs` (`output: "static"`, `integrations: []`).
+
+• `site/src/styles/global.css` : pile typographique système uniquement, `scroll-snap-type: y mandatory` sur `html`, `min-height: 100svh` et `scroll-snap-align: start` sur `.ecran`, `@media (prefers-reduced-motion: reduce)` (`scroll-behavior: auto`, animations désactivées, mascotte figée en haut du rail).
+
+• `site/src/components/Mascotte.astro` : surligneur jaune en `<svg aria-hidden="true" role="presentation">` fixé à droite dans `#mascotte-rail`, déplacé en `requestAnimationFrame` sur `scroll` (position verticale proportionnelle à la progression, décalage horizontal `sin(progression × 6π) × 14 px`, immobile sans JS ou sous `prefers-reduced-motion`).
+
+• `site/src/pages/index.astro` : importe `../../../data/site/results.json` à la construction, formate `delta_tokens_pct` via `toLocaleString("fr-FR", {minimumFractionDigits: 1})` avec signe moins typographique `−`, affiche les 2 cartes « En clair » (« Agent RAG », « Token »), les 3 cartes politiques, le bouton « Voir la preuve ↓ » (`5` → `#ecran-5`), et les sections `ecran-1` à `ecran-6`.
+
+### Variables CSS et touches clavier
+
+• Palette (`:root` dans `global.css`) : `--bg` (`#f5f5f0`), `--ink` (`#1d1d1b`), `--muted` (`#6b6b66`), `--highlight` (`#eef27c`), `--pol-evaluer` (`#2f6bff`), `--pol-fusion` (`#ff5a36`), `--pol-fusion-2` (`#12a36b`), `--ref` (`#8a8a85`).
+
+• Raccourcis clavier : touches `1` à `6` sautent à `#ecran-1`..`#ecran-6` ; `↑` / `↓` gardent le défilement natif.
+
+### Tests et limites assumées
+
+• `tests/test_site.py` (7 tests dans `check.sh`) : `test_site_scroll_snap` (H1), `test_site_six_sections` (H2), `test_site_reduced_motion` (H3), `test_site_sans_appel_externe` (H4), `test_site_chiffres_depuis_results` (H5), `test_site_dependances` (H6), `test_site_mascotte` (H7).
+
+• **Limite H8 (build) :** non exécuté dans `check.sh` (`node_modules` de 173 Mo absent de l'environnement Python) ; vérifié localement par `cd site && npm ci && npm run build` (1 page construite, `dist` 16 Ko). L'ajout du build dans Actions reste à décider dans un ticket dédié.
+
+• **Limite H9 (rendu visuel) :** non testable automatiquement ; validé visuellement par Mathis via `npm run dev`.
