@@ -4,13 +4,20 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 from typing import Any
 
+from agent import config as agent_config
 from lab import langfuse_export as export_mod
+from rag import chunking, corpus
+from rag import config as rag_config
 
 M4_DEFAUT = Path("data/eval/m4-chunk-importance.json")
 SORTIE_DEFAUT = Path("data/site/results.json")
+ACCORD_M2_DEFAUT = Path("data/eval/accord-m2.json")
+ABLA_JUDGE_PATH = Path("lab/ablation_judge.py")
+CORPUS_NOM = "Lois du Jeu IFAB 2026/27"
 
 PAIRES: tuple[tuple[str, str, str], ...] = (
     ("evaluer-m5", "48514512376", "48791250354"),
@@ -214,6 +221,78 @@ def _construire_chunks(m4_path: Path) -> dict[str, Any]:
     }
 
 
+def _lire_modele_juge(judge_source_path: Path = ABLA_JUDGE_PATH) -> str:
+    """Extrait DEFAULT_JUDGE_MODEL depuis lab/ablation_judge.py sans l'importer.
+
+    Entrée : judge_source_path (Path du module juge).
+    Comment : lit le texte du fichier et cherche l'affectation DEFAULT_JUDGE_MODEL = "..."
+        pour éviter d'importer agent.llm (qui charge requests et httpx).
+    Sortie : nom du modèle (str).
+    Piège : lève ValueError si la constante est introuvable.
+    """
+    contenu = judge_source_path.read_text(encoding="utf-8")
+    match = re.search(
+        r'^DEFAULT_JUDGE_MODEL\s*=\s*["\']([^"\']+)["\']',
+        contenu,
+        flags=re.MULTILINE,
+    )
+    if not match:
+        raise ValueError(f"DEFAULT_JUDGE_MODEL introuvable dans {judge_source_path}")
+    return match.group(1)
+
+
+def _construire_projet(
+    questions_path: Path = export_mod.QUESTIONS_M3_DEFAUT,
+    pages_path: Path = rag_config.DEFAULT_PAGES_PATH,
+    accord_path: Path = ACCORD_M2_DEFAUT,
+    judge_source_path: Path = ABLA_JUDGE_PATH,
+) -> dict[str, Any]:
+    """Assemble les métadonnées vérifiées du projet depuis les fichiers du dépôt.
+
+    Entrée : questions_path (Path), pages_path (Path), accord_path (Path),
+        judge_source_path (Path).
+    Comment : lit les pages et recalcule les chunks selon AGENT_VARIANT, lit les
+        constantes de configuration agent et embeddings, extrait le modèle du juge
+        sans import réseau, charge l'accord M2 et compte les questions/distracteurs.
+    Sortie : dict {corpus, agent, embeddings, juge, questions} prêt pour results.json.
+    Piège : ne jamais importer lab.ablation_judge directement (tire requests/httpx).
+    """
+    variante = agent_config.AGENT_VARIANT
+    pages = corpus.load_pages(pages_path)
+    chunks = chunking.make_chunks(pages, variante)
+    accord = json.loads(accord_path.read_text(encoding="utf-8"))
+    questions = json.loads(questions_path.read_text(encoding="utf-8"))
+
+    return {
+        "corpus": {
+            "nom": CORPUS_NOM,
+            "demi_pages": len(pages),
+            "chunks": len(chunks),
+            "variante": variante,
+        },
+        "agent": {
+            "modele": str(agent_config.AGENT_LLM["model"]),
+            "k": int(agent_config.AGENT_K),
+            "variante": variante,
+        },
+        "embeddings": {
+            "modele": rag_config.EMBEDDING_MODEL,
+            "dimension": int(rag_config.EMBEDDING_DIM),
+        },
+        "juge": {
+            "modele": _lire_modele_juge(judge_source_path),
+            "accord": float(accord["accord_brut"]),
+            "kappa": float(accord["kappa"]),
+            "n_communes": int(accord["n_communes"]),
+        },
+        "questions": {
+            "total": len(questions),
+            "distracteurs": sum(1 for q in questions if q.get("distractor")),
+            "enchainees": sum(1 for q in questions if bool(q.get("chained"))),
+        },
+    }
+
+
 def construire_results(
     artefacts_dir: Path,
     summary_path: Path,
@@ -225,7 +304,8 @@ def construire_results(
     Entrée : artefacts_dir (Path), summary_path (Path), m4_path (Path),
         questions_path (Path).
     Comment : prépare les 5 runs via preparer_tous_runs, lit traces dans summary.json
-        et les retraits stables dans m4_path, puis construit paires, runs, questions, chunks.
+        et les retraits stables dans m4_path, puis construit paires, runs, questions,
+        chunks et projet.
     Sortie : dict prêt à être sérialisé en JSON sans horodatage.
     """
     runs_prepares = export_mod.preparer_tous_runs(
@@ -248,6 +328,7 @@ def construire_results(
         "runs": runs_liste,
         "questions": _construire_questions(runs_prepares, traces_summary),
         "chunks": _construire_chunks(m4_path),
+        "projet": _construire_projet(questions_path=questions_path),
     }
 
 

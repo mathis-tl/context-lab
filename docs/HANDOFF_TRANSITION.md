@@ -24,4 +24,6 @@ Mis à jour : 2026-12-19 (M6-E3c terminé sur `m6-ecran3` : écran 3 à deux bar
 
 • **Validation visuelle :** Mathis doit juger sur `npm run dev` la lisibilité des 43 blocs sur `23,0 %` de largeur en `1440 x 900` et `390 px`, puis fusionner `m6-ecran3`.
 
+• **M6-D1b (`m6-donnees-projet`) :** bloc `projet` ajouté à `lab/build_results.py` (`_construire_projet`) et `data/site/results.json` régénéré (81 142 octets, 4 clés existantes inchangées, 12 tests verts dans `tests/test_build_results.py`).
+
 • **Écrans 4 à 6, build CI et captures Langfuse :** captures à prendre avant le 17/01/2027 (fenêtre Hobby de 30 jours) et tâches manuelles dans `docs/STATE.md` §4.
