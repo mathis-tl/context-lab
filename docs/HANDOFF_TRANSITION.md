@@ -1,6 +1,6 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-19 (soir) : `m6-couleurs` : `--pol-*` supprimées, `--bon`/`--mauvais`, marqueurs de méthodes, symboles de notes, lignes de base numérotées (« mesure 1/2 »), 38 tests du site.
+Mis à jour : 2026-12-19 (soir) : `m6-bruit` : encadré de bruit à l'écran 2, 39 tests du site, ne jamais écrire « aucune méthode » dans le texte visible.
 
 
 
