@@ -6,6 +6,8 @@ Mis à jour : 2026-12-19 (M6-E3c terminé sur `m6-ecran3` : écran 3 à deux bar
 
 ## 1. Ce qui s'est passé
 
+• **M6-S1 (`m6-squelette`, 19/12) :** écran 1 recentré sur « Le projet » (cadre À venir M6-E1b), écran 2 « Résultats » en `.grille-resultats` (cartes politiques à gauche + graphique à droite, 900 px à 1440 x 900), titres des écrans 3 et 4 mis à jour, 25 tests verts (`tests/test_site.py`).
+
 • **Écran 3 à deux barres (`site/src/pages/index.astro`, `site/src/styles/global.css`) :** ajout des libellés « Tous les retraits testés » (`data-barre="complet"`) et « Sans les neutres » (`data-barre="sans-neutres"`, `hidden` et `data-rempli="false"` au départ, dans son `.cadre-coins.cadre-barre`), suppression de `data-sans-neutres` (la barre du haut reste intacte). La 2e barre contient les 43 blocs `utile` + `genant` (38 + 5) suivis de `<span class="reste-barre" style="flex-grow: ${tokensNeutres}">` (`57 461` lu depuis `results.json`). Script inline de 29 lignes ouvrant la 2e barre au frame suivant (`700 ms`, instantané sous `prefers-reduced-motion: reduce`) et refermant après transition.
 
 • **Mesure et tests (`tests/test_site.py`) :** hauteur mesurée en `1440 x 900` sous `npm run dev` à `557,6 px` de contenu (`900 px` de section, sans défilement interne), variable `--hauteur-barre` gardée à `72px`. Nouveau `test_site_ecran3_deux_barres` ; adaptation de `test_site_ecran3_structure`, `test_site_ecran3_mouvement` (borne à 30 lignes, `.bloc-chunk` et `.groupe-chunks`) et `test_site_cadre_coins_usage` (8 `.cadre-coins`). Mise à jour de `docs/specs/spec-m6-site.md`, `docs/STATE.md` et ce fichier.
