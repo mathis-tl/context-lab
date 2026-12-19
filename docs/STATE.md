@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-19 (M6-E3c terminé sur `m6-ecran3` : écran 3 à deux barres avant / sans les neutres à même échelle, 23,0 % restants ; prochaine étape : revue visuelle de Mathis sur `npm run dev` à 1440 x 900 et 390 px, puis écrans 4 à 6). Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-19 (M6-E1c terminé sur `m6-squelette` : schéma animé en 4 pas sur l'écran 1 avec question démo `m06`, 31 tests verts dans `tests/test_site.py`, hauteur 900 px à 1440 x 900 ; prochaine étape : revue visuelle de Mathis sur `npm run dev`, puis écrans 4 à 6). Ce fichier est écrasé sur place à chaque fin de tâche.
 
 
 

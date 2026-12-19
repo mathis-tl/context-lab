@@ -1,10 +1,12 @@
 # HANDOFF DE TRANSITION ($N-1 \rightarrow N$)
 
-Mis à jour : 2026-12-19 (M6-E3c terminé sur `m6-ecran3` : écran 3 à deux barres avant / sans les neutres à même échelle).
+Mis à jour : 2026-12-19 (M6-E1c terminé sur `m6-squelette` : schéma animé en 4 pas sur l'écran 1, 31 tests verts dans `tests/test_site.py`).
 
 
 
 ## 1. Ce qui s'est passé
+
+• **M6-E1c (`m6-squelette`, 19/12) :** remplacement de `carte-a-venir` dans `#ecran-1` par `article.cadre-coins.schema-projet` en 4 pas (`Le règlement`, `L'agent`, `Le contexte reçu`, `Le banc d'essai`) calculés au build depuis `results.json` (`qidDemo`, `blocsDemo`, `questionDemo`, `noteRef`), animation `IntersectionObserver` (`12` lignes, état final visible sans JS et sous `prefers-reduced-motion: reduce`), `900 px` à `1440 x 900` (schéma `140,8 px`), `31` tests verts (`tests/test_site.py`) et build Astro `20` `.bloc-schema` / `230` `.bloc-chunk`.
 
 • **M6-S1 (`m6-squelette`, 19/12) :** écran 1 recentré sur « Le projet » (cadre À venir M6-E1b), écran 2 « Résultats » en `.grille-resultats` (cartes politiques à gauche + graphique à droite, 900 px à 1440 x 900), titres des écrans 3 et 4 mis à jour, 25 tests verts (`tests/test_site.py`).
 • **M6-E1b (`m6-squelette`, 19/12) :** écran 1 enrichi avec `.texte-projet` (texte technique par défaut + version non-tech basculée par `.btn-version` / touche `T`, interpolations `results.projet`, sans gras), cadre renommé « Schéma animé du projet », hauteurs ajustées sous `900 px` à `1440 x 900`, 28 tests verts (`tests/test_site.py`).
