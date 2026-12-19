@@ -1,6 +1,6 @@
 # STATE — Routeur du projet Context Lab
 
-Mis à jour : 2026-12-18 (Langfuse LF0 + LF1 terminés : 150 traces publiques exportées ; prochaine étape : conception du site M6 avec Mathis). Ce fichier est écrasé sur place à chaque fin de tâche.
+Mis à jour : 2026-12-19 (M6-D1 terminé : `data/site/results.json` et `lab/build_results.py` prêts ; prochaine étape : maquette écran 1 du site M6). Ce fichier est écrasé sur place à chaque fin de tâche.
 
 
 
@@ -42,7 +42,7 @@ Mis à jour : 2026-12-18 (Langfuse LF0 + LF1 terminés : 150 traces publiques ex
 
 ## 3. Prochaine étape
 
-**1.** **Conception du site M6 avec Mathis, dans une nouvelle session (aucun ticket M6 avant d'avoir fixé le concept) :** projet présenté comme une recherche, 3 résultats côte à côte, très visuel. Titre retenu : « Moins de contexte, même qualité : trois façons mesurées d'alléger un agent RAG, et ce qu'elles coûtent. » Public : recruteurs (haut de page court, 2-3 définitions pour non-tech) et ingénieurs (méthode, traces). Preuves : captures Langfuse et liens publics de traces. L'ancien ticket M6a (`.agent-work/TICKET-M6a-en-attente.md`) ne connaît que `evaluer-m5` : à revoir après la conception.
+**1.** **Brique données M6-D1 prête (19/12, spec §4) :** `lab/build_results.py` génère `data/site/results.json` (80 560 octets, 9 tests verts). Prochaine étape : ticket maquette réelle écran 1 (scroll par section et mascotte, spec §2-§3 ; mascotte à trancher par Mathis). L'ancien ticket M6a (`.agent-work/TICKET-M6a-en-attente.md`) ne connaît que `evaluer-m5` : à réécrire.
 
 **2.** **Captures Langfuse avant le 17/01/2027** (l'offre gratuite n'affiche que 30 jours). Coût affiché par Langfuse = coût théorique au tarif payant.
 

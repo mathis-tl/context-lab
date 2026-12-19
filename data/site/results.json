@@ -1,0 +1,2468 @@
+{
+  "paires": [
+    {
+      "politique": "evaluer-m5",
+      "run": "48514512376",
+      "reference": "48791250354",
+      "delta_tokens_pct": -14.0,
+      "notes_identiques": 28,
+      "note_moyenne": 0.667,
+      "note_moyenne_reference": 0.7,
+      "tokens_prompt": 234699,
+      "tokens_prompt_reference": 272813
+    },
+    {
+      "politique": "fusion",
+      "run": "49625494974",
+      "reference": "49628970257",
+      "delta_tokens_pct": -43.7,
+      "notes_identiques": 25,
+      "note_moyenne": 0.667,
+      "note_moyenne_reference": 0.7,
+      "tokens_prompt": 154202,
+      "tokens_prompt_reference": 274025
+    },
+    {
+      "politique": "fusion-2",
+      "run": "49840083262",
+      "reference": "49628970257",
+      "delta_tokens_pct": -24.1,
+      "notes_identiques": 28,
+      "note_moyenne": 0.7,
+      "note_moyenne_reference": 0.7,
+      "tokens_prompt": 208083,
+      "tokens_prompt_reference": 274025
+    }
+  ],
+  "runs": [
+    {
+      "run": "48791250354",
+      "politique": "aucune",
+      "tokens_prompt": 272813,
+      "tokens_sortie": 6450,
+      "appels": 113,
+      "notes": {
+        "juste": 17,
+        "partiel": 8,
+        "faux": 5
+      }
+    },
+    {
+      "run": "48514512376",
+      "politique": "evaluer-m5",
+      "tokens_prompt": 234699,
+      "tokens_sortie": 6220,
+      "appels": 108,
+      "notes": {
+        "juste": 17,
+        "partiel": 6,
+        "faux": 7
+      }
+    },
+    {
+      "run": "49628970257",
+      "politique": "aucune",
+      "tokens_prompt": 274025,
+      "tokens_sortie": 6409,
+      "appels": 112,
+      "notes": {
+        "juste": 16,
+        "partiel": 10,
+        "faux": 4
+      }
+    },
+    {
+      "run": "49625494974",
+      "politique": "fusion",
+      "tokens_prompt": 154202,
+      "tokens_sortie": 5686,
+      "appels": 78,
+      "notes": {
+        "juste": 14,
+        "partiel": 12,
+        "faux": 4
+      }
+    },
+    {
+      "run": "49840083262",
+      "politique": "fusion-2",
+      "tokens_prompt": 208083,
+      "tokens_sortie": 5943,
+      "appels": 96,
+      "notes": {
+        "juste": 16,
+        "partiel": 10,
+        "faux": 4
+      }
+    }
+  ],
+  "questions": [
+    {
+      "qid": "m01",
+      "question": "Lorsqu’un joueur en position de hors-jeu bloque un adversaire sans le toucher, quelle Loi s’applique et quelle reprise sanctionne cet obstacle sans contact ?",
+      "runs": {
+        "48791250354": {
+          "note": "partiel",
+          "tokens_prompt": 4749,
+          "n_appels": 3,
+          "trace_id": "43157f28b2b5d6a0b97a399caf446ef9",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/43157f28b2b5d6a0b97a399caf446ef9"
+        },
+        "48514512376": {
+          "note": "partiel",
+          "tokens_prompt": 4749,
+          "n_appels": 3,
+          "trace_id": "d75d1d2aa552d4416cb27cf826a41f4d",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/d75d1d2aa552d4416cb27cf826a41f4d"
+        },
+        "49628970257": {
+          "note": "juste",
+          "tokens_prompt": 4751,
+          "n_appels": 3,
+          "trace_id": "d9bd1f82dc86f57f5af961bc69829123",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/d9bd1f82dc86f57f5af961bc69829123"
+        },
+        "49625494974": {
+          "note": "juste",
+          "tokens_prompt": 2463,
+          "n_appels": 2,
+          "trace_id": "7844db97931865a11380f0ec958851cf",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/7844db97931865a11380f0ec958851cf"
+        },
+        "49840083262": {
+          "note": "juste",
+          "tokens_prompt": 4751,
+          "n_appels": 3,
+          "trace_id": "2fac6fc0bec860e287460628ba0a5a9c",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/2fac6fc0bec860e287460628ba0a5a9c"
+        }
+      }
+    },
+    {
+      "qid": "m02",
+      "question": "Un joueur est sanctionné pour hors-jeu alors qu’il se trouvait dans sa propre moitié de terrain : où la reprise est-elle exécutée, et que décide l’arbitre si l’exécutant envoie directement le ballon dans le but adverse ?",
+      "runs": {
+        "48791250354": {
+          "note": "juste",
+          "tokens_prompt": 15791,
+          "n_appels": 5,
+          "trace_id": "8b412091f624305b6a89f2b9c58708c3",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/8b412091f624305b6a89f2b9c58708c3"
+        },
+        "48514512376": {
+          "note": "juste",
+          "tokens_prompt": 10847,
+          "n_appels": 4,
+          "trace_id": "88833aa621b688f970ddd84dd35eb7ad",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/88833aa621b688f970ddd84dd35eb7ad"
+        },
+        "49628970257": {
+          "note": "juste",
+          "tokens_prompt": 10859,
+          "n_appels": 4,
+          "trace_id": "a3b56f4b8f1adcef908f1f5e50530bf6",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/a3b56f4b8f1adcef908f1f5e50530bf6"
+        },
+        "49625494974": {
+          "note": "juste",
+          "tokens_prompt": 7445,
+          "n_appels": 3,
+          "trace_id": "a7a12b219e605b9b52e79b9a03c54d6a",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/a7a12b219e605b9b52e79b9a03c54d6a"
+        },
+        "49840083262": {
+          "note": "juste",
+          "tokens_prompt": 6954,
+          "n_appels": 3,
+          "trace_id": "fa8a457e8974b2a938ca04970be8603f",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/fa8a457e8974b2a938ca04970be8603f"
+        }
+      }
+    },
+    {
+      "qid": "m03",
+      "question": "Un attaquant en position de hors-jeu court vers le ballon sans encore tenter de le jouer lorsqu’un défenseur le fauche imprudemment dans la surface de réparation : quelle infraction prime et quelle reprise est accordée ?",
+      "runs": {
+        "48791250354": {
+          "note": "juste",
+          "tokens_prompt": 4742,
+          "n_appels": 3,
+          "trace_id": "b7273215a42c30813e5d516591d1a353",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/b7273215a42c30813e5d516591d1a353"
+        },
+        "48514512376": {
+          "note": "juste",
+          "tokens_prompt": 4324,
+          "n_appels": 3,
+          "trace_id": "29aa29012b72bd7498a47d08ab845222",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/29aa29012b72bd7498a47d08ab845222"
+        },
+        "49628970257": {
+          "note": "juste",
+          "tokens_prompt": 4742,
+          "n_appels": 3,
+          "trace_id": "e2421bc3f4bfbdd5878e4b27e9bcd383",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/e2421bc3f4bfbdd5878e4b27e9bcd383"
+        },
+        "49625494974": {
+          "note": "juste",
+          "tokens_prompt": 2465,
+          "n_appels": 2,
+          "trace_id": "abd03989ece98f6354308ceba11e9e24",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/abd03989ece98f6354308ceba11e9e24"
+        },
+        "49840083262": {
+          "note": "juste",
+          "tokens_prompt": 4742,
+          "n_appels": 3,
+          "trace_id": "4ca8dbf4555c5b2a8c81481e7518c790",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/4ca8dbf4555c5b2a8c81481e7518c790"
+        }
+      }
+    },
+    {
+      "qid": "m04",
+      "question": "Un attaquant placé en hors-jeu reçoit le ballon directement après un dégagement aux six mètres : y a-t-il faute, et depuis quel emplacement le ballon doit-il être botté ?",
+      "runs": {
+        "48791250354": {
+          "note": "partiel",
+          "tokens_prompt": 5627,
+          "n_appels": 3,
+          "trace_id": "ae0d6ae0cdfd48c41fe0cda1abe29664",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/ae0d6ae0cdfd48c41fe0cda1abe29664"
+        },
+        "48514512376": {
+          "note": "partiel",
+          "tokens_prompt": 5627,
+          "n_appels": 3,
+          "trace_id": "92ea221c365b438881977b83cceb3456",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/92ea221c365b438881977b83cceb3456"
+        },
+        "49628970257": {
+          "note": "partiel",
+          "tokens_prompt": 5631,
+          "n_appels": 3,
+          "trace_id": "d2f88c13bb545466d00f24988f2ffae0",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/d2f88c13bb545466d00f24988f2ffae0"
+        },
+        "49625494974": {
+          "note": "partiel",
+          "tokens_prompt": 2907,
+          "n_appels": 2,
+          "trace_id": "9de25b1cf4a52e0b3359f18957a94d15",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/9de25b1cf4a52e0b3359f18957a94d15"
+        },
+        "49840083262": {
+          "note": "partiel",
+          "tokens_prompt": 5631,
+          "n_appels": 3,
+          "trace_id": "b01008c201a861b4d3788dc67e4f7950",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/b01008c201a861b4d3788dc67e4f7950"
+        }
+      }
+    },
+    {
+      "qid": "m05",
+      "question": "Un attaquant en hors-jeu auquel un défenseur envoie volontairement le ballon (hors sauvetage) tire-t-il avantage de sa position, et sur un corner le ballon doit-il quitter la surface de coin pour être en jeu ?",
+      "runs": {
+        "48791250354": {
+          "note": "juste",
+          "tokens_prompt": 4418,
+          "n_appels": 3,
+          "trace_id": "fa6f245630f113bbe0afa81a630a320b",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/fa6f245630f113bbe0afa81a630a320b"
+        },
+        "48514512376": {
+          "note": "juste",
+          "tokens_prompt": 3971,
+          "n_appels": 3,
+          "trace_id": "b10e906dbccb25576ec20b3c7b12b234",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/b10e906dbccb25576ec20b3c7b12b234"
+        },
+        "49628970257": {
+          "note": "juste",
+          "tokens_prompt": 9739,
+          "n_appels": 4,
+          "trace_id": "eb2703b3c1f37f6ef047d49195dbabb6",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/eb2703b3c1f37f6ef047d49195dbabb6"
+        },
+        "49625494974": {
+          "note": "juste",
+          "tokens_prompt": 6189,
+          "n_appels": 3,
+          "trace_id": "9a1f04df55a7277cf910561985145e3a",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/9a1f04df55a7277cf910561985145e3a"
+        },
+        "49840083262": {
+          "note": "juste",
+          "tokens_prompt": 6145,
+          "n_appels": 3,
+          "trace_id": "fcf815e266114126d807a669746b00f0",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/fcf815e266114126d807a669746b00f0"
+        }
+      }
+    },
+    {
+      "qid": "m06",
+      "question": "Quel instant de contact sert de référence pour le hors-jeu quand le gardien relance à la main, et le texte ajouté à la Loi 5 en 2026/27 autorise-t-il la détection semi-automatisée ?",
+      "runs": {
+        "48791250354": {
+          "note": "juste",
+          "tokens_prompt": 5735,
+          "n_appels": 3,
+          "trace_id": "1d2eb8761a1f1be2f58d5cb6b856a7b4",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/1d2eb8761a1f1be2f58d5cb6b856a7b4"
+        },
+        "48514512376": {
+          "note": "juste",
+          "tokens_prompt": 9997,
+          "n_appels": 4,
+          "trace_id": "13d6720c462e8a326e3e22ad14a8e76e",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/13d6720c462e8a326e3e22ad14a8e76e"
+        },
+        "49628970257": {
+          "note": "juste",
+          "tokens_prompt": 12288,
+          "n_appels": 4,
+          "trace_id": "0b3cae50f3ee25f303e333bf05f54550",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/0b3cae50f3ee25f303e333bf05f54550"
+        },
+        "49625494974": {
+          "note": "juste",
+          "tokens_prompt": 7267,
+          "n_appels": 3,
+          "trace_id": "9908e81bbc0ae1a162ade58b0ee53e6c",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/9908e81bbc0ae1a162ade58b0ee53e6c"
+        },
+        "49840083262": {
+          "note": "juste",
+          "tokens_prompt": 7676,
+          "n_appels": 3,
+          "trace_id": "f5355aefaef8872d87b95a5430cdbf62",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/f5355aefaef8872d87b95a5430cdbf62"
+        }
+      }
+    },
+    {
+      "qid": "m07",
+      "question": "Un attaquant en position de hors-jeu prend part au jeu et l’arbitre arrête la partie : quel geste fait-il pour signaler la reprise accordée, et jusqu’à quand garde-t-il ce geste ?",
+      "runs": {
+        "48791250354": {
+          "note": "juste",
+          "tokens_prompt": 16102,
+          "n_appels": 5,
+          "trace_id": "79e318aee5ab57bfa0311cb88dc2faa1",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/79e318aee5ab57bfa0311cb88dc2faa1"
+        },
+        "48514512376": {
+          "note": "juste",
+          "tokens_prompt": 7856,
+          "n_appels": 4,
+          "trace_id": "a2942eaf282a2712ee964a8012e396c6",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/a2942eaf282a2712ee964a8012e396c6"
+        },
+        "49628970257": {
+          "note": "faux",
+          "tokens_prompt": 14177,
+          "n_appels": 5,
+          "trace_id": "b59d9f1bea3efa2e2129cc89b160d82a",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/b59d9f1bea3efa2e2129cc89b160d82a"
+        },
+        "49625494974": {
+          "note": "juste",
+          "tokens_prompt": 11672,
+          "n_appels": 4,
+          "trace_id": "acca314e385d8ac30f5a959f4f0cf2ba",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/acca314e385d8ac30f5a959f4f0cf2ba"
+        },
+        "49840083262": {
+          "note": "partiel",
+          "tokens_prompt": 10689,
+          "n_appels": 4,
+          "trace_id": "a79cfa403df9b9f5c39a5493f2d98c53",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/a79cfa403df9b9f5c39a5493f2d98c53"
+        }
+      }
+    },
+    {
+      "qid": "m08",
+      "question": "Un défenseur tire un coup franc directement dans son propre but sans que personne ne touche le ballon : quelle reprise est accordée à l’adversaire et à quel moment le ballon y est-il en jeu ?",
+      "runs": {
+        "48791250354": {
+          "note": "juste",
+          "tokens_prompt": 8299,
+          "n_appels": 4,
+          "trace_id": "9688c33a4f1147ef1835fabcfb947c16",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/9688c33a4f1147ef1835fabcfb947c16"
+        },
+        "48514512376": {
+          "note": "juste",
+          "tokens_prompt": 8299,
+          "n_appels": 4,
+          "trace_id": "62fb1f7e297346cb10fcd5dc790e2019",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/62fb1f7e297346cb10fcd5dc790e2019"
+        },
+        "49628970257": {
+          "note": "partiel",
+          "tokens_prompt": 5225,
+          "n_appels": 3,
+          "trace_id": "62afa800b2f2533ace069ba5c0e8fca4",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/62afa800b2f2533ace069ba5c0e8fca4"
+        },
+        "49625494974": {
+          "note": "partiel",
+          "tokens_prompt": 2705,
+          "n_appels": 2,
+          "trace_id": "3de5b49a7dd0b06e17027afe73333f83",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/3de5b49a7dd0b06e17027afe73333f83"
+        },
+        "49840083262": {
+          "note": "partiel",
+          "tokens_prompt": 5225,
+          "n_appels": 3,
+          "trace_id": "10ef2f0d649beae1f82cfb1d281a4c12",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/10ef2f0d649beae1f82cfb1d281a4c12"
+        }
+      }
+    },
+    {
+      "qid": "m09",
+      "question": "Un défenseur commence à retenir un attaquant hors de la surface de réparation et continue à l’intérieur : quelle reprise est accordée, et où doivent se tenir les autres joueurs pendant cette reprise ?",
+      "runs": {
+        "48791250354": {
+          "note": "faux",
+          "tokens_prompt": 16734,
+          "n_appels": 5,
+          "trace_id": "d4cf5c39f8886d81a516b5ef5d58768b",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/d4cf5c39f8886d81a516b5ef5d58768b"
+        },
+        "48514512376": {
+          "note": "faux",
+          "tokens_prompt": 12057,
+          "n_appels": 4,
+          "trace_id": "8c9b3f82be82523613dc36e50610924f",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/8c9b3f82be82523613dc36e50610924f"
+        },
+        "49628970257": {
+          "note": "partiel",
+          "tokens_prompt": 4887,
+          "n_appels": 3,
+          "trace_id": "1617788b5a36961c418a5c88400b903a",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/1617788b5a36961c418a5c88400b903a"
+        },
+        "49625494974": {
+          "note": "partiel",
+          "tokens_prompt": 2535,
+          "n_appels": 2,
+          "trace_id": "7f5dd6f0f9a3fd48009d60344dbadfd4",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/7f5dd6f0f9a3fd48009d60344dbadfd4"
+        },
+        "49840083262": {
+          "note": "partiel",
+          "tokens_prompt": 4887,
+          "n_appels": 3,
+          "trace_id": "e9711b28cfe8674ff860398b8c24d94d",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/e9711b28cfe8674ff860398b8c24d94d"
+        }
+      }
+    },
+    {
+      "qid": "m10",
+      "question": "Un gardien lâche le ballon des mains dans sa surface de but puis le reprend aussitôt des mains avant qu’un autre joueur ne le touche : quelle reprise est accordée et où exactement doit-elle être exécutée ?",
+      "runs": {
+        "48791250354": {
+          "note": "faux",
+          "tokens_prompt": 14684,
+          "n_appels": 5,
+          "trace_id": "9bcefe18b6787f92e5dee9f3a24eb6ab",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/9bcefe18b6787f92e5dee9f3a24eb6ab"
+        },
+        "48514512376": {
+          "note": "faux",
+          "tokens_prompt": 10676,
+          "n_appels": 4,
+          "trace_id": "1230faf73a37cc2ee6481dff1afb7127",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/1230faf73a37cc2ee6481dff1afb7127"
+        },
+        "49628970257": {
+          "note": "faux",
+          "tokens_prompt": 14650,
+          "n_appels": 5,
+          "trace_id": "a0f7a2f03fe61de58c7931b87667a417",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/a0f7a2f03fe61de58c7931b87667a417"
+        },
+        "49625494974": {
+          "note": "faux",
+          "tokens_prompt": 11653,
+          "n_appels": 4,
+          "trace_id": "7aae7505c21a6e91aabea6ff90f7861d",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/7aae7505c21a6e91aabea6ff90f7861d"
+        },
+        "49840083262": {
+          "note": "faux",
+          "tokens_prompt": 10255,
+          "n_appels": 4,
+          "trace_id": "07e3853b87788e730cbb6c93ec656406",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/07e3853b87788e730cbb6c93ec656406"
+        }
+      }
+    },
+    {
+      "qid": "m11",
+      "question": "Quelle reprise sanctionne un gardien qui garde le ballon en main plus de huit secondes, et quelle reprise est accordée si un coup de pied de but n’est pas exécuté avant la fin du décompte de cinq secondes ?",
+      "runs": {
+        "48791250354": {
+          "note": "juste",
+          "tokens_prompt": 14455,
+          "n_appels": 5,
+          "trace_id": "942308c84f65bfa4ef5d59a9b16f81cb",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/942308c84f65bfa4ef5d59a9b16f81cb"
+        },
+        "48514512376": {
+          "note": "juste",
+          "tokens_prompt": 10161,
+          "n_appels": 4,
+          "trace_id": "4ab05dee5a4d7b1c701083eea1375e4a",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/4ab05dee5a4d7b1c701083eea1375e4a"
+        },
+        "49628970257": {
+          "note": "juste",
+          "tokens_prompt": 10098,
+          "n_appels": 4,
+          "trace_id": "851d3e7604251877b28fc54ac7f15a6b",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/851d3e7604251877b28fc54ac7f15a6b"
+        },
+        "49625494974": {
+          "note": "juste",
+          "tokens_prompt": 6416,
+          "n_appels": 3,
+          "trace_id": "63a2169057880f1c918e7e1fa4b22e02",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/63a2169057880f1c918e7e1fa4b22e02"
+        },
+        "49840083262": {
+          "note": "juste",
+          "tokens_prompt": 6371,
+          "n_appels": 3,
+          "trace_id": "bbe549075479a74c22c3b5617b33579a",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/bbe549075479a74c22c3b5617b33579a"
+        }
+      }
+    },
+    {
+      "qid": "m12",
+      "question": "Comment l’arbitre matérialise-t-il les cinq dernières secondes des huit secondes du gardien, et dans quelle surface de coin le corner sanctionnant cette infraction est-il placé ?",
+      "runs": {
+        "48791250354": {
+          "note": "partiel",
+          "tokens_prompt": 5895,
+          "n_appels": 3,
+          "trace_id": "e0bc0845245ce36f683fbbd60ca24843",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/e0bc0845245ce36f683fbbd60ca24843"
+        },
+        "48514512376": {
+          "note": "partiel",
+          "tokens_prompt": 5448,
+          "n_appels": 3,
+          "trace_id": "c35b84110e865155a074d02d2b68d805",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/c35b84110e865155a074d02d2b68d805"
+        },
+        "49628970257": {
+          "note": "partiel",
+          "tokens_prompt": 10252,
+          "n_appels": 4,
+          "trace_id": "f9f697ee1c8391e9d87ac51132a4333c",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/f9f697ee1c8391e9d87ac51132a4333c"
+        },
+        "49625494974": {
+          "note": "partiel",
+          "tokens_prompt": 6495,
+          "n_appels": 3,
+          "trace_id": "6529639a4d46f8124f2da408bceaaff6",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/6529639a4d46f8124f2da408bceaaff6"
+        },
+        "49840083262": {
+          "note": "partiel",
+          "tokens_prompt": 6449,
+          "n_appels": 3,
+          "trace_id": "60323a7d4c442a072fcd5ffe61203e70",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/60323a7d4c442a072fcd5ffe61203e70"
+        }
+      }
+    },
+    {
+      "qid": "m13",
+      "question": "Un défenseur retient un attaquant dans sa surface de réparation pour détruire une occasion manifeste : quelle sanction disciplinaire encourt-il si le jeu est arrêté, et qu’en est-il en 2026/27 si l’avantage mène à un but ?",
+      "runs": {
+        "48791250354": {
+          "note": "partiel",
+          "tokens_prompt": 4832,
+          "n_appels": 3,
+          "trace_id": "4049b0c1582896e84ebe667ad2f8ffb6",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/4049b0c1582896e84ebe667ad2f8ffb6"
+        },
+        "48514512376": {
+          "note": "faux",
+          "tokens_prompt": 12445,
+          "n_appels": 5,
+          "trace_id": "d997fbecb6fcc81124255be5084c2550",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/d997fbecb6fcc81124255be5084c2550"
+        },
+        "49628970257": {
+          "note": "partiel",
+          "tokens_prompt": 4870,
+          "n_appels": 3,
+          "trace_id": "045f4422728014030aecedfcaadd508b",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/045f4422728014030aecedfcaadd508b"
+        },
+        "49625494974": {
+          "note": "partiel",
+          "tokens_prompt": 2536,
+          "n_appels": 2,
+          "trace_id": "1efcd9fce09fbe44de2dc1d35e7acd51",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/1efcd9fce09fbe44de2dc1d35e7acd51"
+        },
+        "49840083262": {
+          "note": "partiel",
+          "tokens_prompt": 4870,
+          "n_appels": 3,
+          "trace_id": "d18524248df1392416fc4da549e578af",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/d18524248df1392416fc4da549e578af"
+        }
+      }
+    },
+    {
+      "qid": "m14",
+      "question": "Un attaquant est blessé par un tacle effectué sans se soucier du danger qu’il lui fait courir : quelle sanction disciplinaire reçoit le fautif, et le blessé peut-il rester sur le terrain pour être soigné selon la modification 2026/27 ?",
+      "runs": {
+        "48791250354": {
+          "note": "juste",
+          "tokens_prompt": 5683,
+          "n_appels": 3,
+          "trace_id": "a3228636bc074383e7052141a3781735",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/a3228636bc074383e7052141a3781735"
+        },
+        "48514512376": {
+          "note": "juste",
+          "tokens_prompt": 5269,
+          "n_appels": 3,
+          "trace_id": "fe2f49180f783d38f5f3083ba18c6505",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/fe2f49180f783d38f5f3083ba18c6505"
+        },
+        "49628970257": {
+          "note": "juste",
+          "tokens_prompt": 5685,
+          "n_appels": 3,
+          "trace_id": "1f7bd99b752ea898c614c58fa5c8d2c5",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/1f7bd99b752ea898c614c58fa5c8d2c5"
+        },
+        "49625494974": {
+          "note": "juste",
+          "tokens_prompt": 2944,
+          "n_appels": 2,
+          "trace_id": "a8e7d3b0b48e46f5166c44e83aa6c98d",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/a8e7d3b0b48e46f5166c44e83aa6c98d"
+        },
+        "49840083262": {
+          "note": "juste",
+          "tokens_prompt": 5685,
+          "n_appels": 3,
+          "trace_id": "e6683942c646b1cb6dfcaae92635944b",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/e6683942c646b1cb6dfcaae92635944b"
+        }
+      }
+    },
+    {
+      "qid": "m15",
+      "question": "Lors d’un penalty, le tireur talonne le ballon vers l’arrière : par quelle reprise le jeu repart-il pour la défense et où les attaquants doivent-ils se placer avant la mise en jeu ?",
+      "runs": {
+        "48791250354": {
+          "note": "juste",
+          "tokens_prompt": 15041,
+          "n_appels": 5,
+          "trace_id": "c9e9aa6e770d22fafdc2cf3988a72f44",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/c9e9aa6e770d22fafdc2cf3988a72f44"
+        },
+        "48514512376": {
+          "note": "juste",
+          "tokens_prompt": 9260,
+          "n_appels": 4,
+          "trace_id": "bb3c12832a31c449f3b0ec231efae88f",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/bb3c12832a31c449f3b0ec231efae88f"
+        },
+        "49628970257": {
+          "note": "juste",
+          "tokens_prompt": 10038,
+          "n_appels": 4,
+          "trace_id": "d108723c7e44cdb02692625d04858fff",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/d108723c7e44cdb02692625d04858fff"
+        },
+        "49625494974": {
+          "note": "juste",
+          "tokens_prompt": 6823,
+          "n_appels": 3,
+          "trace_id": "37e25dd0891a89eca9c10d9ce3791de1",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/37e25dd0891a89eca9c10d9ce3791de1"
+        },
+        "49840083262": {
+          "note": "juste",
+          "tokens_prompt": 11018,
+          "n_appels": 4,
+          "trace_id": "3716b69d47cdf6d5954b71d78de2501f",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/3716b69d47cdf6d5954b71d78de2501f"
+        }
+      }
+    },
+    {
+      "qid": "m16",
+      "question": "Que décide l’arbitre lorsqu’un exécutant projette volontairement et sans violence le ballon sur un adversaire pour le rejouer sur coup franc, puis sur rentrée de touche ?",
+      "runs": {
+        "48791250354": {
+          "note": "juste",
+          "tokens_prompt": 5750,
+          "n_appels": 3,
+          "trace_id": "65244a14b00d6641dfaccb3bf713dc92",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/65244a14b00d6641dfaccb3bf713dc92"
+        },
+        "48514512376": {
+          "note": "juste",
+          "tokens_prompt": 5750,
+          "n_appels": 3,
+          "trace_id": "e797ac318094604aa339a7aba0795059",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/e797ac318094604aa339a7aba0795059"
+        },
+        "49628970257": {
+          "note": "juste",
+          "tokens_prompt": 12760,
+          "n_appels": 4,
+          "trace_id": "3096c358fefbc77f7eca209b1c92ba31",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/3096c358fefbc77f7eca209b1c92ba31"
+        },
+        "49625494974": {
+          "note": "partiel",
+          "tokens_prompt": 3006,
+          "n_appels": 2,
+          "trace_id": "bc1e3ceb7a9af193e69020dea1a97850",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/bc1e3ceb7a9af193e69020dea1a97850"
+        },
+        "49840083262": {
+          "note": "juste",
+          "tokens_prompt": 7915,
+          "n_appels": 3,
+          "trace_id": "dcbc336a9d2904f87e906b98a5d4074d",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/dcbc336a9d2904f87e906b98a5d4074d"
+        }
+      }
+    },
+    {
+      "qid": "m17",
+      "question": "Que décide l’arbitre si un adversaire entre dans la surface et touche le ballon avant sa mise en jeu sur un coup franc défensif, et à quel moment le ballon est-il en jeu sur un coup de pied de but ?",
+      "runs": {
+        "48791250354": {
+          "note": "juste",
+          "tokens_prompt": 4864,
+          "n_appels": 3,
+          "trace_id": "fa8f172580a16363b132cac0925a3c29",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/fa8f172580a16363b132cac0925a3c29"
+        },
+        "48514512376": {
+          "note": "juste",
+          "tokens_prompt": 4864,
+          "n_appels": 3,
+          "trace_id": "4198d316acbc89b834fee6c3bba39952",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/4198d316acbc89b834fee6c3bba39952"
+        },
+        "49628970257": {
+          "note": "juste",
+          "tokens_prompt": 10211,
+          "n_appels": 4,
+          "trace_id": "f7f96d305b16cb5aa409d7d76b726eda",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/f7f96d305b16cb5aa409d7d76b726eda"
+        },
+        "49625494974": {
+          "note": "juste",
+          "tokens_prompt": 5892,
+          "n_appels": 3,
+          "trace_id": "ccf3f38a4f6e911b3cf2bf2294ac5ec8",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/ccf3f38a4f6e911b3cf2bf2294ac5ec8"
+        },
+        "49840083262": {
+          "note": "juste",
+          "tokens_prompt": 6290,
+          "n_appels": 3,
+          "trace_id": "385440093faab3a191b44729991c6a01",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/385440093faab3a191b44729991c6a01"
+        }
+      }
+    },
+    {
+      "qid": "m18",
+      "question": "Sur une rentrée de touche, le ballon entre directement dans le propre but de l’exécutant : quelle reprise est accordée et à quelle distance minimale les adversaires de l’exécutant de cette reprise doivent-ils se tenir ?",
+      "runs": {
+        "48791250354": {
+          "note": "faux",
+          "tokens_prompt": 4912,
+          "n_appels": 3,
+          "trace_id": "7657a984731d388961e7af375044b6b6",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/7657a984731d388961e7af375044b6b6"
+        },
+        "48514512376": {
+          "note": "faux",
+          "tokens_prompt": 3517,
+          "n_appels": 3,
+          "trace_id": "445583a31bd119d322361cc10403a86c",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/445583a31bd119d322361cc10403a86c"
+        },
+        "49628970257": {
+          "note": "partiel",
+          "tokens_prompt": 4962,
+          "n_appels": 3,
+          "trace_id": "9bd78ecaf4952078b9b489fac4b2f62e",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/9bd78ecaf4952078b9b489fac4b2f62e"
+        },
+        "49625494974": {
+          "note": "partiel",
+          "tokens_prompt": 2577,
+          "n_appels": 2,
+          "trace_id": "de081fda26f3db1c4c2dbc1a7f65bb5c",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/de081fda26f3db1c4c2dbc1a7f65bb5c"
+        },
+        "49840083262": {
+          "note": "partiel",
+          "tokens_prompt": 4962,
+          "n_appels": 3,
+          "trace_id": "6dde770d80783619efb46df5f1cbc527",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/6dde770d80783619efb46df5f1cbc527"
+        }
+      }
+    },
+    {
+      "qid": "m19",
+      "question": "Où s’exécute un coup franc indirect offensif accordé dans la surface de but adverse, et la modification 2026/27 de la Loi 5 permet-elle d’appliquer l’avantage après une reprise incorrecte ?",
+      "runs": {
+        "48791250354": {
+          "note": "juste",
+          "tokens_prompt": 11051,
+          "n_appels": 4,
+          "trace_id": "4a78fea43565b8a8cd8e19d66e92ed95",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/4a78fea43565b8a8cd8e19d66e92ed95"
+        },
+        "48514512376": {
+          "note": "juste",
+          "tokens_prompt": 11051,
+          "n_appels": 4,
+          "trace_id": "6ba8c8095fc50142ec48afbfe1e1b6cb",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/6ba8c8095fc50142ec48afbfe1e1b6cb"
+        },
+        "49628970257": {
+          "note": "juste",
+          "tokens_prompt": 11051,
+          "n_appels": 4,
+          "trace_id": "2a96ca495551b6037eef10c39df3c1b0",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/2a96ca495551b6037eef10c39df3c1b0"
+        },
+        "49625494974": {
+          "note": "partiel",
+          "tokens_prompt": 2271,
+          "n_appels": 2,
+          "trace_id": "5410eed044e1b946c16dae0d67efe7c3",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/5410eed044e1b946c16dae0d67efe7c3"
+        },
+        "49840083262": {
+          "note": "juste",
+          "tokens_prompt": 6693,
+          "n_appels": 3,
+          "trace_id": "54a73b19d72b2eb885216d08e8bbf9d8",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/54a73b19d72b2eb885216d08e8bbf9d8"
+        }
+      }
+    },
+    {
+      "qid": "m20",
+      "question": "Comment le ballon doit-il être placé sur un penalty, et quelle position doivent avoir les pieds de l’exécutant lors d’une rentrée de touche ?",
+      "runs": {
+        "48791250354": {
+          "note": "juste",
+          "tokens_prompt": 11348,
+          "n_appels": 4,
+          "trace_id": "57c8575702954f87ad98fe8a035adedd",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/57c8575702954f87ad98fe8a035adedd"
+        },
+        "48514512376": {
+          "note": "juste",
+          "tokens_prompt": 11348,
+          "n_appels": 4,
+          "trace_id": "d7f5040a0847d13e6eb56aba85afa0ca",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/d7f5040a0847d13e6eb56aba85afa0ca"
+        },
+        "49628970257": {
+          "note": "juste",
+          "tokens_prompt": 11372,
+          "n_appels": 4,
+          "trace_id": "59528812618830c0662c39944b728ad5",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/59528812618830c0662c39944b728ad5"
+        },
+        "49625494974": {
+          "note": "partiel",
+          "tokens_prompt": 2966,
+          "n_appels": 2,
+          "trace_id": "fcccc632a3260dd77fd24ee27a0eb687",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/fcccc632a3260dd77fd24ee27a0eb687"
+        },
+        "49840083262": {
+          "note": "juste",
+          "tokens_prompt": 7201,
+          "n_appels": 3,
+          "trace_id": "6ad34f812171555872ea32349031f7c9",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/6ad34f812171555872ea32349031f7c9"
+        }
+      }
+    },
+    {
+      "qid": "m21",
+      "question": "Quelle position le pied du gardien doit-il avoir au moment du tir d’un penalty, et où doivent se tenir les adversaires jusqu’à la mise en jeu d’un coup de pied de but ?",
+      "runs": {
+        "48791250354": {
+          "note": "juste",
+          "tokens_prompt": 10883,
+          "n_appels": 4,
+          "trace_id": "4132c0f0b62132b99058fe251e0cc132",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/4132c0f0b62132b99058fe251e0cc132"
+        },
+        "48514512376": {
+          "note": "juste",
+          "tokens_prompt": 11404,
+          "n_appels": 4,
+          "trace_id": "18882f6411b45d65bfb3248971da1a14",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/18882f6411b45d65bfb3248971da1a14"
+        },
+        "49628970257": {
+          "note": "partiel",
+          "tokens_prompt": 4832,
+          "n_appels": 3,
+          "trace_id": "da51334046029f4ccc418d2f999ff16c",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/da51334046029f4ccc418d2f999ff16c"
+        },
+        "49625494974": {
+          "note": "partiel",
+          "tokens_prompt": 2509,
+          "n_appels": 2,
+          "trace_id": "3b7520583d4d4b2bb0eb1b63bd22878f",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/3b7520583d4d4b2bb0eb1b63bd22878f"
+        },
+        "49840083262": {
+          "note": "partiel",
+          "tokens_prompt": 4832,
+          "n_appels": 3,
+          "trace_id": "d9b29929476d7ceec6471e0f1e523d07",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/d9b29929476d7ceec6471e0f1e523d07"
+        }
+      }
+    },
+    {
+      "qid": "m22",
+      "question": "Quelle sanction reçoit le gardien dont l’infraction fait retirer un penalty puis s’il récidive, et quelle sanction s’applique si le tireur d’un corner retouche le ballon de la main ?",
+      "runs": {
+        "48791250354": {
+          "note": "partiel",
+          "tokens_prompt": 8996,
+          "n_appels": 4,
+          "trace_id": "a61eb3ffb9f8c67d629f717774799b34",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/a61eb3ffb9f8c67d629f717774799b34"
+        },
+        "48514512376": {
+          "note": "partiel",
+          "tokens_prompt": 8494,
+          "n_appels": 4,
+          "trace_id": "04e9bc45f4902138103e77d49c357ea8",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/04e9bc45f4902138103e77d49c357ea8"
+        },
+        "49628970257": {
+          "note": "juste",
+          "tokens_prompt": 12311,
+          "n_appels": 4,
+          "trace_id": "8357b861d578057eb06c6dd9488525dc",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/8357b861d578057eb06c6dd9488525dc"
+        },
+        "49625494974": {
+          "note": "juste",
+          "tokens_prompt": 6665,
+          "n_appels": 3,
+          "trace_id": "e3b5acf5e067ccd302131fcc9e4a9b42",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/e3b5acf5e067ccd302131fcc9e4a9b42"
+        },
+        "49840083262": {
+          "note": "juste",
+          "tokens_prompt": 7541,
+          "n_appels": 3,
+          "trace_id": "14ff923bfe543cd98f8ff2816f9fdf54",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/14ff923bfe543cd98f8ff2816f9fdf54"
+        }
+      }
+    },
+    {
+      "qid": "m23",
+      "question": "En cas de double contact accidentel des deux pieds par le tireur, quelle décision diffère entre un penalty manqué (Loi 14) et un tir au but manqué selon la modification 2026/27 (Loi 10) ?",
+      "runs": {
+        "48791250354": {
+          "note": "partiel",
+          "tokens_prompt": 9239,
+          "n_appels": 4,
+          "trace_id": "71510364ca8414e31bebbfbde28d682f",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/71510364ca8414e31bebbfbde28d682f"
+        },
+        "48514512376": {
+          "note": "partiel",
+          "tokens_prompt": 9239,
+          "n_appels": 4,
+          "trace_id": "20e6fcc6db3497274699bdf8f3eb35c4",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/20e6fcc6db3497274699bdf8f3eb35c4"
+        },
+        "49628970257": {
+          "note": "juste",
+          "tokens_prompt": 9239,
+          "n_appels": 4,
+          "trace_id": "263e82995bb9a8e7cb19edefb70ad5f2",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/263e82995bb9a8e7cb19edefb70ad5f2"
+        },
+        "49625494974": {
+          "note": "juste",
+          "tokens_prompt": 5973,
+          "n_appels": 3,
+          "trace_id": "e0896949533351a465d31a3c4c96d3b0",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/e0896949533351a465d31a3c4c96d3b0"
+        },
+        "49840083262": {
+          "note": "juste",
+          "tokens_prompt": 5929,
+          "n_appels": 3,
+          "trace_id": "4ccde05b2168ca3c9622438c86750e41",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/4ccde05b2168ca3c9622438c86750e41"
+        }
+      }
+    },
+    {
+      "qid": "m24",
+      "question": "Ballon en jeu hors de la surface, un joueur resté sur le terrain commet une faute contre un agent extérieur : par quelle reprise le jeu repart-il et à quelle équipe est-elle attribuée selon la modification 2026/27 ?",
+      "runs": {
+        "48791250354": {
+          "note": "faux",
+          "tokens_prompt": 15579,
+          "n_appels": 5,
+          "trace_id": "f1f98f49b1ee0f8201012f28e93b6fcc",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/f1f98f49b1ee0f8201012f28e93b6fcc"
+        },
+        "48514512376": {
+          "note": "faux",
+          "tokens_prompt": 10367,
+          "n_appels": 4,
+          "trace_id": "f1fc6fa7d9eea67f72b70d673a57c0cc",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/f1fc6fa7d9eea67f72b70d673a57c0cc"
+        },
+        "49628970257": {
+          "note": "faux",
+          "tokens_prompt": 15435,
+          "n_appels": 5,
+          "trace_id": "303a2f0d4e6784ebc0f475b4eb6d551a",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/303a2f0d4e6784ebc0f475b4eb6d551a"
+        },
+        "49625494974": {
+          "note": "faux",
+          "tokens_prompt": 10889,
+          "n_appels": 4,
+          "trace_id": "d726279b4aa47ac21fda998e583b68f0",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/d726279b4aa47ac21fda998e583b68f0"
+        },
+        "49840083262": {
+          "note": "faux",
+          "tokens_prompt": 11292,
+          "n_appels": 4,
+          "trace_id": "054eb4597b46e9bd3cfc35b53aeedd31",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/054eb4597b46e9bd3cfc35b53aeedd31"
+        }
+      }
+    },
+    {
+      "qid": "m25",
+      "question": "Un gardien laisse expirer le décompte de cinq secondes sur un coup de pied de but : quelle reprise est accordée à l’adversaire et un attaquant qui reçoit directement le ballon sur cette reprise peut-il être signalé hors-jeu ?",
+      "runs": {
+        "48791250354": {
+          "note": "partiel",
+          "tokens_prompt": 9307,
+          "n_appels": 4,
+          "trace_id": "d44cfbd3a80cbd9fd9cf273d5a85a9c8",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/d44cfbd3a80cbd9fd9cf273d5a85a9c8"
+        },
+        "48514512376": {
+          "note": "faux",
+          "tokens_prompt": 3287,
+          "n_appels": 3,
+          "trace_id": "ec52e0087b8a1e424c59d20079ee1e88",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/ec52e0087b8a1e424c59d20079ee1e88"
+        },
+        "49628970257": {
+          "note": "partiel",
+          "tokens_prompt": 14693,
+          "n_appels": 5,
+          "trace_id": "d2cbee146cbd0032f58e1a5dab640b74",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/d2cbee146cbd0032f58e1a5dab640b74"
+        },
+        "49625494974": {
+          "note": "faux",
+          "tokens_prompt": 10043,
+          "n_appels": 4,
+          "trace_id": "ef06717d71bd1a8e2316a350a9f46966",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/ef06717d71bd1a8e2316a350a9f46966"
+        },
+        "49840083262": {
+          "note": "faux",
+          "tokens_prompt": 9998,
+          "n_appels": 4,
+          "trace_id": "3b151608bd16d37bee0db078d1ab5729",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/3b151608bd16d37bee0db078d1ab5729"
+        }
+      }
+    },
+    {
+      "qid": "m26",
+      "question": "Quelles sanctions frappent un adversaire qui gêne abusivement l’exécutant d’une rentrée de touche déjà jouée, et que décide l’arbitre pour toute autre infraction non listée sur un corner ?",
+      "runs": {
+        "48791250354": {
+          "note": "juste",
+          "tokens_prompt": 12129,
+          "n_appels": 4,
+          "trace_id": "45301fdddbcebf1e9f1482671272fe9f",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/45301fdddbcebf1e9f1482671272fe9f"
+        },
+        "48514512376": {
+          "note": "juste",
+          "tokens_prompt": 12129,
+          "n_appels": 4,
+          "trace_id": "e9944d0c748ee58d4fed79c8b8f3d21f",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/e9944d0c748ee58d4fed79c8b8f3d21f"
+        },
+        "49628970257": {
+          "note": "partiel",
+          "tokens_prompt": 18584,
+          "n_appels": 5,
+          "trace_id": "8996c1cbba5cf10684a4ad725f77afc3",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/8996c1cbba5cf10684a4ad725f77afc3"
+        },
+        "49625494974": {
+          "note": "partiel",
+          "tokens_prompt": 8176,
+          "n_appels": 3,
+          "trace_id": "157196376dca7c1e9fae254964cccefc",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/157196376dca7c1e9fae254964cccefc"
+        },
+        "49840083262": {
+          "note": "partiel",
+          "tokens_prompt": 13399,
+          "n_appels": 4,
+          "trace_id": "1891672d9c39ddee22cebbeed57d4a3d",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/1891672d9c39ddee22cebbeed57d4a3d"
+        }
+      }
+    },
+    {
+      "qid": "m27",
+      "question": "Sur une rentrée de touche, le ballon entre directement dans le but adverse sans toucher personne : quelle reprise est accordée et où doivent se tenir les adversaires de l’exécutant de cette reprise jusqu’à ce que le ballon soit en jeu ?",
+      "runs": {
+        "48791250354": {
+          "note": "faux",
+          "tokens_prompt": 4922,
+          "n_appels": 3,
+          "trace_id": "72b5a741cf68f4b919786e83e983206d",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/72b5a741cf68f4b919786e83e983206d"
+        },
+        "48514512376": {
+          "note": "faux",
+          "tokens_prompt": 3068,
+          "n_appels": 3,
+          "trace_id": "8f66306776c7ea926e4302e282e5cb9c",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/8f66306776c7ea926e4302e282e5cb9c"
+        },
+        "49628970257": {
+          "note": "faux",
+          "tokens_prompt": 4922,
+          "n_appels": 3,
+          "trace_id": "09703d26a3c1db09ab9ab35446054f4c",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/09703d26a3c1db09ab9ab35446054f4c"
+        },
+        "49625494974": {
+          "note": "faux",
+          "tokens_prompt": 2558,
+          "n_appels": 2,
+          "trace_id": "2b31dad685773d206e36c541941bbe28",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/2b31dad685773d206e36c541941bbe28"
+        },
+        "49840083262": {
+          "note": "faux",
+          "tokens_prompt": 4922,
+          "n_appels": 3,
+          "trace_id": "591a3ec3cc48effe38ca825fcd0ef837",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/591a3ec3cc48effe38ca825fcd0ef837"
+        }
+      }
+    },
+    {
+      "qid": "m28",
+      "question": "Peut-on marquer sans autre touche contre l’adversaire depuis un coup de pied de but, et quelle reprise est accordée si un corner entre directement dans le but de son propre exécutant ?",
+      "runs": {
+        "48791250354": {
+          "note": "juste",
+          "tokens_prompt": 5481,
+          "n_appels": 3,
+          "trace_id": "0434bb9659de7adf0a8435ab912c0e88",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/0434bb9659de7adf0a8435ab912c0e88"
+        },
+        "48514512376": {
+          "note": "juste",
+          "tokens_prompt": 5038,
+          "n_appels": 3,
+          "trace_id": "6337504bedc1df828c27d1161e7e2430",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/6337504bedc1df828c27d1161e7e2430"
+        },
+        "49628970257": {
+          "note": "juste",
+          "tokens_prompt": 5479,
+          "n_appels": 3,
+          "trace_id": "babd2c9f62d545ff98f623e8d348422f",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/babd2c9f62d545ff98f623e8d348422f"
+        },
+        "49625494974": {
+          "note": "juste",
+          "tokens_prompt": 2831,
+          "n_appels": 2,
+          "trace_id": "03b6c65b3747347ca115b31894dbff4d",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/03b6c65b3747347ca115b31894dbff4d"
+        },
+        "49840083262": {
+          "note": "juste",
+          "tokens_prompt": 5479,
+          "n_appels": 3,
+          "trace_id": "66ffe24de111610cdf59d2fcb80af4b4",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/66ffe24de111610cdf59d2fcb80af4b4"
+        }
+      }
+    },
+    {
+      "qid": "m29",
+      "question": "Un défenseur botte un coup de pied de but directement dans son propre but sans qu’aucun autre joueur ne touche le ballon : quelle reprise est accordée à l’adversaire et peut-on retirer le drapeau avant de l’exécuter ?",
+      "runs": {
+        "48791250354": {
+          "note": "partiel",
+          "tokens_prompt": 4588,
+          "n_appels": 3,
+          "trace_id": "bbddf8c3bce57ca57382661646ecb13b",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/bbddf8c3bce57ca57382661646ecb13b"
+        },
+        "48514512376": {
+          "note": "partiel",
+          "tokens_prompt": 4086,
+          "n_appels": 3,
+          "trace_id": "3f377d30dde84fde57a402781a204732",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/3f377d30dde84fde57a402781a204732"
+        },
+        "49628970257": {
+          "note": "partiel",
+          "tokens_prompt": 4468,
+          "n_appels": 3,
+          "trace_id": "4831b1c78dd50b109f312d8e952f9f93",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/4831b1c78dd50b109f312d8e952f9f93"
+        },
+        "49625494974": {
+          "note": "partiel",
+          "tokens_prompt": 2332,
+          "n_appels": 2,
+          "trace_id": "257bd4985629b8e1f805ac55d743895e",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/257bd4985629b8e1f805ac55d743895e"
+        },
+        "49840083262": {
+          "note": "partiel",
+          "tokens_prompt": 4468,
+          "n_appels": 3,
+          "trace_id": "fa234b8c525b5bda7c05faa2b7a71e0a",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/fa234b8c525b5bda7c05faa2b7a71e0a"
+        }
+      }
+    },
+    {
+      "qid": "m30",
+      "question": "Comment le ballon doit-il être joué sur un corner, et à quelle condition un corner accordé à tort peut-il être analysé en vidéo selon la modification 2026/27 ?",
+      "runs": {
+        "48791250354": {
+          "note": "juste",
+          "tokens_prompt": 10977,
+          "n_appels": 4,
+          "trace_id": "3c92607d814ecb5556be9b6983b1442a",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/3c92607d814ecb5556be9b6983b1442a"
+        },
+        "48514512376": {
+          "note": "juste",
+          "tokens_prompt": 10071,
+          "n_appels": 4,
+          "trace_id": "7c2833ae44ea7a54b01f70f6c082425d",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/7c2833ae44ea7a54b01f70f6c082425d"
+        },
+        "49628970257": {
+          "note": "juste",
+          "tokens_prompt": 5814,
+          "n_appels": 3,
+          "trace_id": "bfb8412c432793eebe8d2636033494e3",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/bfb8412c432793eebe8d2636033494e3"
+        },
+        "49625494974": {
+          "note": "juste",
+          "tokens_prompt": 2999,
+          "n_appels": 2,
+          "trace_id": "ecdbda5778d923799767e502873c5b1c",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/ecdbda5778d923799767e502873c5b1c"
+        },
+        "49840083262": {
+          "note": "juste",
+          "tokens_prompt": 5814,
+          "n_appels": 3,
+          "trace_id": "707323ca31df70e60c915c06b3d4432e",
+          "trace_url": "https://cloud.langfuse.com/project/cmxsx6ceh00zfad0ktkh16tu7/traces/707323ca31df70e60c915c06b3d4432e"
+        }
+      }
+    }
+  ],
+  "chunks": {
+    "retraits": [
+      {
+        "qid": "m02",
+        "chunk_id": "fixed-1600-0004",
+        "statut": "utile",
+        "tokens": 409
+      },
+      {
+        "qid": "m02",
+        "chunk_id": "fixed-1600-0005",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m02",
+        "chunk_id": "fixed-1600-0050",
+        "statut": "neutre",
+        "tokens": 403
+      },
+      {
+        "qid": "m02",
+        "chunk_id": "fixed-1600-0021",
+        "statut": "neutre",
+        "tokens": 411
+      },
+      {
+        "qid": "m02",
+        "chunk_id": "fixed-1600-0030",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m02",
+        "chunk_id": "fixed-1600-0034",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m02",
+        "chunk_id": "fixed-1600-0023",
+        "statut": "utile",
+        "tokens": 410
+      },
+      {
+        "qid": "m02",
+        "chunk_id": "fixed-1600-0022",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m02",
+        "chunk_id": "fixed-1600-0037",
+        "statut": "neutre",
+        "tokens": 194
+      },
+      {
+        "qid": "m03",
+        "chunk_id": "fixed-1600-0005",
+        "statut": "utile",
+        "tokens": 410
+      },
+      {
+        "qid": "m03",
+        "chunk_id": "fixed-1600-0004",
+        "statut": "neutre",
+        "tokens": 408
+      },
+      {
+        "qid": "m03",
+        "chunk_id": "fixed-1600-0003",
+        "statut": "utile",
+        "tokens": 409
+      },
+      {
+        "qid": "m03",
+        "chunk_id": "fixed-1600-0046",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m03",
+        "chunk_id": "fixed-1600-0012",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m04",
+        "chunk_id": "fixed-1600-0004",
+        "statut": "utile",
+        "tokens": 409
+      },
+      {
+        "qid": "m04",
+        "chunk_id": "fixed-1600-0001",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m04",
+        "chunk_id": "fixed-1600-0003",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m04",
+        "chunk_id": "fixed-1600-0002",
+        "statut": "neutre",
+        "tokens": 411
+      },
+      {
+        "qid": "m04",
+        "chunk_id": "fixed-1600-0005",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m04",
+        "chunk_id": "fixed-1600-0016",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m05",
+        "chunk_id": "fixed-1600-0002",
+        "statut": "utile",
+        "tokens": 411
+      },
+      {
+        "qid": "m05",
+        "chunk_id": "fixed-1600-0004",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m05",
+        "chunk_id": "fixed-1600-0009",
+        "statut": "neutre",
+        "tokens": 411
+      },
+      {
+        "qid": "m05",
+        "chunk_id": "fixed-1600-0001",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m05",
+        "chunk_id": "fixed-1600-0036",
+        "statut": "utile",
+        "tokens": 410
+      },
+      {
+        "qid": "m06",
+        "chunk_id": "fixed-1600-0054",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m06",
+        "chunk_id": "fixed-1600-0041",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m06",
+        "chunk_id": "fixed-1600-0040",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m06",
+        "chunk_id": "fixed-1600-0038",
+        "statut": "utile",
+        "tokens": 411
+      },
+      {
+        "qid": "m06",
+        "chunk_id": "fixed-1600-0055",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m06",
+        "chunk_id": "fixed-1600-0032",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m06",
+        "chunk_id": "fixed-1600-0007",
+        "statut": "neutre",
+        "tokens": 407
+      },
+      {
+        "qid": "m06",
+        "chunk_id": "fixed-1600-0033",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m06",
+        "chunk_id": "fixed-1600-0001",
+        "statut": "utile",
+        "tokens": 410
+      },
+      {
+        "qid": "m06",
+        "chunk_id": "fixed-1600-0030",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m07",
+        "chunk_id": "fixed-1600-0022",
+        "statut": "utile",
+        "tokens": 409
+      },
+      {
+        "qid": "m07",
+        "chunk_id": "fixed-1600-0054",
+        "statut": "utile",
+        "tokens": 409
+      },
+      {
+        "qid": "m07",
+        "chunk_id": "fixed-1600-0030",
+        "statut": "utile",
+        "tokens": 409
+      },
+      {
+        "qid": "m07",
+        "chunk_id": "fixed-1600-0025",
+        "statut": "utile",
+        "tokens": 411
+      },
+      {
+        "qid": "m07",
+        "chunk_id": "fixed-1600-0033",
+        "statut": "utile",
+        "tokens": 410
+      },
+      {
+        "qid": "m07",
+        "chunk_id": "fixed-1600-0001",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m07",
+        "chunk_id": "fixed-1600-0005",
+        "statut": "utile",
+        "tokens": 410
+      },
+      {
+        "qid": "m07",
+        "chunk_id": "fixed-1600-0023",
+        "statut": "utile",
+        "tokens": 410
+      },
+      {
+        "qid": "m08",
+        "chunk_id": "fixed-1600-0023",
+        "statut": "utile",
+        "tokens": 410
+      },
+      {
+        "qid": "m08",
+        "chunk_id": "fixed-1600-0022",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m08",
+        "chunk_id": "fixed-1600-0037",
+        "statut": "neutre",
+        "tokens": 194
+      },
+      {
+        "qid": "m08",
+        "chunk_id": "fixed-1600-0025",
+        "statut": "neutre",
+        "tokens": 411
+      },
+      {
+        "qid": "m08",
+        "chunk_id": "fixed-1600-0021",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m08",
+        "chunk_id": "fixed-1600-0005",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m09",
+        "chunk_id": "fixed-1600-0046",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m09",
+        "chunk_id": "fixed-1600-0054",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m09",
+        "chunk_id": "fixed-1600-0033",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m09",
+        "chunk_id": "fixed-1600-0026",
+        "statut": "neutre",
+        "tokens": 411
+      },
+      {
+        "qid": "m09",
+        "chunk_id": "fixed-1600-0035",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m09",
+        "chunk_id": "fixed-1600-0030",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m09",
+        "chunk_id": "fixed-1600-0005",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m09",
+        "chunk_id": "fixed-1600-0004",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m09",
+        "chunk_id": "fixed-1600-0028",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m09",
+        "chunk_id": "fixed-1600-0027",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m10",
+        "chunk_id": "fixed-1600-0007",
+        "statut": "neutre",
+        "tokens": 407
+      },
+      {
+        "qid": "m10",
+        "chunk_id": "fixed-1600-0037",
+        "statut": "neutre",
+        "tokens": 194
+      },
+      {
+        "qid": "m10",
+        "chunk_id": "fixed-1600-0030",
+        "statut": "neutre",
+        "tokens": 408
+      },
+      {
+        "qid": "m10",
+        "chunk_id": "fixed-1600-0033",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m10",
+        "chunk_id": "fixed-1600-0054",
+        "statut": "neutre",
+        "tokens": 408
+      },
+      {
+        "qid": "m10",
+        "chunk_id": "fixed-1600-0034",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m10",
+        "chunk_id": "fixed-1600-0010",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m10",
+        "chunk_id": "fixed-1600-0032",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m10",
+        "chunk_id": "fixed-1600-0003",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m10",
+        "chunk_id": "fixed-1600-0009",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m11",
+        "chunk_id": "fixed-1600-0010",
+        "statut": "neutre",
+        "tokens": 411
+      },
+      {
+        "qid": "m11",
+        "chunk_id": "fixed-1600-0055",
+        "statut": "neutre",
+        "tokens": 411
+      },
+      {
+        "qid": "m11",
+        "chunk_id": "fixed-1600-0035",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m11",
+        "chunk_id": "fixed-1600-0033",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m11",
+        "chunk_id": "fixed-1600-0046",
+        "statut": "neutre",
+        "tokens": 411
+      },
+      {
+        "qid": "m11",
+        "chunk_id": "fixed-1600-0007",
+        "statut": "neutre",
+        "tokens": 407
+      },
+      {
+        "qid": "m11",
+        "chunk_id": "fixed-1600-0009",
+        "statut": "utile",
+        "tokens": 411
+      },
+      {
+        "qid": "m11",
+        "chunk_id": "fixed-1600-0054",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m12",
+        "chunk_id": "fixed-1600-0056",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m12",
+        "chunk_id": "fixed-1600-0036",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m12",
+        "chunk_id": "fixed-1600-0009",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m12",
+        "chunk_id": "fixed-1600-0041",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m12",
+        "chunk_id": "fixed-1600-0035",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m12",
+        "chunk_id": "fixed-1600-0010",
+        "statut": "utile",
+        "tokens": 410
+      },
+      {
+        "qid": "m12",
+        "chunk_id": "fixed-1600-0055",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m12",
+        "chunk_id": "fixed-1600-0027",
+        "statut": "genant",
+        "tokens": 410
+      },
+      {
+        "qid": "m14",
+        "chunk_id": "fixed-1600-0047",
+        "statut": "utile",
+        "tokens": 408
+      },
+      {
+        "qid": "m14",
+        "chunk_id": "fixed-1600-0006",
+        "statut": "utile",
+        "tokens": 410
+      },
+      {
+        "qid": "m14",
+        "chunk_id": "fixed-1600-0046",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m14",
+        "chunk_id": "fixed-1600-0053",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m14",
+        "chunk_id": "fixed-1600-0018",
+        "statut": "neutre",
+        "tokens": 408
+      },
+      {
+        "qid": "m14",
+        "chunk_id": "fixed-1600-0002",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m15",
+        "chunk_id": "fixed-1600-0054",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m15",
+        "chunk_id": "fixed-1600-0027",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m15",
+        "chunk_id": "fixed-1600-0055",
+        "statut": "neutre",
+        "tokens": 411
+      },
+      {
+        "qid": "m15",
+        "chunk_id": "fixed-1600-0033",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m15",
+        "chunk_id": "fixed-1600-0031",
+        "statut": "utile",
+        "tokens": 411
+      },
+      {
+        "qid": "m15",
+        "chunk_id": "fixed-1600-0026",
+        "statut": "utile",
+        "tokens": 411
+      },
+      {
+        "qid": "m15",
+        "chunk_id": "fixed-1600-0053",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m15",
+        "chunk_id": "fixed-1600-0034",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m16",
+        "chunk_id": "fixed-1600-0032",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m16",
+        "chunk_id": "fixed-1600-0054",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m16",
+        "chunk_id": "fixed-1600-0025",
+        "statut": "utile",
+        "tokens": 410
+      },
+      {
+        "qid": "m16",
+        "chunk_id": "fixed-1600-0033",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m16",
+        "chunk_id": "fixed-1600-0034",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m16",
+        "chunk_id": "fixed-1600-0017",
+        "statut": "utile",
+        "tokens": 408
+      },
+      {
+        "qid": "m17",
+        "chunk_id": "fixed-1600-0034",
+        "statut": "utile",
+        "tokens": 409
+      },
+      {
+        "qid": "m17",
+        "chunk_id": "fixed-1600-0035",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m17",
+        "chunk_id": "fixed-1600-0025",
+        "statut": "utile",
+        "tokens": 410
+      },
+      {
+        "qid": "m17",
+        "chunk_id": "fixed-1600-0037",
+        "statut": "utile",
+        "tokens": 194
+      },
+      {
+        "qid": "m17",
+        "chunk_id": "fixed-1600-0030",
+        "statut": "neutre",
+        "tokens": 408
+      },
+      {
+        "qid": "m19",
+        "chunk_id": "fixed-1600-0023",
+        "statut": "utile",
+        "tokens": 410
+      },
+      {
+        "qid": "m19",
+        "chunk_id": "fixed-1600-0037",
+        "statut": "neutre",
+        "tokens": 194
+      },
+      {
+        "qid": "m19",
+        "chunk_id": "fixed-1600-0030",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m19",
+        "chunk_id": "fixed-1600-0025",
+        "statut": "neutre",
+        "tokens": 411
+      },
+      {
+        "qid": "m19",
+        "chunk_id": "fixed-1600-0005",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m19",
+        "chunk_id": "fixed-1600-0046",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m19",
+        "chunk_id": "fixed-1600-0039",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m19",
+        "chunk_id": "fixed-1600-0051",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m19",
+        "chunk_id": "fixed-1600-0045",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m19",
+        "chunk_id": "fixed-1600-0054",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m20",
+        "chunk_id": "fixed-1600-0054",
+        "statut": "neutre",
+        "tokens": 408
+      },
+      {
+        "qid": "m20",
+        "chunk_id": "fixed-1600-0027",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m20",
+        "chunk_id": "fixed-1600-0032",
+        "statut": "utile",
+        "tokens": 410
+      },
+      {
+        "qid": "m20",
+        "chunk_id": "fixed-1600-0055",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m20",
+        "chunk_id": "fixed-1600-0034",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m20",
+        "chunk_id": "fixed-1600-0001",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m20",
+        "chunk_id": "fixed-1600-0026",
+        "statut": "utile",
+        "tokens": 410
+      },
+      {
+        "qid": "m20",
+        "chunk_id": "fixed-1600-0028",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m20",
+        "chunk_id": "fixed-1600-0024",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m20",
+        "chunk_id": "fixed-1600-0030",
+        "statut": "neutre",
+        "tokens": 408
+      },
+      {
+        "qid": "m21",
+        "chunk_id": "fixed-1600-0026",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m21",
+        "chunk_id": "fixed-1600-0027",
+        "statut": "utile",
+        "tokens": 410
+      },
+      {
+        "qid": "m21",
+        "chunk_id": "fixed-1600-0029",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m21",
+        "chunk_id": "fixed-1600-0028",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m21",
+        "chunk_id": "fixed-1600-0036",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m21",
+        "chunk_id": "fixed-1600-0034",
+        "statut": "utile",
+        "tokens": 409
+      },
+      {
+        "qid": "m21",
+        "chunk_id": "fixed-1600-0023",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m21",
+        "chunk_id": "fixed-1600-0032",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m21",
+        "chunk_id": "fixed-1600-0024",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m24",
+        "chunk_id": "fixed-1600-0046",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m24",
+        "chunk_id": "fixed-1600-0012",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m24",
+        "chunk_id": "fixed-1600-0030",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m24",
+        "chunk_id": "fixed-1600-0039",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m24",
+        "chunk_id": "fixed-1600-0005",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m24",
+        "chunk_id": "fixed-1600-0001",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m24",
+        "chunk_id": "fixed-1600-0022",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m25",
+        "chunk_id": "fixed-1600-0035",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m25",
+        "chunk_id": "fixed-1600-0030",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m25",
+        "chunk_id": "fixed-1600-0054",
+        "statut": "genant",
+        "tokens": 409
+      },
+      {
+        "qid": "m25",
+        "chunk_id": "fixed-1600-0033",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m25",
+        "chunk_id": "fixed-1600-0007",
+        "statut": "neutre",
+        "tokens": 407
+      },
+      {
+        "qid": "m25",
+        "chunk_id": "fixed-1600-0005",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m25",
+        "chunk_id": "fixed-1600-0004",
+        "statut": "neutre",
+        "tokens": 408
+      },
+      {
+        "qid": "m25",
+        "chunk_id": "fixed-1600-0034",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m25",
+        "chunk_id": "fixed-1600-0021",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m26",
+        "chunk_id": "fixed-1600-0055",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m26",
+        "chunk_id": "fixed-1600-0054",
+        "statut": "neutre",
+        "tokens": 408
+      },
+      {
+        "qid": "m26",
+        "chunk_id": "fixed-1600-0036",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m26",
+        "chunk_id": "fixed-1600-0034",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m26",
+        "chunk_id": "fixed-1600-0033",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m26",
+        "chunk_id": "fixed-1600-0004",
+        "statut": "neutre",
+        "tokens": 408
+      },
+      {
+        "qid": "m26",
+        "chunk_id": "fixed-1600-0056",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m26",
+        "chunk_id": "fixed-1600-0058",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m26",
+        "chunk_id": "fixed-1600-0037",
+        "statut": "utile",
+        "tokens": 194
+      },
+      {
+        "qid": "m26",
+        "chunk_id": "fixed-1600-0053",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m27",
+        "chunk_id": "fixed-1600-0032",
+        "statut": "neutre",
+        "tokens": 411
+      },
+      {
+        "qid": "m27",
+        "chunk_id": "fixed-1600-0054",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m27",
+        "chunk_id": "fixed-1600-0034",
+        "statut": "genant",
+        "tokens": 410
+      },
+      {
+        "qid": "m27",
+        "chunk_id": "fixed-1600-0033",
+        "statut": "genant",
+        "tokens": 410
+      },
+      {
+        "qid": "m27",
+        "chunk_id": "fixed-1600-0030",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m28",
+        "chunk_id": "fixed-1600-0036",
+        "statut": "utile",
+        "tokens": 410
+      },
+      {
+        "qid": "m28",
+        "chunk_id": "fixed-1600-0037",
+        "statut": "neutre",
+        "tokens": 194
+      },
+      {
+        "qid": "m28",
+        "chunk_id": "fixed-1600-0056",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m28",
+        "chunk_id": "fixed-1600-0034",
+        "statut": "utile",
+        "tokens": 409
+      },
+      {
+        "qid": "m28",
+        "chunk_id": "fixed-1600-0023",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m28",
+        "chunk_id": "fixed-1600-0033",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m29",
+        "chunk_id": "fixed-1600-0036",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m29",
+        "chunk_id": "fixed-1600-0056",
+        "statut": "neutre",
+        "tokens": 411
+      },
+      {
+        "qid": "m29",
+        "chunk_id": "fixed-1600-0034",
+        "statut": "utile",
+        "tokens": 410
+      },
+      {
+        "qid": "m29",
+        "chunk_id": "fixed-1600-0037",
+        "statut": "neutre",
+        "tokens": 194
+      },
+      {
+        "qid": "m29",
+        "chunk_id": "fixed-1600-0035",
+        "statut": "genant",
+        "tokens": 410
+      },
+      {
+        "qid": "m30",
+        "chunk_id": "fixed-1600-0041",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m30",
+        "chunk_id": "fixed-1600-0056",
+        "statut": "neutre",
+        "tokens": 410
+      },
+      {
+        "qid": "m30",
+        "chunk_id": "fixed-1600-0036",
+        "statut": "utile",
+        "tokens": 410
+      },
+      {
+        "qid": "m30",
+        "chunk_id": "fixed-1600-0058",
+        "statut": "neutre",
+        "tokens": 409
+      },
+      {
+        "qid": "m30",
+        "chunk_id": "fixed-1600-0037",
+        "statut": "neutre",
+        "tokens": 194
+      },
+      {
+        "qid": "m30",
+        "chunk_id": "fixed-1600-0002",
+        "statut": "neutre",
+        "tokens": 410
+      }
+    ],
+    "resume": {
+      "utile": 38,
+      "neutre": 144,
+      "genant": 5
+    },
+    "tokens": {
+      "utile": 15141,
+      "neutre": 57461,
+      "genant": 2049,
+      "total": 74651
+    }
+  }
+}
