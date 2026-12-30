@@ -48,7 +48,11 @@ def test_workflow_agent_run_entree_questions() -> None:
 
     assert q_input["type"] == "choice"
     assert q_input["default"] == "data/questions.json"
-    assert q_input["options"] == ["data/questions.json", "data/questions-m3.json"]
+    assert q_input["options"] == [
+        "data/questions.json",
+        "data/questions-m3.json",
+        "data/questions-barre.json",
+    ]
     for option in q_input["options"]:
         assert Path(option).is_file(), f"Option introuvable sur disque : {option}"
 
@@ -103,7 +107,11 @@ def test_budget_m3_sous_plafond_workflow() -> None:
     on_block = wf.get("on", wf.get(True))
     max_calls_default = int(on_block["workflow_dispatch"]["inputs"]["max_calls"]["default"])
 
-    for q_path in ("data/questions.json", "data/questions-m3.json"):
+    for q_path in (
+        "data/questions.json",
+        "data/questions-m3.json",
+        "data/questions-barre.json",
+    ):
         questions = json.loads(Path(q_path).read_text(encoding="utf-8"))
         assert len(questions) * MAX_CALLS_PER_QUESTION <= max_calls_default
 

@@ -8,7 +8,9 @@ from pathlib import Path
 
 import pytest
 
+from rag.chunking import make_chunks
 from rag.corpus import TITRES_LOIS, is_decor_digits, is_numbered_heading, load_pages
+from rag.eval_retrieval import chunk_hits_anchor
 from rag.questions import check_distribution, check_questions, load_questions
 
 RACINE = Path(__file__).resolve().parents[1]
@@ -197,3 +199,17 @@ def test_completude_par_page_a_2_pour_cent_contre_le_pdf():
                 lu = sum(1 for c in texte if c.isalpha()) - (3 if num in PAGES_TITRES_LOIS else 0)  # « Loi » fabriqué
                 ecarts[num] = abs(lu - attendu) / max(attendu, 1)
     assert ecarts and max(ecarts.values()) <= 0.02, max(ecarts.items(), key=lambda kv: kv[1])
+
+
+def test_ancres_barre_presentes_dans_les_chunks():
+    """Chaque ancre du test « texte barré » existe dans un chunk fixed-1600 de la bonne page."""
+    chunks = make_chunks(load_pages(RACINE / "data" / "corpus" / "pages.jsonl"), "fixed-1600")
+    questions = load_questions(RACINE / "data" / "questions-barre.json")
+    assert [q["id"] for q in questions] == [f"b{i:02d}" for i in range(1, 8)]
+    for q in questions:
+        for need in q["needs"]:
+            assert any(
+                c["page_start"] <= need["page"] <= c["page_end"]
+                and chunk_hits_anchor(c["text"], need["anchor"])
+                for c in chunks
+            ), q["id"]
